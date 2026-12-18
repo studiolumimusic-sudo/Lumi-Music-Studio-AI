@@ -160,6 +160,40 @@ export default {
       }
     }
 
+    // Paid audio post-processing endpoints. Each action is explicit and requires a clip_id.
+    const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|wav)$/);
+    if (audioAction && request.method === "POST") {
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
+      if (!success) {
+        return json({ error: "Limite de processamento atingido. Aguarde um minuto e tente novamente." }, 429, origin);
+      }
+      const rawBody = await request.text();
+      if (rawBody.length > 2000) return json({ error: "Pedido muito grande." }, 413, origin);
+      let body;
+      try { body = JSON.parse(rawBody); }
+      catch { return json({ error: "Envie um JSON válido." }, 400, origin); }
+      const clipId = typeof body?.clip_id === "string" ? body.clip_id.trim() : "";
+      if (!/^[A-Za-z0-9-]{8,100}$/.test(clipId)) {
+        return json({ error: "clip_id inválido. Selecione uma música gerada no Lumi." }, 400, origin);
+      }
+      const upstreamPath = audioAction[1] === "wav" ? "/sonic/wav" : "/sonic/" + audioAction[1];
+      try {
+        const upstream = await fetch(MUSICAPI_BASE + upstreamPath, {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + env.MUSICAPI_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ clip_id: clipId })
+        });
+        const data = await upstream.json().catch(() => ({}));
+        return json(data, upstream.status, origin);
+      } catch {
+        return json({ error: "Não foi possível comunicar com o serviço de processamento de áudio." }, 502, origin);
+      }
+    }
+
     const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9-]+)$/);
     if (taskMatch && request.method === "GET") {
       try {
