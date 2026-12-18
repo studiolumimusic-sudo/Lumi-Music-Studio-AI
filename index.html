@@ -549,7 +549,15 @@ function renderIdeas(){
    document.getElementById('idea').scrollIntoView({behavior:'smooth',block:'center'});
    document.getElementById('idea').focus();
   });
-  card.append(title,preview,open);host.appendChild(card);
+  const toCreator=document.createElement('button');toCreator.type='button';toCreator.textContent='Enviar ao Music Creator';toCreator.style.marginLeft='8px';
+  toCreator.addEventListener('click',()=>{
+   document.getElementById('name').value=(item.theme||'Ideia Lumi').slice(0,80);
+   document.getElementById('lyrics').value=item.draft||item.theme||'';
+   document.getElementById('description').value='Rascunho desenvolvido no Lumi Intelligence';
+   show('create');
+   document.getElementById('name').focus();
+  });
+  card.append(title,preview,open,toCreator);host.appendChild(card);
  });
 }
 renderProjects();renderIdeas();addMixerTrack();
