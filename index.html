@@ -169,18 +169,31 @@ async function processAudio(action,clipId,title){
  const output=document.getElementById('audioProcessingResult');
  if(output) output.textContent='Solicitando '+label+' para '+title+'...';
  try{
-  const response=await fetch(LUMI_API_BASE+'/api/music/'+action,{
+  const requestOptions={
    method:'POST',
    headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},
    body:JSON.stringify({clip_id:clipId})
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok) throw new Error(data.error||data.message||('Falha HTTP '+response.status));
+  };
+  let response=await fetch(LUMI_API_BASE+'/api/music/'+action,requestOptions);
+  let data=await response.json().catch(()=>({}));
+  // MusicAPI documents HTTP 202 as a free preparation response for downloads.
+  // Retry the exact same request a few times; 202 does not consume credits.
   if(action==='download'||action==='wav'){
+   let attempts=0;
+   while(response.status===202&&attempts<4){
+    attempts++;
+    if(output)output.textContent='Preparando o WAV... tentativa '+(attempts+1)+' de 5. A resposta 202 não consome créditos.';
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    response=await fetch(LUMI_API_BASE+'/api/music/'+action,requestOptions);
+    data=await response.json().catch(()=>({}));
+   }
    if(response.status===202){
-    if(output)output.textContent='O WAV ainda está sendo preparado. Aguarde alguns instantes antes de solicitar novamente. Nenhuma nova solicitação automática será enviada.';
+    if(output)output.textContent='O WAV ainda está sendo preparado. Nenhum crédito foi cobrado pelas respostas 202. Aguarde e tente novamente mais tarde.';
     return;
    }
+  }
+  if(!response.ok) throw new Error(data.error||data.message||('Falha HTTP '+response.status));
+  if(action==='download'||action==='wav'){
    const downloadData=data;
    const files=downloadData.data?.files||downloadData.files||[];
    const wavFile=files.find(file=>String(file.format||'').toLowerCase()==='wav');
