@@ -142,16 +142,55 @@ try{
   headers:{'Content-Type':'application/json'},
   body:JSON.stringify(payload)
  });
- const data=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+ let data=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+ if(!response.ok){
+  status.textContent='Não foi possível iniciar a geração (HTTP '+response.status+').';
+  result.textContent=JSON.stringify(data,null,2);
+  result.style.display='block';
+  return;
+ }
+ const taskId=data.task_id || data.id;
+ if(!taskId){
+  status.textContent='O serviço respondeu, mas não devolveu o identificador da tarefa.';
+  result.textContent=JSON.stringify(data,null,2);
+  result.style.display='block';
+  return;
+ }
+ status.textContent='Pedido recebido. A música está a ser criada; vou verificar o resultado a cada 20 segundos.';
  result.textContent=JSON.stringify(data,null,2);
  result.style.display='block';
- if(!response.ok){
-  status.textContent='Não foi possível iniciar a geração (HTTP '+response.status+'). Veja os detalhes abaixo.';
- }else{
-  status.textContent='Pedido recebido pelo serviço de música. A resposta da tarefa está abaixo.';
+ const deadline=Date.now()+5*60*1000;
+ while(Date.now()<deadline){
+  await new Promise(resolve=>setTimeout(resolve,20000));
+  const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId));
+  data=await check.json().catch(()=>({error:'Resposta inválida ao consultar a tarefa.'}));
+  result.textContent=JSON.stringify(data,null,2);
+  if(check.status===200 && (data.state==='succeeded' || data.status==='succeeded' || Array.isArray(data.data))){
+   const songs=Array.isArray(data.data)?data.data:[];
+   const audio=songs.find(song=>song && song.audio_url);
+   status.textContent='Música concluída com sucesso!';
+   if(audio && audio.audio_url){
+    const link=document.createElement('a');
+    link.href=audio.audio_url;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    link.textContent='Abrir / ouvir música gerada';
+    link.style.display='block';
+    link.style.marginTop='12px';
+    link.style.color='#d6b15b';
+    result.insertAdjacentElement('afterend',link);
+   }
+   return;
+  }
+  if(data.state==='failed' || data.status==='failed'){
+   status.textContent='A geração falhou no serviço de música. Veja os detalhes abaixo.';
+   return;
+  }
+  status.textContent='A música ainda está a ser criada. A verificar novamente...';
  }
+ status.textContent='A geração ainda não terminou após cinco minutos. A tarefa pode continuar no serviço; consulte os detalhes abaixo.';
 }catch(error){
- status.textContent='Falha de conexão. Verifique a internet e tente novamente.';
+ status.textContent='Falha de comunicação com o servidor Lumi. Verifique a ligação e tente novamente.';
  result.textContent=String(error);
  result.style.display='block';
 }finally{
