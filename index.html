@@ -86,17 +86,17 @@ main{padding-bottom:100px}
 </section>
 <section id="voice" class="tab">
 <h2>Voice Lab</h2>
-<div class="panel"><h3>Vocal Enhancer</h3><p>Área para preparar gravações, melhorar timbre e trabalhar afinação.</p><label>Selecionar áudio</label><input type="file" accept="audio/*"><div class="notice">O processamento será conectado numa próxima etapa. Perfis que reproduzem a voz de terceiros exigem autorização.</div></div>
+<div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os arquivos são processados localmente nesta página. A gravação depende da permissão do microfone e do suporte do navegador.</p><a id="voiceDownload" hidden download="lumi-voice-recording.webm">Baixar gravação</a><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
 </section>
 <section id="mixer" class="tab">
 <h2>Studio Mixer</h2>
-<div class="panel"><p>Importe uma faixa para preparar futuros processos de separação vocal, instrumental e mixagem.</p><input type="file" accept="audio/*"><div class="notice">As ferramentas de áudio serão habilitadas com as integrações.</div></div>
+<div class="panel"><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os controles funcionam localmente no navegador.</p><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><p id="mixerStatus" class="notice">A mixagem aqui é uma prévia local. Exportação de mixagem final ainda será desenvolvida.</p></div>
 </section>
 <section id="library" class="tab">
-<h2>My Music</h2><div class="panel" id="list">Sua biblioteca está vazia.</div>
+<h2>My Music</h2><div class="panel"><p>Seus projetos ficam salvos neste navegador e neste dispositivo.</p><div id="list">Sua biblioteca está vazia.</div></div>
 </section>
 <section id="ideas" class="tab">
-<h2>Lumi Intelligence</h2><div class="panel"><p>Espaço para ideias, letras e desenvolvimento musical.</p><textarea id="idea" placeholder="Descreva sua ideia..."></textarea><button onclick="alert('Ideia registrada nesta sessão!')">Guardar ideia</button></div>
+<h2>Lumi Intelligence</h2><div class="panel"><p>Assistente de composição local: organize uma ideia e crie um ponto de partida para a letra sem chamar serviços pagos.</p><label>Tema ou sentimento</label><textarea id="idea" placeholder="Ex.: saudade, superação, amor que venceu a distância..."></textarea><label>Estrutura</label><select id="ideaStructure"><option value="pop">Verso + refrão</option><option value="full">Verso + pré-refrão + refrão</option><option value="short">Refrão curto</option></select><button type="button" id="buildIdea">Criar rascunho</button><button type="button" id="saveIdea" style="margin-left:8px">Guardar ideia</button><textarea id="ideaOutput" placeholder="O seu rascunho aparecerá aqui..." style="margin-top:14px"></textarea><div id="ideasSaved" class="notice">As ideias guardadas ficam neste dispositivo.</div></div>
 </section>
 </main>
 <nav>
@@ -417,6 +417,110 @@ try{
  button.textContent='Gerar música';
 }
 }
+
+
+// ===== LUMI FREE STUDIO MODULES (local browser features) =====
+function readProjects(){try{return JSON.parse(localStorage.getItem('lumiProjects')||'[]')}catch(_){return []}}
+function renderProjects(){
+ const host=document.getElementById('list'); if(!host)return;
+ const projects=readProjects(); host.textContent='';
+ if(!projects.length){host.textContent='Sua biblioteca está vazia.';return;}
+ projects.forEach((p,i)=>{
+  const card=document.createElement('div');card.className='module';
+  const title=document.createElement('h3');title.textContent=p.name||'Projeto sem título';
+  const meta=document.createElement('p');meta.textContent=[p.style,p.voice].filter(Boolean).join(' · ');
+  const lyric=document.createElement('p');lyric.textContent=(p.lyrics||p.description||'Sem letra ou descrição').slice(0,180);
+  const load=document.createElement('button');load.type='button';load.textContent='Abrir projeto';
+  load.addEventListener('click',()=>{document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('voice').value=p.voice||'Masculina';document.getElementById('lyrics').value=p.lyrics||'';document.getElementById('description').value=p.description||'';show('create')});
+  const del=document.createElement('button');del.type='button';del.textContent='Excluir';del.style.marginLeft='8px';del.addEventListener('click',()=>{if(confirm('Excluir este projeto salvo neste dispositivo?')){const all=readProjects();all.splice(i,1);localStorage.setItem('lumiProjects',JSON.stringify(all));renderProjects()}});
+  card.append(title,meta,lyric,load,del);host.appendChild(card);
+ });
+}
+function save(){
+ const name=document.getElementById('name').value.trim();
+ if(!name){alert('Digite o nome da música.');return;}
+ const projects=readProjects();
+ projects.unshift({id:Date.now(),name,style:document.getElementById('style').value,voice:document.getElementById('voice').value,lyrics:document.getElementById('lyrics').value,description:document.getElementById('description').value,savedAt:new Date().toISOString()});
+ try{localStorage.setItem('lumiProjects',JSON.stringify(projects));renderProjects();alert('Projeto salvo neste dispositivo!')}
+ catch(_){alert('O armazenamento do navegador está cheio. Exclua alguns projetos ou salve uma cópia da letra.')}
+}
+document.getElementById('voiceFile')?.addEventListener('change',e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ const player=document.getElementById('voicePlayer');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
+ const url=URL.createObjectURL(file);player.src=url;player.dataset.url=url;
+ document.getElementById('voiceStatus').textContent='Áudio carregado: '+file.name+' · '+Math.round(file.size/1024)+' KB.';
+});
+let lumiRecorder=null,lumiChunks=[];
+document.getElementById('recordStart')?.addEventListener('click',async()=>{
+ const status=document.getElementById('voiceStatus');
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='Este navegador não oferece gravação de áudio compatível. Você ainda pode importar um arquivo.';return;}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  lumiChunks=[];lumiRecorder=new MediaRecorder(stream);
+  lumiRecorder.ondataavailable=e=>{if(e.data.size)lumiChunks.push(e.data)};
+  lumiRecorder.onstop=()=>{
+   const blob=new Blob(lumiChunks,{type:lumiRecorder.mimeType||'audio/webm'});const url=URL.createObjectURL(blob);
+   const player=document.getElementById('voicePlayer');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
+   player.src=url;player.dataset.url=url;
+   const link=document.getElementById('voiceDownload');link.href=url;link.hidden=false;
+   stream.getTracks().forEach(t=>t.stop());status.textContent='Gravação concluída. Ouça acima ou baixe o arquivo.';
+  };
+  lumiRecorder.start();document.getElementById('recordStart').disabled=true;document.getElementById('recordStop').disabled=false;status.textContent='Gravando... fale próximo ao microfone.';
+ }catch(_){status.textContent='Não foi possível acessar o microfone. Verifique a permissão do Safari.';}
+});
+document.getElementById('recordStop')?.addEventListener('click',()=>{
+ if(lumiRecorder&&lumiRecorder.state!=='inactive')lumiRecorder.stop();
+ document.getElementById('recordStart').disabled=false;document.getElementById('recordStop').disabled=true;
+});
+let mixerCount=0;
+function addMixerTrack(){
+ if(mixerCount>=4){document.getElementById('mixerStatus').textContent='O mixer básico permite até quatro faixas.';return;}
+ const id=++mixerCount,wrap=document.createElement('div');wrap.className='module';
+ const label=document.createElement('label');label.textContent='Faixa '+id+' — arquivo de áudio';
+ const file=document.createElement('input');file.type='file';file.accept='audio/*';
+ const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.style.width='100%';
+ const volumeLabel=document.createElement('label');volumeLabel.textContent='Volume: 100%';
+ const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='1';volume.step='0.01';volume.value='1';
+ volume.addEventListener('input',()=>{audio.volume=Number(volume.value);volumeLabel.textContent='Volume: '+Math.round(Number(volume.value)*100)+'%'});
+ file.addEventListener('change',()=>{const f=file.files&&file.files[0];if(!f)return;if(audio.dataset.url)URL.revokeObjectURL(audio.dataset.url);const url=URL.createObjectURL(f);audio.src=url;audio.dataset.url=url;});
+ wrap.append(label,file,audio,volumeLabel,volume);document.getElementById('mixerTracks').appendChild(wrap);
+}
+document.getElementById('addMixerTrack')?.addEventListener('click',addMixerTrack);
+document.getElementById('playMixer')?.addEventListener('click',()=>{
+ const players=[...document.querySelectorAll('#mixerTracks audio')].filter(a=>a.src);
+ if(!players.length){document.getElementById('mixerStatus').textContent='Adicione pelo menos uma faixa antes de reproduzir.';return;}
+ players.forEach(a=>{a.currentTime=0;a.play().catch(()=>{})});
+ document.getElementById('mixerStatus').textContent='Reprodução iniciada. Ajuste o volume de cada faixa individualmente.';
+});
+document.getElementById('stopMixer')?.addEventListener('click',()=>{
+ document.querySelectorAll('#mixerTracks audio').forEach(a=>{a.pause();a.currentTime=0});
+ document.getElementById('mixerStatus').textContent='Todas as faixas foram paradas.';
+});
+document.getElementById('buildIdea')?.addEventListener('click',()=>{
+ const theme=document.getElementById('idea').value.trim();if(!theme){alert('Escreva primeiro o tema ou sentimento.');return;}
+ const structure=document.getElementById('ideaStructure').value;
+ let draft=structure==='short'
+ ? 'REFRÃO\n'+theme+' no coração, força para continuar,\nmesmo quando a noite vem, a esperança vai ficar.'
+ : structure==='full'
+ ? 'VERSO 1\nHoje eu caminho levando '+theme+' comigo,\ntransformando cada memória em motivo.\n\nPRÉ-REFRÃO\nE quando o mundo tentar me parar,\nminha verdade vai me levantar.\n\nREFRÃO\n'+theme+' no coração, não vou deixar apagar,\nminha história tem um rumo, ainda vou chegar.'
+ : 'VERSO 1\nCarrego '+theme+' em cada passo que eu dou,\nentre sonhos e caminhos, sei quem sou.\n\nREFRÃO\n'+theme+' no coração, minha voz vai ecoar,\nmesmo depois da tempestade, vou cantar.';
+ document.getElementById('ideaOutput').value=draft;
+});
+document.getElementById('saveIdea')?.addEventListener('click',()=>{
+ const theme=document.getElementById('idea').value.trim(),draft=document.getElementById('ideaOutput').value.trim();
+ if(!theme&&!draft){alert('Escreva uma ideia antes de guardar.');return;}
+ let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
+ items.unshift({theme,draft,date:new Date().toLocaleDateString('pt-BR')});
+ try{localStorage.setItem('lumiIdeas',JSON.stringify(items));renderIdeas();alert('Ideia guardada neste dispositivo!')}catch(_){alert('Não foi possível guardar: armazenamento cheio.')}
+});
+function renderIdeas(){
+ const host=document.getElementById('ideasSaved');if(!host)return;
+ let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
+ host.textContent=items.length+' ideia(s) guardada(s) neste dispositivo.';
+ items.slice(0,5).forEach(item=>{const p=document.createElement('p');p.textContent=item.date+' · '+(item.theme||item.draft).slice(0,100);host.appendChild(p)});
+}
+renderProjects();renderIdeas();addMixerTrack();
+
 </script>
 </body>
 </html>
