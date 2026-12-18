@@ -9,3 +9,13 @@ ALLOWED_ORIGIN = "https://studiolumimusic-sudo.github.io"
 
 [observability]
 enabled = true
+
+# Temporary anonymous-generation protection: 3 create requests per minute per IP.
+# Cloudflare's rate-limit counters are approximate and local to each Cloudflare location.
+[[ratelimits]]
+name = "CREATE_RATE_LIMITER"
+namespace_id = "734219"
+
+  [ratelimits.simple]
+  limit = 3
+  period = 60
