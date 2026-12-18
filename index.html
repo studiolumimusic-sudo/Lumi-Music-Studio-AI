@@ -312,6 +312,10 @@ try{
   status.textContent='Saldo insuficiente para criar uma música. São necessários 20 créditos. Nenhuma geração foi enviada.';
   return;
  }
+ if(!window.confirm('A criação desta música consome 20 créditos MusicAPI e normalmente gera 2 versões. Deseja confirmar esta geração agora?')){
+  status.textContent='Geração cancelada. Nenhum crédito foi utilizado.';
+  return;
+ }
  const response=await fetch(LUMI_API_BASE+'/api/music/create',{
   method:'POST',
   headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},
