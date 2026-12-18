@@ -80,6 +80,7 @@ main{padding-bottom:100px}
 <button onclick="save()">Salvar projeto</button>
 <button id="generateButton" onclick="generateMusic()" style="margin-left:8px">Gerar música</button>
 <div id="generationStatus" class="notice" role="status" aria-live="polite">Conexão com o servidor Lumi preparada. Cada geração consome 20 créditos MusicAPI. Preencha a letra ou a descrição e toque em Gerar música.</div>
+<div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">O saldo será consultado ao entrar no estúdio.</div>
 <pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
 </div>
 </section>
@@ -126,9 +127,29 @@ let lumiAccessPassword = "";
    if (!response.ok) { message.textContent = data.error || "Não foi possível validar a senha."; input.value = ""; input.focus(); return; }
    lumiAccessPassword = input.value; input.value = "";
    document.getElementById("accessGate").remove();
+   loadCredits();
   } catch (_) { message.textContent = "Falha de conexão. Verifique a internet e tente novamente."; }
   finally { button.disabled = false; }
  });
+
+async function loadCredits(){
+ const display=document.getElementById('creditBalance');
+ if(!display||!lumiAccessPassword)return null;
+ display.textContent='Consultando saldo de créditos...';
+ try{
+  const response=await fetch(LUMI_API_BASE+'/api/music/credits',{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||data.message||'Saldo indisponível');
+  const credits=Number(data.credits??data.data?.credits??0);
+  const extra=Number(data.extra_credits??data.data?.extra_credits??0);
+  const total=credits+extra;
+  display.textContent='Saldo MusicAPI: '+total+' créditos ('+credits+' de assinatura + '+extra+' extras). Uma criação custa 20 créditos.';
+  return total;
+ }catch(error){
+  display.textContent='Não foi possível consultar o saldo: '+error.message;
+  return null;
+ }
+}
 
 function save(){
 let name=document.getElementById('name').value.trim();
@@ -138,6 +159,100 @@ p.unshift({name:name,style:document.getElementById('style').value});
 localStorage.setItem('lumiProjects',JSON.stringify(p));
 document.getElementById('list').innerHTML=p.map(x=>'<p>'+x.name+' — '+x.style+'</p>').join('');
 alert('Projeto salvo!');
+}
+
+async function processAudio(action,clipId,title){
+ if(!clipId){alert('Esta música não trouxe o identificador necessário para processamento.');return;}
+ const label=action==='stems/basic'?'separação de voz e instrumental':action==='stems/full'?'separação completa em faixas':'exportação WAV';
+ const warning='Esta operação de '+label+' pode consumir créditos da MusicAPI. A documentação apresenta valores divergentes para a separação básica. Confira o preço e seu saldo no painel antes de continuar. Deseja enviar mesmo assim?';
+ if(!window.confirm(warning)) return;
+ const output=document.getElementById('audioProcessingResult');
+ if(output) output.textContent='Solicitando '+label+' para '+title+'...';
+ try{
+  const requestOptions={
+   method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},
+   body:JSON.stringify({clip_id:clipId})
+  };
+  let response=await fetch(LUMI_API_BASE+'/api/music/'+action,requestOptions);
+  let data=await response.json().catch(()=>({}));
+  // MusicAPI documents HTTP 202 as a free preparation response for downloads.
+  // Retry the exact same request a few times; 202 does not consume credits.
+  if(action==='download'||action==='wav'){
+   let attempts=0;
+   while(response.status===202&&attempts<4){
+    attempts++;
+    if(output)output.textContent='Preparando o WAV... tentativa '+(attempts+1)+' de 5. A resposta 202 não consome créditos.';
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    response=await fetch(LUMI_API_BASE+'/api/music/'+action,requestOptions);
+    data=await response.json().catch(()=>({}));
+   }
+   if(response.status===202){
+    if(output)output.textContent='O WAV ainda está sendo preparado. Nenhum crédito foi cobrado pelas respostas 202. Aguarde e tente novamente mais tarde.';
+    return;
+   }
+  }
+  if(!response.ok) throw new Error(data.error||data.message||('Falha HTTP '+response.status));
+  if(action==='download'||action==='wav'){
+   const downloadData=data;
+   const files=downloadData.data?.files||downloadData.files||[];
+   const wavFile=files.find(file=>String(file.format||'').toLowerCase()==='wav');
+   const wavUrl=wavFile?.file_url||downloadData.data?.wav_url||downloadData.wav_url;
+   if(!wavUrl) throw new Error('O WAV ainda não ficou pronto ou o serviço não retornou o link. Tente novamente em instantes.');
+   if(output){
+    output.textContent='';
+    const link=document.createElement('a');
+    link.href=wavUrl;link.target='_blank';link.rel='noopener';link.textContent='Abrir / baixar WAV de '+title;
+    link.style.color='#e5c36e';output.appendChild(link);
+   }
+   return;
+  }
+  const taskId=data.task_id||data.id;
+  if(!taskId) throw new Error('O serviço não retornou o identificador da tarefa.');
+  if(output) output.textContent='Processamento iniciado. Consultando o resultado...';
+  const deadline=Date.now()+8*60*1000;
+  while(Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,20000));
+   const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
+   const task=await check.json().catch(()=>({}));
+   if(!check.ok&&check.status!==202) throw new Error(task.error||task.message||'Falha ao consultar o processamento.');
+   const taskItems=Array.isArray(task.data)?task.data:[];
+   const itemStates=taskItems.map(item=>String(item&&item.state||'').toLowerCase());
+   const state=String(task.state||task.status||(itemStates.includes('failed')?'failed':itemStates.includes('succeeded')?'succeeded':'')).toLowerCase();
+   if(state==='failed') throw new Error(task.error||task.message||'O processamento falhou.');
+   const tracks=[];
+   const walk=(value)=>{
+    if(!value)return;
+    if(Array.isArray(value)){value.forEach(walk);return;}
+    if(typeof value==='object'){
+     for(const [key,val] of Object.entries(value)){
+      if(typeof val==='string'&&/^https:\/\//i.test(val)&&/(audio_url|wav_url|url)$/i.test(key)) tracks.push({name:value.title||value.name||key,url:val});
+      else if(val&&typeof val==='object')walk(val);
+     }
+    }
+   };
+   walk(task.data);
+   if(state==='succeeded'){
+    if(output){
+     output.textContent='';
+     if(!tracks.length) output.textContent='Processamento concluído. A resposta não trouxe links de áudio reconhecíveis; confira o retorno técnico.';
+     tracks.forEach((track,i)=>{
+      const row=document.createElement('p');
+      const link=document.createElement('a');
+      link.href=track.url;link.target='_blank';link.rel='noopener';
+      link.textContent=(track.name||('Faixa '+(i+1)))+' — abrir / baixar';
+      link.style.color='#e5c36e';row.appendChild(link);output.appendChild(row);
+     });
+    }
+    return;
+   }
+   if(output) output.textContent='O processamento ainda está em andamento...';
+  }
+  throw new Error('O processamento continua no serviço. Consulte novamente mais tarde.');
+ }catch(error){
+  if(output) output.textContent='Não foi possível concluir: '+error.message;
+  else alert(error.message);
+ }
 }
 
 async function generateMusic(){
@@ -188,12 +303,26 @@ const showDetails=(data)=>{
 const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 try{
+ const availableCredits=await loadCredits();
+ if(availableCredits===null){
+  status.textContent='Não consegui confirmar seu saldo. Por segurança, não enviei a geração.';
+  return;
+ }
+ if(availableCredits<20){
+  status.textContent='Saldo insuficiente para criar uma música. São necessários 20 créditos. Nenhuma geração foi enviada.';
+  return;
+ }
+ if(!window.confirm('A criação desta música consome 20 créditos MusicAPI e normalmente gera 2 versões. Deseja confirmar esta geração agora?')){
+  status.textContent='Geração cancelada. Nenhum crédito foi utilizado.';
+  return;
+ }
  const response=await fetch(LUMI_API_BASE+'/api/music/create',{
   method:'POST',
   headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},
   body:JSON.stringify(payload)
  });
  const data=await response.json().catch(()=>({error:'O servidor devolveu uma resposta que não é JSON.'}));
+ loadCredits();
  if(!response.ok){
   status.textContent=(data.error||data.message||'Não foi possível iniciar a geração.')+' (HTTP '+response.status+').';
   showDetails(data);
@@ -241,8 +370,32 @@ try{
      player.preload='none';
      player.src=song.audio_url;
      player.style.width='100%';
-     audioBox.append(heading,player);
+     const controls=document.createElement('div');
+     controls.style.display='flex';
+     controls.style.flexWrap='wrap';
+     controls.style.gap='8px';
+     const actions=[
+      ['stems/basic','Separar voz + instrumental (30 créditos)'],
+      ['stems/full','Separação completa multi-faixas (75 créditos)'],
+      ['download','Exportar WAV (2 créditos)']
+     ];
+     actions.forEach(([action,label])=>{
+      const actionButton=document.createElement('button');
+      actionButton.type='button';
+      actionButton.textContent=label;
+      actionButton.style.fontSize='12px';
+      actionButton.style.padding='10px';
+      actionButton.addEventListener('click',()=>processAudio(action,song.clip_id,song.title||('Versão '+(index+1))));
+      controls.appendChild(actionButton);
+     });
+     audioBox.append(heading,player,controls);
     });
+    const processing=document.createElement('div');
+    processing.id='audioProcessingResult';
+    processing.className='notice';
+    processing.style.marginTop='12px';
+    processing.textContent='Ferramentas de separação e exportação disponíveis para cada música. Elas podem consumir créditos MusicAPI.';
+    audioBox.appendChild(processing);
     result.insertAdjacentElement('afterend',audioBox);
    }
    return;

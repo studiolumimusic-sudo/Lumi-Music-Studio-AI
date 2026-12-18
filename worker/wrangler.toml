@@ -1,6 +1,7 @@
 name = "lumi-music-api"
 main = "src/index.js"
 compatibility_date = "2026-12-18"
+previews = {}
 
 [vars]
 # Replace with the exact public URL of the Lumi frontend.
