@@ -56,6 +56,13 @@ export default {
     if (!origin) return json({ error: "Origem não autorizada." }, 403);
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
+      // Temporary protection while the frontend has no authenticated user accounts.
+      // IP-based limits can affect users sharing the same network.
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
+      if (!success) {
+        return json({ error: "Limite de gerações atingido. Aguarde um minuto e tente novamente." }, 429, origin);
+      }
       const rawBody = await request.text();
       if (rawBody.length > 16000) {
         return json({ error: "Pedido muito grande. Reduza a letra ou a descrição." }, 413, origin);
