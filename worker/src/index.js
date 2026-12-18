@@ -1,0 +1,123 @@
+/**
+ * Lumi Music Studio AI — secure MusicAPI gateway
+ * Deploy as a Cloudflare Worker.
+ *
+ * Required Worker secrets/settings:
+ *   MUSICAPI_KEY  (secret; never commit)
+ *   ALLOWED_ORIGIN (plain variable, exact frontend origin, e.g. https://example.pages.dev)
+ */
+const MUSICAPI_BASE = "https://api.musicapi.ai/api/v1";
+
+function json(data, status = 200, origin = "*") {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Access-Control-Allow-Origin": origin,
+      "Vary": "Origin"
+    }
+  });
+}
+
+function corsHeaders(origin) {
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin"
+  };
+}
+
+function allowedOrigin(request, env) {
+  const origin = request.headers.get("Origin") || "";
+  const allowed = env.ALLOWED_ORIGIN || "";
+  return origin && allowed && origin === allowed ? origin : "";
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = allowedOrigin(request, env);
+    if (request.method === "OPTIONS") {
+      if (!origin) return new Response(null, { status: 403 });
+      return new Response(null, { status: 204, headers: corsHeaders(origin) });
+    }
+
+    if (!env.MUSICAPI_KEY) return json({ error: "Backend não configurado: segredo ausente." }, 503);
+    if (!origin) return json({ error: "Origem não autorizada." }, 403);
+
+    const url = new URL(request.url);
+    if (url.pathname === "/api/health" && request.method === "GET") {
+      return json({ ok: true, service: "Lumi Music Studio AI" }, 200, origin);
+    }
+
+    if (url.pathname === "/api/music/create" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); }
+      catch { return json({ error: "Envie um JSON válido." }, 400, origin); }
+
+      const custom = body.custom_mode === true;
+      const title = typeof body.title === "string" ? body.title.trim().slice(0, 80) : "";
+      const mv = typeof body.mv === "string" ? body.mv : "sonic-v6-1";
+      const allowedModels = new Set([
+        "sonic-v4-5", "sonic-v4-5-plus", "sonic-v5", "sonic-v5-5",
+        "sonic-v6", "sonic-v6-wild", "sonic-v6-mini", "sonic-v6-1", "sonic-v6-1-wild"
+      ]);
+      if (!allowedModels.has(mv)) return json({ error: "Modelo não permitido." }, 400, origin);
+      if (!title) return json({ error: "Informe o título da música." }, 400, origin);
+
+      const payload = {
+        task_type: "create_music",
+        custom_mode: custom,
+        mv,
+        title,
+        make_instrumental: body.make_instrumental === true
+      };
+
+      if (custom) {
+        if (typeof body.prompt !== "string" || !body.prompt.trim()) {
+          return json({ error: "Informe a letra da música." }, 400, origin);
+        }
+        payload.prompt = body.prompt.slice(0, 5000);
+        payload.tags = typeof body.tags === "string" ? body.tags.slice(0, 500) : "";
+      } else {
+        if (typeof body.gpt_description_prompt !== "string" || !body.gpt_description_prompt.trim()) {
+          return json({ error: "Descreva a música que deseja criar." }, 400, origin);
+        }
+        payload.gpt_description_prompt = body.gpt_description_prompt.slice(0, 1000);
+        payload.tags = typeof body.tags === "string" ? body.tags.slice(0, 500) : "";
+      }
+
+      try {
+        const upstream = await fetch(MUSICAPI_BASE + "/sonic/create", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + env.MUSICAPI_KEY,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await upstream.json().catch(() => ({}));
+        return json(data, upstream.status, origin);
+      } catch {
+        return json({ error: "Não foi possível comunicar com a MusicAPI." }, 502, origin);
+      }
+    }
+
+    const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9-]+)$/);
+    if (taskMatch && request.method === "GET") {
+      try {
+        const upstream = await fetch(MUSICAPI_BASE + "/sonic/task/" + encodeURIComponent(taskMatch[1]), {
+          headers: { "Authorization": "Bearer " + env.MUSICAPI_KEY }
+        });
+        const data = await upstream.json().catch(() => ({}));
+        return json(data, upstream.status, origin);
+      } catch {
+        return json({ error: "Não foi possível consultar a tarefa na MusicAPI." }, 502, origin);
+      }
+    }
+
+    return json({ error: "Rota não encontrada." }, 404, origin);
+  }
+};
