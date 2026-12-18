@@ -402,6 +402,17 @@ try{
      controls.style.display='flex';
      controls.style.flexWrap='wrap';
      controls.style.gap='8px';
+
+     // The generated audio_url is the original audio file; linking to it does not
+     // call the paid WAV-export endpoint or consume additional MusicAPI credits.
+     const mp3Link=document.createElement('a');
+     mp3Link.href=song.audio_url;
+     mp3Link.target='_blank';
+     mp3Link.rel='noopener';
+     mp3Link.download=(song.title||('lumi-musica-'+(index+1))).replace(/[^a-z0-9-_ ]/gi,'').trim()+'.mp3';
+     mp3Link.textContent='Abrir / guardar MP3 (sem créditos)';
+     mp3Link.style.cssText='display:inline-block;background:#d6b15b;color:#17130a;border-radius:8px;padding:10px 12px;font-size:12px;font-weight:bold;text-decoration:none';
+
      const actions=[
       ['stems/basic','Separar voz + instrumental (30 créditos)'],
       ['stems/full','Separação completa multi-faixas (75 créditos)'],
@@ -416,7 +427,10 @@ try{
       actionButton.addEventListener('click',()=>processAudio(action,song.clip_id,song.title||('Versão '+(index+1))));
       controls.appendChild(actionButton);
      });
-     audioBox.append(heading,player,controls);
+     const mp3Note=document.createElement('p');
+     mp3Note.className='notice';
+     mp3Note.textContent='MP3: acesso ao áudio original sem custo adicional. No iPhone, se o áudio abrir no Safari, toque em Partilhar e escolha Guardar em Arquivos.';
+     audioBox.append(heading,player,mp3Link,controls,mp3Note);
     });
     const processing=document.createElement('div');
     processing.id='audioProcessingResult';
