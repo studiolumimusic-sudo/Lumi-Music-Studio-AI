@@ -74,7 +74,7 @@ main{padding-bottom:100px}
 <label>Estilo musical</label>
 <select id="style"><option>Afrobeat</option><option>Kizomba</option><option>Zouk</option><option>R&B</option><option>Compa</option><option>Ndombolo</option><option>Kuduro</option><option>Gospel</option><option>Pop</option></select>
 <label>Tipo de voz</label>
-<select id="voice"><option>Masculina</option><option>Feminina</option><option>Dueto</option><option>Instrumental</option></select>
+<select id="vocalType"><option>Masculina</option><option>Feminina</option><option>Dueto</option><option>Instrumental</option></select>
 <label>Letra</label><textarea id="lyrics" placeholder="Escreva sua letra aqui..."></textarea>
 <label>Descrição do som</label><input id="description" placeholder="Ex.: romântico, dançante, cinematográfico">
 <button onclick="save()">Salvar projeto</button>
@@ -261,7 +261,7 @@ const status=document.getElementById('generationStatus');
 const result=document.getElementById('generationResult');
 const title=document.getElementById('name').value.trim();
 const style=document.getElementById('style').value;
-const voice=document.getElementById('voice').value;
+const voice=document.getElementById('vocalType').value;
 const lyrics=document.getElementById('lyrics').value.trim();
 const description=document.getElementById('description').value.trim();
 
@@ -431,7 +431,7 @@ function renderProjects(){
   const meta=document.createElement('p');meta.textContent=[p.style,p.voice].filter(Boolean).join(' · ');
   const lyric=document.createElement('p');lyric.textContent=(p.lyrics||p.description||'Sem letra ou descrição').slice(0,180);
   const load=document.createElement('button');load.type='button';load.textContent='Abrir projeto';
-  load.addEventListener('click',()=>{document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('voice').value=p.voice||'Masculina';document.getElementById('lyrics').value=p.lyrics||'';document.getElementById('description').value=p.description||'';show('create')});
+  load.addEventListener('click',()=>{document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('lyrics').value=p.lyrics||'';document.getElementById('description').value=p.description||'';show('create')});
   const del=document.createElement('button');del.type='button';del.textContent='Excluir';del.style.marginLeft='8px';del.addEventListener('click',()=>{if(confirm('Excluir este projeto salvo neste dispositivo?')){const all=readProjects();all.splice(i,1);localStorage.setItem('lumiProjects',JSON.stringify(all));renderProjects()}});
   card.append(title,meta,lyric,load,del);host.appendChild(card);
  });
@@ -440,7 +440,7 @@ function save(){
  const name=document.getElementById('name').value.trim();
  if(!name){alert('Digite o nome da música.');return;}
  const projects=readProjects();
- projects.unshift({id:Date.now(),name,style:document.getElementById('style').value,voice:document.getElementById('voice').value,lyrics:document.getElementById('lyrics').value,description:document.getElementById('description').value,savedAt:new Date().toISOString()});
+ projects.unshift({id:Date.now(),name,style:document.getElementById('style').value,voice:document.getElementById('vocalType').value,lyrics:document.getElementById('lyrics').value,description:document.getElementById('description').value,savedAt:new Date().toISOString()});
  try{localStorage.setItem('lumiProjects',JSON.stringify(projects));renderProjects();alert('Projeto salvo neste dispositivo!')}
  catch(_){alert('O armazenamento do navegador está cheio. Exclua alguns projetos ou salve uma cópia da letra.')}
 }
