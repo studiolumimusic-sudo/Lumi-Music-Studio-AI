@@ -64,7 +64,7 @@ main{padding-bottom:100px}
 <div class="module" onclick="show('mixer')"><h3>≋ Studio Mixer</h3><p>Produção e processamento de áudio.</p></div>
 <div class="module" onclick="show('library')"><h3>▤ My Music</h3><p>Biblioteca de projetos musicais.</p></div>
 <div class="module" onclick="show('ideas')"><h3>✧ Lumi Intelligence</h3><p>Espaço de ideias e composição.</p></div>
-<div class="module"><h3>◈ Studio System</h3><p>Uma plataforma musical modular.</p></div>
+<div class="module" onclick="show('system')"><h3>◈ Studio System</h3><p>Painel central e acesso aos módulos do estúdio.</p></div>
 </div>
 </section>
 <section id="create" class="tab">
@@ -97,6 +97,21 @@ main{padding-bottom:100px}
 </section>
 <section id="ideas" class="tab">
 <h2>Lumi Intelligence</h2><div class="panel"><p>Assistente de composição local: organize uma ideia e crie um ponto de partida para a letra sem chamar serviços pagos.</p><label>Tema ou sentimento</label><textarea id="idea" placeholder="Ex.: saudade, superação, amor que venceu a distância..."></textarea><label>Estrutura</label><select id="ideaStructure"><option value="pop">Verso + refrão</option><option value="full">Verso + pré-refrão + refrão</option><option value="short">Refrão curto</option></select><button type="button" id="buildIdea">Criar rascunho</button><button type="button" id="saveIdea" style="margin-left:8px">Guardar ideia</button><textarea id="ideaOutput" placeholder="O seu rascunho aparecerá aqui..." style="margin-top:14px"></textarea><div id="ideasSaved" class="notice">As ideias guardadas ficam neste dispositivo.</div></div>
+</section>
+<section id="system" class="tab">
+<h2>Studio System</h2>
+<div class="panel">
+<h3 class="gold">Centro de controlo Lumi</h3>
+<p>O Studio System reúne os módulos disponíveis do estúdio num único painel. Escolha uma área para continuar o trabalho.</p>
+<div class="grid">
+<div class="module" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criar uma música por letra e estilo.</p></div>
+<div class="module" onclick="show('voice')"><h3>🎙 Voice Lab</h3><p>Gravar, importar e ouvir voz.</p></div>
+<div class="module" onclick="show('mixer')"><h3>≋ Studio Mixer</h3><p>Organizar e ouvir faixas locais.</p></div>
+<div class="module" onclick="show('library')"><h3>▤ My Music</h3><p>Abrir os projetos guardados.</p></div>
+<div class="module" onclick="show('ideas')"><h3>✧ Lumi Intelligence</h3><p>Desenvolver ideias e rascunhos.</p></div>
+</div>
+<p class="notice">Nota: este painel central liga as ferramentas que já estão implementadas. Recursos avançados de produção integrada e exportação final ainda serão desenvolvidos.</p>
+</div>
 </section>
 </main>
 <nav>
