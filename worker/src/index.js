@@ -86,6 +86,13 @@ export default {
         make_instrumental: body.make_instrumental === true
       };
 
+      if (body.vocal_gender !== undefined) {
+        if (body.vocal_gender !== "m" && body.vocal_gender !== "f") {
+          return json({ error: "vocal_gender deve ser m (masculina) ou f (feminina)." }, 400, origin);
+        }
+        payload.vocal_gender = body.vocal_gender;
+      }
+
       if (custom) {
         if (typeof body.prompt !== "string" || !body.prompt.trim()) {
           return json({ error: "Informe a letra da música." }, 400, origin);
@@ -94,16 +101,16 @@ export default {
           return json({ error: "A letra deve ter no máximo 5.000 caracteres." }, 400, origin);
         }
         payload.prompt = body.prompt.trim();
-        payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 500) : "";
+        payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 1000) : "";
       } else {
         if (typeof body.gpt_description_prompt !== "string" || !body.gpt_description_prompt.trim()) {
           return json({ error: "Descreva a música que deseja criar." }, 400, origin);
         }
-        if (body.gpt_description_prompt.length > 1000) {
-          return json({ error: "A descrição deve ter no máximo 1.000 caracteres." }, 400, origin);
+        if (body.gpt_description_prompt.length > 400) {
+          return json({ error: "A descrição deve ter no máximo 400 caracteres." }, 400, origin);
         }
         payload.gpt_description_prompt = body.gpt_description_prompt.trim();
-        payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 500) : "";
+        payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 1000) : "";
       }
 
       try {
