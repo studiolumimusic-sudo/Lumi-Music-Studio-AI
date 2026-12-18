@@ -80,6 +80,17 @@ main{padding-bottom:100px}
 <button onclick="save()">Salvar projeto</button>
 <button id="generateButton" onclick="generateMusic()" style="margin-left:8px">Gerar música</button>
 <div id="generationStatus" class="notice" role="status" aria-live="polite">Conexão com o servidor Lumi preparada. Cada geração consome 20 créditos MusicAPI. Preencha a letra ou a descrição e toque em Gerar música.</div>
+<div id="audioToolsPreview" class="panel" style="margin-top:12px;border:1px solid #b99a55">
+ <h3 style="margin-top:0">Ferramentas de áudio — prévia gratuita</h3>
+ <p class="notice">Estas opções já estão preparadas. Ficam disponíveis para uso quando houver uma música gerada. Esta prévia não envia pedidos à MusicAPI e não consome créditos.</p>
+ <div style="display:flex;flex-wrap:wrap;gap:8px">
+  <button type="button" disabled aria-disabled="true">Exportar MP3 · 2 créditos</button>
+  <button type="button" disabled aria-disabled="true">Exportar WAV · 2 créditos</button>
+  <button type="button" disabled aria-disabled="true">Separar voz + instrumental · 30 créditos</button>
+  <button type="button" disabled aria-disabled="true">Separação completa · 75 créditos</button>
+ </div>
+ <p class="notice" style="margin-bottom:0">Prévia visual apenas. Os botões reais aparecem junto de cada música concluída e pedem confirmação antes de qualquer operação paga.</p>
+</div>
 <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">O saldo será consultado ao entrar no estúdio.</div>
 <pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
 </div>
