@@ -5,4 +5,4 @@ compatibility_date = "2026-12-18"
 [vars]
 # Replace with the exact public URL of the Lumi frontend.
 # Do not put MUSICAPI_KEY here.
-ALLOWED_ORIGIN = "https://SEU-SITE-PUBLICADO"
+ALLOWED_ORIGIN = "https://studiolumimusic-sudo.github.io"
