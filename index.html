@@ -531,8 +531,26 @@ document.getElementById('saveIdea')?.addEventListener('click',()=>{
 function renderIdeas(){
  const host=document.getElementById('ideasSaved');if(!host)return;
  let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
- host.textContent=items.length+' ideia(s) guardada(s) neste dispositivo.';
- items.slice(0,5).forEach(item=>{const p=document.createElement('p');p.textContent=item.date+' · '+(item.theme||item.draft).slice(0,100);host.appendChild(p)});
+ host.replaceChildren();
+ const heading=document.createElement('p');
+ heading.textContent=items.length+' ideia(s) guardada(s) neste dispositivo. Toque em Abrir ideia para recuperar uma ideia.';
+ host.appendChild(heading);
+ if(!items.length){const empty=document.createElement('p');empty.textContent='Ainda não há ideias guardadas.';host.appendChild(empty);return;}
+ items.forEach(item=>{
+  const card=document.createElement('div');
+  card.style.cssText='padding:12px;margin:10px 0;border:1px solid #454247;border-radius:8px;background:#101012';
+  const title=document.createElement('strong');title.style.color='#d6b15b';
+  title.textContent=(item.theme||'Ideia sem título')+' · '+(item.date||'');
+  const preview=document.createElement('p');preview.textContent=(item.draft||'Sem rascunho').slice(0,180);
+  const open=document.createElement('button');open.type='button';open.textContent='Abrir ideia';
+  open.addEventListener('click',()=>{
+   document.getElementById('idea').value=item.theme||'';
+   document.getElementById('ideaOutput').value=item.draft||'';
+   document.getElementById('idea').scrollIntoView({behavior:'smooth',block:'center'});
+   document.getElementById('idea').focus();
+  });
+  card.append(title,preview,open);host.appendChild(card);
+ });
 }
 renderProjects();renderIdeas();addMixerTrack();
 
