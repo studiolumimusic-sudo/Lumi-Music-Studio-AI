@@ -127,16 +127,18 @@ if(!lyrics && !description && voice!=='Instrumental'){
  return;
 }
 if(lyrics.length>5000){status.textContent='A letra deve ter no máximo 5.000 caracteres.';return;}
-if(description.length>1000){status.textContent='A descrição deve ter no máximo 1.000 caracteres.';return;}
+if(description.length>400){status.textContent='A descrição deve ter no máximo 400 caracteres.';return;}
 
 const custom=Boolean(lyrics);
-const tags=[style,voice==='Instrumental'?'instrumental':voice,description].filter(Boolean).join(', ');
+const vocalTag=voice==='Dueto'?'duet, male and female vocals':voice==='Instrumental'?'instrumental':voice==='Masculina'?'male vocal':'female vocal';
+const tags=[style,vocalTag,description].filter(Boolean).join(', ');
 const payload={
  title,
  task_type:'create_music',
  custom_mode:custom,
  mv:'sonic-v6-1',
  make_instrumental:voice==='Instrumental',
+ vocal_gender:voice==='Masculina'?'m':voice==='Feminina'?'f':undefined,
  tags
 };
 if(custom) payload.prompt=lyrics;
