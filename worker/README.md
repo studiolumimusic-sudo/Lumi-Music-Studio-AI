@@ -18,7 +18,11 @@ This Worker is the private server-side gateway between the Lumi frontend and Mus
 - `GET /api/music/task/{task_id}` — checks the task status and result.
 
 ## Important
-- Never commit the MusicAPI key.
-- CORS origin checks protect browser access but are not user authentication or a complete abuse-prevention system. Before opening the service to the public, add Cloudflare rate limiting and an authenticated user/session layer.
-- Sonic generation is asynchronous. The documented task endpoint should be polled approximately every 15–25 seconds until the task reaches a final state.
-- The documented current create endpoint is `POST https://api.musicapi.ai/api/v1/sonic/create`; the status endpoint is `GET https://api.musicapi.ai/api/v1/sonic/task/{task_id}`.
+- Never commit the MusicAPI key or place it in frontend code.
+- The Worker validates request shape and input lengths (title 80, lyrics 5,000, description 1,000 characters; request body 16 KB).
+- CORS origin checks are not authentication: non-browser clients can forge an Origin header. Do not treat this Worker as protected against public abuse.
+- Before making generation available publicly, configure a Cloudflare rate-limiting rule for `POST /api/music/create` and add an authenticated user/session or another server-verifiable access control. The current static GitHub Pages frontend has no user authentication, so this remains a production-readiness blocker.
+- Sonic generation is asynchronous. The frontend polls every 20 seconds for up to eight minutes and handles pending/running/succeeded/failed states, including HTTP 202 responses.
+- The task endpoint returns `data` as an array of song objects; successful songs expose `audio_url`. A successful generation normally returns two song versions.
+- Each Sonic generation currently costs 20 MusicAPI credits; polling is free. Confirm the balance and current pricing in the MusicAPI account before testing.
+- The documented create endpoint is `POST https://api.musicapi.ai/api/v1/sonic/create`; the status endpoint is `GET https://api.musicapi.ai/api/v1/sonic/task/{task_id}`.
