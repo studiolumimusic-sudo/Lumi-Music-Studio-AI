@@ -1,0 +1,110 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumi Music Studio AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#f5f2eb;font-family:Arial,sans-serif}
+header{padding:24px;background:#151515;border-bottom:1px solid #80632c}
+.logo{color:#d6b15b;font-size:25px;font-weight:bold;letter-spacing:4px}
+.logo small{display:block;font-size:10px;letter-spacing:3px;color:#aaa;margin-top:5px}
+main{max-width:950px;margin:auto;padding:22px}
+.hero,.panel,.module{background:#19191c;border:1px solid #39363a;border-radius:15px;padding:20px;margin-bottom:15px}
+.hero{background:linear-gradient(135deg,#302514,#151515)}
+.gold{color:#d6b15b}
+h1{font-size:38px}
+p{color:#aaa;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.module{cursor:pointer}
+.module h3{color:#d6b15b}
+button{background:#d6b15b;color:#17130a;border:0;border-radius:8px;padding:13px 18px;font-weight:bold;cursor:pointer}
+input,textarea,select{width:100%;padding:13px;margin:8px 0 15px;background:#101012;border:1px solid #454247;color:white;border-radius:8px}
+textarea{min-height:120px}
+.tab{display:none}
+.tab.active{display:block}
+nav{position:fixed;bottom:0;left:0;right:0;background:#171719;display:flex;justify-content:space-around;padding:12px}
+nav button{background:transparent;color:#d6b15b;padding:8px;font-size:12px}
+main{padding-bottom:100px}
+.notice{border:1px solid #69552c;padding:12px;border-radius:8px;color:#d8c99e;font-size:12px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></div>
+</header>
+<main>
+<section id="home" class="tab active">
+<div class="hero">
+<p class="gold">WELCOME TO YOUR CREATIVE STUDIO</p>
+<h1>Your music.<br><span class="gold">Your identity.</span></h1>
+<p>Um espaço para criar, produzir, transformar e organizar sua música.</p>
+<button onclick="show('create')">Começar a criar →</button>
+</div>
+<h2>Seu estúdio</h2>
+<div class="grid">
+<div class="module" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criação musical por letra e estilo.</p></div>
+<div class="module" onclick="show('voice')"><h3>🎙 Voice Lab</h3><p>Trabalho com gravações e vozes autorizadas.</p></div>
+<div class="module" onclick="show('mixer')"><h3>≋ Studio Mixer</h3><p>Produção e processamento de áudio.</p></div>
+<div class="module" onclick="show('library')"><h3>▤ My Music</h3><p>Biblioteca de projetos musicais.</p></div>
+<div class="module" onclick="show('ideas')"><h3>✧ Lumi Intelligence</h3><p>Espaço de ideias e composição.</p></div>
+<div class="module"><h3>◈ Studio System</h3><p>Uma plataforma musical modular.</p></div>
+</div>
+</section>
+<section id="create" class="tab">
+<h2>Music Creator</h2>
+<div class="panel">
+<label>Nome da música</label><input id="name" placeholder="Nome da música">
+<label>Estilo musical</label>
+<select id="style"><option>Afrobeat</option><option>Kizomba</option><option>Zouk</option><option>R&B</option><option>Compa</option><option>Ndombolo</option><option>Kuduro</option><option>Gospel</option><option>Pop</option></select>
+<label>Tipo de voz</label>
+<select id="voice"><option>Masculina</option><option>Feminina</option><option>Dueto</option><option>Instrumental</option></select>
+<label>Letra</label><textarea id="lyrics" placeholder="Escreva sua letra aqui..."></textarea>
+<label>Descrição do som</label><input id="description" placeholder="Ex.: romântico, dançante, cinematográfico">
+<button onclick="save()">Salvar projeto</button>
+<div class="notice">A geração musical será ativada após a conexão segura com o serviço de áudio.</div>
+</div>
+</section>
+<section id="voice" class="tab">
+<h2>Voice Lab</h2>
+<div class="panel"><h3>Vocal Enhancer</h3><p>Área para preparar gravações, melhorar timbre e trabalhar afinação.</p><label>Selecionar áudio</label><input type="file" accept="audio/*"><div class="notice">O processamento será conectado numa próxima etapa. Perfis que reproduzem a voz de terceiros exigem autorização.</div></div>
+</section>
+<section id="mixer" class="tab">
+<h2>Studio Mixer</h2>
+<div class="panel"><p>Importe uma faixa para preparar futuros processos de separação vocal, instrumental e mixagem.</p><input type="file" accept="audio/*"><div class="notice">As ferramentas de áudio serão habilitadas com as integrações.</div></div>
+</section>
+<section id="library" class="tab">
+<h2>My Music</h2><div class="panel" id="list">Sua biblioteca está vazia.</div>
+</section>
+<section id="ideas" class="tab">
+<h2>Lumi Intelligence</h2><div class="panel"><p>Espaço para ideias, letras e desenvolvimento musical.</p><textarea id="idea" placeholder="Descreva sua ideia..."></textarea><button onclick="alert('Ideia registrada nesta sessão!')">Guardar ideia</button></div>
+</section>
+</main>
+<nav>
+<button onclick="show('home')">⌂ Home</button>
+<button onclick="show('create')">♫ Create</button>
+<button onclick="show('voice')">Voice</button>
+<button onclick="show('mixer')">Mixer</button>
+<button onclick="show('library')">Library</button>
+</nav>
+<script>
+function show(id){
+document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+window.scrollTo(0,0);
+}
+function save(){
+let name=document.getElementById('name').value.trim();
+if(!name){alert('Digite o nome da música.');return;}
+let p=JSON.parse(localStorage.getItem('lumiProjects')||'[]');
+p.unshift({name:name,style:document.getElementById('style').value});
+localStorage.setItem('lumiProjects',JSON.stringify(p));
+document.getElementById('list').innerHTML=p.map(x=>'<p>'+x.name+' — '+x.style+'</p>').join('');
+alert('Projeto salvo!');
+}
+</script>
+</body>
+</html>
