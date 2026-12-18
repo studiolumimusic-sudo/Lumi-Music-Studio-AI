@@ -65,7 +65,9 @@ main{padding-bottom:100px}
 <label>Letra</label><textarea id="lyrics" placeholder="Escreva sua letra aqui..."></textarea>
 <label>Descrição do som</label><input id="description" placeholder="Ex.: romântico, dançante, cinematográfico">
 <button onclick="save()">Salvar projeto</button>
-<div class="notice">A geração musical será ativada após a conexão segura com o serviço de áudio.</div>
+<button id="generateButton" onclick="generateMusic()" style="margin-left:8px">Gerar música</button>
+<div id="generationStatus" class="notice" role="status" aria-live="polite">Conexão segura com o servidor Lumi. Preencha a letra ou a descrição e toque em Gerar música.</div>
+<pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
 </div>
 </section>
 <section id="voice" class="tab">
@@ -96,6 +98,8 @@ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
 document.getElementById(id).classList.add('active');
 window.scrollTo(0,0);
 }
+const LUMI_API_BASE = "https://lumi-music-api.studiolumimusic.workers.dev";
+
 function save(){
 let name=document.getElementById('name').value.trim();
 if(!name){alert('Digite o nome da música.');return;}
@@ -104,6 +108,56 @@ p.unshift({name:name,style:document.getElementById('style').value});
 localStorage.setItem('lumiProjects',JSON.stringify(p));
 document.getElementById('list').innerHTML=p.map(x=>'<p>'+x.name+' — '+x.style+'</p>').join('');
 alert('Projeto salvo!');
+}
+
+async function generateMusic(){
+const button=document.getElementById('generateButton');
+const status=document.getElementById('generationStatus');
+const result=document.getElementById('generationResult');
+const title=document.getElementById('name').value.trim();
+const style=document.getElementById('style').value;
+const voice=document.getElementById('voice').value;
+const lyrics=document.getElementById('lyrics').value.trim();
+const description=document.getElementById('description').value.trim();
+if(!title){status.textContent='Digite o nome da música.';return;}
+if(!lyrics && !description && voice!=='Instrumental'){status.textContent='Escreva a letra ou descreva o som que deseja criar.';return;}
+const custom=Boolean(lyrics);
+const tags=[style,voice==='Instrumental'?'instrumental':voice,description].filter(Boolean).join(', ');
+const payload={
+ title,
+ custom_mode:custom,
+ mv:'sonic-v6-1',
+ make_instrumental:voice==='Instrumental',
+ tags
+};
+if(custom) payload.prompt=lyrics;
+else payload.gpt_description_prompt=description || style+' instrumental';
+button.disabled=true;
+button.textContent='Enviando...';
+status.textContent='Enviando seu pedido ao servidor seguro Lumi...';
+result.style.display='none';
+try{
+ const response=await fetch(LUMI_API_BASE+'/api/music/create',{
+  method:'POST',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(payload)
+ });
+ const data=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+ result.textContent=JSON.stringify(data,null,2);
+ result.style.display='block';
+ if(!response.ok){
+  status.textContent='Não foi possível iniciar a geração (HTTP '+response.status+'). Veja os detalhes abaixo.';
+ }else{
+  status.textContent='Pedido recebido pelo serviço de música. A resposta da tarefa está abaixo.';
+ }
+}catch(error){
+ status.textContent='Falha de conexão. Verifique a internet e tente novamente.';
+ result.textContent=String(error);
+ result.style.display='block';
+}finally{
+ button.disabled=false;
+ button.textContent='Gerar música';
+}
 }
 </script>
 </body>
