@@ -580,7 +580,7 @@ document.getElementById('buildIdea')?.addEventListener('click',()=>{
  : 'VERSO 1\nCarrego '+theme+' em cada passo que eu dou,\nentre sonhos e caminhos, sei quem sou.\n\nREFRÃO\n'+theme+' no coração, minha voz vai ecoar,\nmesmo depois da tempestade, vou cantar.';
  document.getElementById('ideaOutput').value=draft;
 });
-document.getElementById('saveIdea')?.addEventListener('click',()=>{
+document.getElementById('saveIdea')?.addEventListener('click',async()=>{
  const theme=document.getElementById('idea').value.trim(),draft=document.getElementById('ideaOutput').value.trim();
  if(!theme&&!draft){alert('Escreva uma ideia antes de guardar.');return;}
  let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
