@@ -45,12 +45,15 @@ export default {
     }
 
     if (!env.MUSICAPI_KEY) return json({ error: "Backend não configurado: segredo ausente." }, 503);
-    if (!origin) return json({ error: "Origem não autorizada." }, 403);
 
     const url = new URL(request.url);
+    // Health checks may be opened directly in a browser, which sends no Origin header.
+    // Keep this read-only endpoint public; music routes below still require the exact allowed origin.
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return json({ ok: true, service: "Lumi Music Studio AI" }, 200, origin);
+      return json({ ok: true, service: "Lumi Music Studio AI" }, 200, origin || "*");
     }
+
+    if (!origin) return json({ error: "Origem não autorizada." }, 403);
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
       let body;
