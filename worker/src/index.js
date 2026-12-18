@@ -79,6 +79,19 @@ export default {
       return json({ error: "Acesso protegido. Informe a senha do estúdio." }, 401, origin);
     }
 
+    // Read-only balance check. This endpoint never starts a paid task.
+    if (url.pathname === "/api/music/credits" && request.method === "GET") {
+      try {
+        const upstream = await fetch(MUSICAPI_BASE + "/get-credits", {
+          headers: { "Authorization": "Bearer " + env.MUSICAPI_KEY }
+        });
+        const data = await upstream.json().catch(() => ({}));
+        return json(data, upstream.status, origin);
+      } catch {
+        return json({ error: "Não foi possível consultar o saldo de créditos." }, 502, origin);
+      }
+    }
+
     if (url.pathname === "/api/music/create" && request.method === "POST") {
       // Temporary protection while the frontend has no authenticated user accounts.
       // IP-based limits can affect users sharing the same network.
