@@ -98,7 +98,7 @@ main{padding-bottom:100px}
 </section>
 <section id="voice" class="tab">
 <h2>Voice Lab</h2>
-<div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><a id="voiceDownload" hidden download="lumi-voice-recording.webm">Baixar gravação</a><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
+<div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><button type="button" id="voiceDownload" hidden style="width:100%;margin:8px 0">Guardar áudio no iPhone</button><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
 </section>
 <section id="mixer" class="tab">
 <h2>Studio Mixer</h2>
@@ -669,6 +669,7 @@ async function listLumiAudioRecords(){
   tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao ler os áudios."));};
  });
 }
+let lumiLatestVoiceBlob=null,lumiLatestVoiceName="lumi-voice-recording.webm";
 async function restoreLumiAudioLibrary(){
  try{
   const records=await listLumiAudioRecords();
@@ -677,7 +678,8 @@ async function restoreLumiAudioLibrary(){
    const latest=voiceRecords[0],player=document.getElementById("voicePlayer");
    if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
    const url=URL.createObjectURL(latest.blob);player.src=url;player.dataset.url=url;
-   const link=document.getElementById("voiceDownload");link.href=url;link.hidden=false;
+   lumiLatestVoiceBlob=latest.blob;lumiLatestVoiceName=latest.name||"lumi-voice-recording.webm";
+   const link=document.getElementById("voiceDownload");link.hidden=false;
    document.getElementById("voiceStatus").textContent=voiceRecords.length+" áudio(s) do Voice Lab recuperado(s) neste dispositivo. Mais recente: "+latest.name;
   }
   const mixerRecords=records.filter(x=>x.module==="mixer"&&x.blob).sort((a,b)=>new Date(a.savedAt||0)-new Date(b.savedAt||0)).slice(-4);
@@ -723,6 +725,7 @@ document.getElementById('voiceFile')?.addEventListener('change',async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  const player=document.getElementById('voicePlayer');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
  const url=URL.createObjectURL(file);player.src=url;player.dataset.url=url;
+ lumiLatestVoiceBlob=file;lumiLatestVoiceName=file.name||"lumi-audio";document.getElementById("voiceDownload").hidden=false;
  const id="voice-"+crypto.randomUUID();
  try{
   await saveLumiAudioRecord({id,module:"voice",name:file.name,type:file.type||"application/octet-stream",size:file.size,blob:file,savedAt:new Date().toISOString()});
@@ -741,7 +744,7 @@ document.getElementById('recordStart')?.addEventListener('click',async()=>{
    const blob=new Blob(lumiChunks,{type:lumiRecorder.mimeType||'audio/webm'});const url=URL.createObjectURL(blob);
    const player=document.getElementById('voicePlayer');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
    player.src=url;player.dataset.url=url;
-   const link=document.getElementById('voiceDownload');link.href=url;link.hidden=false;
+   const link=document.getElementById('voiceDownload');lumiLatestVoiceBlob=blob;link.hidden=false;
    stream.getTracks().forEach(t=>t.stop());
    const recordingName='lumi-voice-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';
    saveLumiAudioRecord({id:'voice-'+crypto.randomUUID(),module:'voice',name:recordingName,type:blob.type||'audio/webm',size:blob.size,blob,savedAt:new Date().toISOString()})
@@ -750,6 +753,18 @@ document.getElementById('recordStart')?.addEventListener('click',async()=>{
   };
   lumiRecorder.start();document.getElementById('recordStart').disabled=true;document.getElementById('recordStop').disabled=false;status.textContent='Gravando... fale próximo ao microfone.';
  }catch(_){status.textContent='Não foi possível acessar o microfone. Verifique a permissão do Safari.';}
+});
+document.getElementById("voiceDownload")?.addEventListener("click",()=>{
+ if(!lumiLatestVoiceBlob){document.getElementById("voiceStatus").textContent="Nenhum áudio disponível para guardar.";return;}
+ const file=new File([lumiLatestVoiceBlob],lumiLatestVoiceName,{type:lumiLatestVoiceBlob.type||"audio/webm"});
+ if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
+  navigator.share({files:[file],title:"Gravação do Lumi Voice Lab"}).then(()=>{
+   document.getElementById("voiceStatus").textContent="Partilha aberta. Escolha “Guardar em Ficheiros” para guardar o áudio no iPhone.";
+  }).catch(error=>{if(error.name!=="AbortError")document.getElementById("voiceStatus").textContent="Não foi possível abrir a partilha. O áudio continua guardado neste dispositivo.";});
+ }else{
+  const url=URL.createObjectURL(lumiLatestVoiceBlob);const opened=window.open(url,"_blank");
+  document.getElementById("voiceStatus").textContent=opened?"Áudio aberto numa nova aba. Use Compartilhar e depois “Salvar em Arquivos”.":"O Safari bloqueou a nova aba. Reproduza o áudio e use o menu Compartilhar do navegador para guardar.";
+ }
 });
 document.getElementById('recordStop')?.addEventListener('click',()=>{
  if(lumiRecorder&&lumiRecorder.state!=='inactive')lumiRecorder.stop();
