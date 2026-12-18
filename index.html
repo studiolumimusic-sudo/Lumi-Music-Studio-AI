@@ -86,23 +86,23 @@ main{padding-bottom:100px}
 </section>
 <section id="voice" class="tab">
 <h2>Voice Lab</h2>
-<div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os arquivos são processados localmente nesta página. A gravação depende da permissão do microfone e do suporte do navegador.</p><a id="voiceDownload" hidden download="lumi-voice-recording.webm">Baixar gravação</a><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
+<div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><a id="voiceDownload" hidden download="lumi-voice-recording.webm">Baixar gravação</a><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
 </section>
 <section id="mixer" class="tab">
 <h2>Studio Mixer</h2>
-<div class="panel"><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os controles funcionam localmente no navegador.</p><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><p id="mixerStatus" class="notice">A mixagem aqui é uma prévia local. Exportação de mixagem final ainda será desenvolvida.</p></div>
+<div class="panel"><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os ficheiros ficam guardados neste dispositivo e entram no backup.</p><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><p id="mixerStatus" class="notice">A mixagem aqui é uma prévia local. Exportação de mixagem final ainda será desenvolvida.</p></div>
 </section>
 <section id="library" class="tab">
 <h2>My Music</h2><div class="panel"><p>Seus projetos ficam neste dispositivo e podem ser sincronizados com a nuvem.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div>
 <div class="module" style="cursor:default">
  <h3>Backup e recuperação</h3>
- <p>Exporte uma cópia dos seus projetos e ideias para um arquivo JSON. Guarde esse arquivo num local seguro. Se trocar de dispositivo, poderá importá-lo aqui. A importação acrescenta ou atualiza registos; não apaga a biblioteca atual.</p>
+ <p>Exporte projetos, ideias e ficheiros de áudio do Voice Lab e do Mixer para um arquivo JSON. A importação acrescenta ou atualiza registos; não apaga a biblioteca atual. Os áudios ficam guardados neste navegador e entram no backup exportado.</p>
  <div class="grid">
   <button type="button" id="exportLumiBackup">Exportar backup</button>
   <button type="button" id="chooseLumiBackup">Importar backup</button>
  </div>
  <input id="lumiBackupFile" type="file" accept=".json,application/json" hidden>
- <p id="backupStatus" class="notice" role="status" aria-live="polite">O backup inclui projetos e ideias guardados no Lumi. Áudios importados no Voice Lab e Mixer não são incluídos.</p>
+ <p id="backupStatus" class="notice" role="status" aria-live="polite">O backup inclui projetos, ideias e áudios guardados no Voice Lab e no Mixer. Os ficheiros de áudio são sincronizados neste dispositivo; não são enviados para a nuvem.</p>
 </div>
 <div id="list">Sua biblioteca está vazia.</div></div>
 </section>
@@ -520,25 +520,57 @@ function lumiBackupStatus(message){
  const el=document.getElementById("backupStatus");
  if(el)el.textContent=message;
 }
-document.getElementById("exportLumiBackup")?.addEventListener("click",()=>{
+async function lumiBlobToBase64(blob){
+ return await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");
+  reader.onerror=()=>reject(new Error("Não foi possível ler um ficheiro de áudio."));
+  reader.readAsDataURL(blob);
+ });
+}
+function lumiBase64ToBlob(base64,type){
+ const binary=atob(base64);
+ const bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ return new Blob([bytes],{type:type||"application/octet-stream"});
+}
+document.getElementById("exportLumiBackup")?.addEventListener("click",async()=>{
+ const button=document.getElementById("exportLumiBackup");
+ button.disabled=true;
  try{
+  lumiBackupStatus("A preparar projetos, ideias e ficheiros de áudio...");
+  const audioRecords=await listLumiAudioRecords();
+  const audioFiles=[];
+  let totalAudioBytes=0;
+  for(const record of audioRecords){
+   if(!record.blob)continue;
+   totalAudioBytes+=record.blob.size||0;
+   if(totalAudioBytes>30*1024*1024)throw new Error("Os áudios ultrapassam 30 MB no total. Exporte ficheiros menores ou remova gravações antigas antes de criar o backup.");
+   audioFiles.push({
+    id:String(record.id),module:record.module==="mixer"?"mixer":"voice",
+    name:String(record.name||"audio"),type:String(record.type||record.blob.type||"application/octet-stream"),
+    size:record.blob.size||0,savedAt:record.savedAt||new Date().toISOString(),
+    data:await lumiBlobToBase64(record.blob)
+   });
+   lumiBackupStatus("A incluir áudio "+audioFiles.length+" de "+audioRecords.length+" no backup...");
+  }
   const backup={
-   app:"Lumi Music Studio AI",
-   format:"lumi-library-backup",
-   version:1,
-   exportedAt:new Date().toISOString(),
-   projects:readProjects(),
-   ideas:(()=>{try{return JSON.parse(localStorage.getItem("lumiIdeas")||"[]")}catch(_){return []}})()
+   app:"Lumi Music Studio AI",format:"lumi-library-backup",version:2,
+   exportedAt:new Date().toISOString(),projects:readProjects(),
+   ideas:(()=>{try{return JSON.parse(localStorage.getItem("lumiIdeas")||"[]")}catch(_){return []}})(),
+   audioFiles
   };
-  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+  const json=JSON.stringify(backup);
+  if(json.length>40*1024*1024)throw new Error("O backup ultrapassou 40 MB. Reduza o tamanho ou a quantidade de áudios.");
+  const blob=new Blob([json],{type:"application/json"});
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
-  link.href=url;
-  link.download="lumi-backup-"+new Date().toISOString().slice(0,10)+".json";
+  link.href=url;link.download="lumi-backup-"+new Date().toISOString().slice(0,10)+".json";
   document.body.appendChild(link);link.click();link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-  lumiBackupStatus("Backup exportado. Guarde o arquivo JSON num local seguro, fora deste navegador.");
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  lumiBackupStatus("Backup exportado com sucesso: "+backup.projects.length+" projeto(s), "+backup.ideas.length+" ideia(s) e "+audioFiles.length+" ficheiro(s) de áudio. Guarde o JSON num local seguro.");
  }catch(error){lumiBackupStatus("Não foi possível exportar o backup: "+error.message);}
+ finally{button.disabled=false;}
 });
 document.getElementById("chooseLumiBackup")?.addEventListener("click",()=>{
  document.getElementById("lumiBackupFile")?.click();
@@ -547,13 +579,17 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
  const file=event.target.files&&event.target.files[0];
  event.target.value="";
  if(!file)return;
- if(file.size>5*1024*1024){lumiBackupStatus("Arquivo demasiado grande. O limite de importação é 5 MB.");return;}
+ if(file.size>40*1024*1024){lumiBackupStatus("Arquivo demasiado grande. O limite de importação é 40 MB.");return;}
  try{
+  lumiBackupStatus("A validar o ficheiro de backup...");
   const backup=JSON.parse(await file.text());
-  if(!backup||backup.format!=="lumi-library-backup"||backup.version!==1||!Array.isArray(backup.projects)||!Array.isArray(backup.ideas)){
+  if(!backup||backup.format!=="lumi-library-backup"||![1,2].includes(backup.version)||!Array.isArray(backup.projects)||!Array.isArray(backup.ideas)){
    throw new Error("Este ficheiro não é um backup compatível do Lumi.");
   }
-  if(backup.projects.length>200||backup.ideas.length>200)throw new Error("O backup ultrapassa o limite de 200 projetos ou 200 ideias.");
+  const incomingAudio=backup.version>=2?(backup.audioFiles||[]):[];
+  if(!Array.isArray(incomingAudio)||backup.projects.length>200||backup.ideas.length>200||incomingAudio.length>100){
+   throw new Error("O backup ultrapassa os limites de 200 projetos, 200 ideias ou 100 áudios.");
+  }
   const normalize=(items)=>items.map((item,index)=>{
    if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("O backup contém um registo inválido.");
    return {...item,id:String(item.id||("import-"+Date.now()+"-"+index+"-"+crypto.randomUUID().slice(0,8))),savedAt:item.savedAt||item.updatedAt||backup.exportedAt||new Date().toISOString()};
@@ -573,17 +609,87 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   const projects=mergeById(readProjects(),incomingProjects);
   let currentIdeas=[];try{currentIdeas=JSON.parse(localStorage.getItem("lumiIdeas")||"[]")}catch(_){}
   const ideas=mergeById(currentIdeas,incomingIdeas);
-  if(projects.length>200||ideas.length>200)throw new Error("A biblioteca passaria de 200 registos por categoria. Exporte e organize os backups antes de importar.");
-  // Write only after the complete file has been validated and merged.
+  if(projects.length>200||ideas.length>200)throw new Error("A biblioteca passaria de 200 registos por categoria. Organize os backups antes de importar.");
+  let audioBytes=0;
+  const decodedAudio=[];
+  for(const [index,item] of incomingAudio.entries()){
+   if(!item||typeof item.data!=="string"||!["voice","mixer"].includes(item.module))throw new Error("O backup contém um áudio inválido.");
+   const estimatedBytes=Math.floor(item.data.length*3/4);
+   audioBytes+=estimatedBytes;
+   if(audioBytes>30*1024*1024)throw new Error("Os áudios do backup ultrapassam 30 MB no total.");
+   decodedAudio.push({
+    id:String(item.id||("restored-"+Date.now()+"-"+index)),
+    module:item.module,name:String(item.name||("audio-"+(index+1))),
+    type:String(item.type||"application/octet-stream"),
+    blob:lumiBase64ToBlob(item.data,item.type),
+    savedAt:item.savedAt||backup.exportedAt||new Date().toISOString()
+   });
+  }
+  // Validate everything before changing the existing library.
   localStorage.setItem("lumiProjects",JSON.stringify(projects));
   localStorage.setItem("lumiIdeas",JSON.stringify(ideas));
+  for(const record of decodedAudio)await saveLumiAudioRecord(record);
   renderProjects();renderIdeas();
-  lumiBackupStatus("Importação local concluída: "+incomingProjects.length+" projeto(s) e "+incomingIdeas.length+" ideia(s) lidos. A sincronizar com a nuvem...");
+  await restoreLumiAudioLibrary();
+  lumiBackupStatus("Importação concluída: "+incomingProjects.length+" projeto(s), "+incomingIdeas.length+" ideia(s) e "+decodedAudio.length+" áudio(s) recuperados. A sincronizar projetos e ideias com a nuvem...");
   await syncCloudData();
-  lumiBackupStatus("Backup importado. Foram lidos "+incomingProjects.length+" projeto(s) e "+incomingIdeas.length+" ideia(s). Consulte o estado da sincronização acima.");
+  lumiBackupStatus("Backup importado. Projetos e ideias foram enviados para a sincronização da nuvem; os "+decodedAudio.length+" áudio(s) foram restaurados neste dispositivo.");
  }catch(error){lumiBackupStatus("Não foi possível importar o backup: "+error.message);}
 });
- 
+// ===== LUMI AUDIO STORAGE (IndexedDB) =====
+const LUMI_AUDIO_DB_NAME="lumi-audio-library";
+const LUMI_AUDIO_STORE="audioFiles";
+function openLumiAudioDB(){
+ return new Promise((resolve,reject)=>{
+  const request=indexedDB.open(LUMI_AUDIO_DB_NAME,1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(LUMI_AUDIO_STORE))db.createObjectStore(LUMI_AUDIO_STORE,{keyPath:"id"});};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error("Não foi possível abrir o armazenamento de áudio."));
+ });
+}
+async function saveLumiAudioRecord(record){
+ const db=await openLumiAudioDB();
+ return await new Promise((resolve,reject)=>{
+  const tx=db.transaction(LUMI_AUDIO_STORE,"readwrite");
+  tx.objectStore(LUMI_AUDIO_STORE).put(record);
+  tx.oncomplete=()=>{db.close();resolve(true);};
+  tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao guardar o áudio."));};
+  tx.onabort=()=>{db.close();reject(tx.error||new Error("O armazenamento de áudio foi interrompido."));};
+ });
+}
+async function listLumiAudioRecords(){
+ const db=await openLumiAudioDB();
+ return await new Promise((resolve,reject)=>{
+  const tx=db.transaction(LUMI_AUDIO_STORE,"readonly");
+  const request=tx.objectStore(LUMI_AUDIO_STORE).getAll();
+  request.onsuccess=()=>resolve(request.result||[]);
+  request.onerror=()=>reject(request.error||new Error("Não foi possível listar os áudios."));
+  tx.oncomplete=()=>db.close();
+  tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao ler os áudios."));};
+ });
+}
+async function restoreLumiAudioLibrary(){
+ try{
+  const records=await listLumiAudioRecords();
+  const voiceRecords=records.filter(x=>x.module==="voice"&&x.blob).sort((a,b)=>new Date(b.savedAt||0)-new Date(a.savedAt||0));
+  if(voiceRecords.length){
+   const latest=voiceRecords[0],player=document.getElementById("voicePlayer");
+   if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
+   const url=URL.createObjectURL(latest.blob);player.src=url;player.dataset.url=url;
+   const link=document.getElementById("voiceDownload");link.href=url;link.hidden=false;
+   document.getElementById("voiceStatus").textContent=voiceRecords.length+" áudio(s) do Voice Lab recuperado(s) neste dispositivo. Mais recente: "+latest.name;
+  }
+  const mixerRecords=records.filter(x=>x.module==="mixer"&&x.blob).sort((a,b)=>new Date(a.savedAt||0)-new Date(b.savedAt||0)).slice(-4);
+  const host=document.getElementById("mixerTracks");host.replaceChildren();mixerCount=0;
+  if(mixerRecords.length)mixerRecords.forEach(record=>addMixerTrack(record));
+  else addMixerTrack();
+  const status=document.getElementById("mixerStatus");
+  if(mixerRecords.length)status.textContent=mixerRecords.length+" faixa(s) recuperada(s) do armazenamento local.";
+ }catch(error){
+  const status=document.getElementById("backupStatus");
+  if(status)status.textContent="O armazenamento local de áudio não está disponível neste navegador: "+error.message;
+ }
+}
 // ===== LUMI FREE STUDIO MODULES (local browser features) =====
 function readProjects(){try{return JSON.parse(localStorage.getItem('lumiProjects')||'[]')}catch(_){return []}}
 function renderProjects(){
@@ -612,11 +718,15 @@ async function save(){
   alert(synced?"Projeto salvo neste dispositivo e na nuvem!":"Projeto salvo neste dispositivo. A nuvem será sincronizada quando a ligação voltar.");
  }catch(_){alert("Não foi possível salvar localmente. Verifique o espaço disponível no navegador.");}
 }
-document.getElementById('voiceFile')?.addEventListener('change',e=>{
+document.getElementById('voiceFile')?.addEventListener('change',async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  const player=document.getElementById('voicePlayer');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
  const url=URL.createObjectURL(file);player.src=url;player.dataset.url=url;
- document.getElementById('voiceStatus').textContent='Áudio carregado: '+file.name+' · '+Math.round(file.size/1024)+' KB.';
+ const id="voice-"+crypto.randomUUID();
+ try{
+  await saveLumiAudioRecord({id,module:"voice",name:file.name,type:file.type||"application/octet-stream",size:file.size,blob:file,savedAt:new Date().toISOString()});
+  document.getElementById('voiceStatus').textContent='Áudio carregado e guardado neste dispositivo: '+file.name+' · '+Math.round(file.size/1024)+' KB. Será incluído no próximo backup.';
+ }catch(error){document.getElementById('voiceStatus').textContent='Áudio carregado para esta sessão, mas não foi possível guardá-lo para backup: '+error.message;}
 });
 let lumiRecorder=null,lumiChunks=[];
 document.getElementById('recordStart')?.addEventListener('click',async()=>{
@@ -631,7 +741,11 @@ document.getElementById('recordStart')?.addEventListener('click',async()=>{
    const player=document.getElementById('voicePlayer');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
    player.src=url;player.dataset.url=url;
    const link=document.getElementById('voiceDownload');link.href=url;link.hidden=false;
-   stream.getTracks().forEach(t=>t.stop());status.textContent='Gravação concluída. Ouça acima ou baixe o arquivo.';
+   stream.getTracks().forEach(t=>t.stop());
+   const recordingName='lumi-voice-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';
+   saveLumiAudioRecord({id:'voice-'+crypto.randomUUID(),module:'voice',name:recordingName,type:blob.type||'audio/webm',size:blob.size,blob,savedAt:new Date().toISOString()})
+    .then(()=>status.textContent='Gravação concluída e guardada neste dispositivo. Será incluída no próximo backup.')
+    .catch(error=>status.textContent='Gravação concluída, mas não foi possível guardá-la para backup: '+error.message);
   };
   lumiRecorder.start();document.getElementById('recordStart').disabled=true;document.getElementById('recordStop').disabled=false;status.textContent='Gravando... fale próximo ao microfone.';
  }catch(_){status.textContent='Não foi possível acessar o microfone. Verifique a permissão do Safari.';}
@@ -641,16 +755,27 @@ document.getElementById('recordStop')?.addEventListener('click',()=>{
  document.getElementById('recordStart').disabled=false;document.getElementById('recordStop').disabled=true;
 });
 let mixerCount=0;
-function addMixerTrack(){
+function addMixerTrack(savedRecord=null){
  if(mixerCount>=4){document.getElementById('mixerStatus').textContent='O mixer básico permite até quatro faixas.';return;}
- const id=++mixerCount,wrap=document.createElement('div');wrap.className='module';
- const label=document.createElement('label');label.textContent='Faixa '+id+' — arquivo de áudio';
+ const trackNumber=++mixerCount,wrap=document.createElement('div');wrap.className='module';
+ const label=document.createElement('label');label.textContent='Faixa '+trackNumber+' — arquivo de áudio';
  const file=document.createElement('input');file.type='file';file.accept='audio/*';
  const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.style.width='100%';
  const volumeLabel=document.createElement('label');volumeLabel.textContent='Volume: 100%';
  const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='1';volume.step='0.01';volume.value='1';
  volume.addEventListener('input',()=>{audio.volume=Number(volume.value);volumeLabel.textContent='Volume: '+Math.round(Number(volume.value)*100)+'%'});
- file.addEventListener('change',()=>{const f=file.files&&file.files[0];if(!f)return;if(audio.dataset.url)URL.revokeObjectURL(audio.dataset.url);const url=URL.createObjectURL(f);audio.src=url;audio.dataset.url=url;});
+ const trackId=savedRecord?.id||('mixer-'+crypto.randomUUID());
+ if(savedRecord?.blob){const url=URL.createObjectURL(savedRecord.blob);audio.src=url;audio.dataset.url=url;label.textContent='Faixa '+trackNumber+' — '+savedRecord.name;}
+ file.addEventListener('change',async()=>{
+  const f=file.files&&file.files[0];if(!f)return;
+  if(audio.dataset.url)URL.revokeObjectURL(audio.dataset.url);
+  const url=URL.createObjectURL(f);audio.src=url;audio.dataset.url=url;
+  label.textContent='Faixa '+trackNumber+' — '+f.name;
+  try{
+   await saveLumiAudioRecord({id:trackId,module:'mixer',name:f.name,type:f.type||'application/octet-stream',size:f.size,blob:f,savedAt:new Date().toISOString()});
+   document.getElementById('mixerStatus').textContent='Faixa guardada neste dispositivo e incluída no próximo backup.';
+  }catch(error){document.getElementById('mixerStatus').textContent='Faixa carregada nesta sessão, mas não foi possível guardá-la para backup: '+error.message;}
+ });
  wrap.append(label,file,audio,volumeLabel,volume);document.getElementById('mixerTracks').appendChild(wrap);
 }
 document.getElementById('addMixerTrack')?.addEventListener('click',addMixerTrack);
@@ -714,7 +839,7 @@ function renderIdeas(){
   card.append(title,preview,open,toCreator);host.appendChild(card);
  });
 }
-renderProjects();renderIdeas();addMixerTrack();
+renderProjects();renderIdeas();restoreLumiAudioLibrary();
 
 </script>
 </body>
