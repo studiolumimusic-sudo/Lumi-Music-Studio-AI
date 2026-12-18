@@ -66,7 +66,7 @@ main{padding-bottom:100px}
 <label>Descrição do som</label><input id="description" placeholder="Ex.: romântico, dançante, cinematográfico">
 <button onclick="save()">Salvar projeto</button>
 <button id="generateButton" onclick="generateMusic()" style="margin-left:8px">Gerar música</button>
-<div id="generationStatus" class="notice" role="status" aria-live="polite">Conexão segura com o servidor Lumi. Preencha a letra ou a descrição e toque em Gerar música.</div>
+<div id="generationStatus" class="notice" role="status" aria-live="polite">Conexão com o servidor Lumi preparada. Cada geração consome 20 créditos MusicAPI. Preencha a letra ou a descrição e toque em Gerar música.</div>
 <pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
 </div>
 </section>
@@ -119,12 +119,21 @@ const style=document.getElementById('style').value;
 const voice=document.getElementById('voice').value;
 const lyrics=document.getElementById('lyrics').value.trim();
 const description=document.getElementById('description').value.trim();
+
 if(!title){status.textContent='Digite o nome da música.';return;}
-if(!lyrics && !description && voice!=='Instrumental'){status.textContent='Escreva a letra ou descreva o som que deseja criar.';return;}
+if(title.length>80){status.textContent='O título deve ter no máximo 80 caracteres.';return;}
+if(!lyrics && !description && voice!=='Instrumental'){
+ status.textContent='Escreva a letra ou descreva o som que deseja criar.';
+ return;
+}
+if(lyrics.length>5000){status.textContent='A letra deve ter no máximo 5.000 caracteres.';return;}
+if(description.length>1000){status.textContent='A descrição deve ter no máximo 1.000 caracteres.';return;}
+
 const custom=Boolean(lyrics);
 const tags=[style,voice==='Instrumental'?'instrumental':voice,description].filter(Boolean).join(', ');
 const payload={
  title,
+ task_type:'create_music',
  custom_mode:custom,
  mv:'sonic-v6-1',
  make_instrumental:voice==='Instrumental',
@@ -132,67 +141,92 @@ const payload={
 };
 if(custom) payload.prompt=lyrics;
 else payload.gpt_description_prompt=description || style+' instrumental';
+
 button.disabled=true;
 button.textContent='Enviando...';
-status.textContent='Enviando seu pedido ao servidor seguro Lumi...';
+status.textContent='Enviando seu pedido ao servidor Lumi...';
 result.style.display='none';
+const oldAudio=document.getElementById('generatedAudio');
+if(oldAudio) oldAudio.remove();
+
+const showDetails=(data)=>{
+ result.textContent=JSON.stringify(data,null,2);
+ result.style.display='block';
+};
+const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
+
 try{
  const response=await fetch(LUMI_API_BASE+'/api/music/create',{
   method:'POST',
   headers:{'Content-Type':'application/json'},
   body:JSON.stringify(payload)
  });
- let data=await response.json().catch(()=>({error:'Resposta inválida do servidor.'}));
+ const data=await response.json().catch(()=>({error:'O servidor devolveu uma resposta que não é JSON.'}));
  if(!response.ok){
-  status.textContent='Não foi possível iniciar a geração (HTTP '+response.status+').';
-  result.textContent=JSON.stringify(data,null,2);
-  result.style.display='block';
+  status.textContent=(data.error||data.message||'Não foi possível iniciar a geração.')+' (HTTP '+response.status+').';
+  showDetails(data);
   return;
  }
- const taskId=data.task_id || data.id;
+
+ const taskId=data.task_id||data.id||(data.data&&data.data.task_id);
  if(!taskId){
-  status.textContent='O serviço respondeu, mas não devolveu o identificador da tarefa.';
-  result.textContent=JSON.stringify(data,null,2);
-  result.style.display='block';
+  status.textContent='A MusicAPI respondeu, mas não enviou o identificador da tarefa.';
+  showDetails(data);
   return;
  }
- status.textContent='Pedido recebido. A música está a ser criada; vou verificar o resultado a cada 20 segundos.';
- result.textContent=JSON.stringify(data,null,2);
- result.style.display='block';
- const deadline=Date.now()+5*60*1000;
+
+ status.textContent='Pedido recebido. A geração começou. Vou consultar o resultado a cada 20 segundos.';
+ showDetails(data);
+ const deadline=Date.now()+8*60*1000;
+
  while(Date.now()<deadline){
-  await new Promise(resolve=>setTimeout(resolve,20000));
+  await wait(20000);
   const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId));
-  data=await check.json().catch(()=>({error:'Resposta inválida ao consultar a tarefa.'}));
-  result.textContent=JSON.stringify(data,null,2);
-  if(check.status===200 && (data.state==='succeeded' || data.status==='succeeded' || Array.isArray(data.data))){
-   const songs=Array.isArray(data.data)?data.data:[];
-   const audio=songs.find(song=>song && song.audio_url);
-   status.textContent='Música concluída com sucesso!';
-   if(audio && audio.audio_url){
-    const link=document.createElement('a');
-    link.href=audio.audio_url;
-    link.target='_blank';
-    link.rel='noopener noreferrer';
-    link.textContent='Abrir / ouvir música gerada';
-    link.style.display='block';
-    link.style.marginTop='12px';
-    link.style.color='#d6b15b';
-    result.insertAdjacentElement('afterend',link);
+  const task=await check.json().catch(()=>({error:'Resposta inválida ao consultar a tarefa.'}));
+  showDetails(task);
+
+  const songs=Array.isArray(task.data)?task.data:[];
+  const state=String(task.state||task.status||'').toLowerCase();
+  const failed=state==='failed'||songs.some(song=>String(song&&song.state||'').toLowerCase()==='failed');
+  if(failed){
+   status.textContent=task.error||task.message||'A geração falhou na MusicAPI. Confira os detalhes apresentados.';
+   return;
+  }
+
+  const completed=state==='succeeded'||songs.some(song=>String(song&&song.state||'').toLowerCase()==='succeeded')||songs.some(song=>song&&song.audio_url);
+  if(check.ok&&completed){
+   const audioSongs=songs.filter(song=>song&&typeof song.audio_url==='string'&&/^https:\/\//i.test(song.audio_url));
+   status.textContent=audioSongs.length?'Música concluída! O áudio está disponível abaixo.':'A tarefa foi concluída, mas a API não retornou um link de áudio.';
+   if(audioSongs.length){
+    const audioBox=document.createElement('div');
+    audioBox.id='generatedAudio';
+    audioBox.className='panel';
+    audioSongs.forEach((song,index)=>{
+     const heading=document.createElement('p');
+     heading.textContent=song.title||('Versão '+(index+1));
+     const player=document.createElement('audio');
+     player.controls=true;
+     player.preload='none';
+     player.src=song.audio_url;
+     player.style.width='100%';
+     audioBox.append(heading,player);
+    });
+    result.insertAdjacentElement('afterend',audioBox);
    }
    return;
   }
-  if(data.state==='failed' || data.status==='failed'){
-   status.textContent='A geração falhou no serviço de música. Veja os detalhes abaixo.';
+
+  if(!check.ok&&check.status!==202&&check.status!==102){
+   status.textContent=(task.error||task.message||'Falha ao consultar a tarefa.')+' (HTTP '+check.status+').';
    return;
   }
-  status.textContent='A música ainda está a ser criada. A verificar novamente...';
+  status.textContent='Sua música ainda está sendo criada. A próxima consulta será em 20 segundos...';
  }
- status.textContent='A geração ainda não terminou após cinco minutos. A tarefa pode continuar no serviço; consulte os detalhes abaixo.';
+
+ status.textContent='A geração ainda está em andamento após oito minutos. A tarefa pode continuar no serviço; tente consultar novamente mais tarde.';
 }catch(error){
  status.textContent='Falha de comunicação com o servidor Lumi. Verifique a ligação e tente novamente.';
- result.textContent=String(error);
- result.style.display='block';
+ showDetails({error:String(error)});
 }finally{
  button.disabled=false;
  button.textContent='Gerar música';
