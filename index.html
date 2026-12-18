@@ -155,9 +155,25 @@ async function processAudio(action,clipId,title){
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok) throw new Error(data.error||data.message||('Falha HTTP '+response.status));
-  if(action==='wav'){
-   const wavUrl=data.data?.wav_url||data.wav_url;
-   if(!wavUrl) throw new Error('O serviço não retornou o link WAV.');
+  if(action==='download'||action==='wav'){
+   let downloadData=data;
+   let attempts=0;
+   while(response.status===202 && attempts<18){
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    const retry=await fetch(LUMI_API_BASE+'/api/music/download',{
+     method:'POST',
+     headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},
+     body:JSON.stringify({clip_id:clipId})
+    });
+    downloadData=await retry.json().catch(()=>({}));
+    if(!retry.ok && retry.status!==202) throw new Error(downloadData.error||downloadData.message||('Falha HTTP '+retry.status));
+    if(retry.status!==202) break;
+    attempts++;
+   }
+   const files=downloadData.data?.files||downloadData.files||[];
+   const wavFile=files.find(file=>String(file.format||'').toLowerCase()==='wav');
+   const wavUrl=wavFile?.file_url||downloadData.data?.wav_url||downloadData.wav_url;
+   if(!wavUrl) throw new Error('O WAV ainda não ficou pronto ou o serviço não retornou o link. Tente novamente em instantes.');
    if(output){
     output.textContent='';
     const link=document.createElement('a');
@@ -320,9 +336,9 @@ try{
      controls.style.flexWrap='wrap';
      controls.style.gap='8px';
      const actions=[
-      ['stems/basic','Separar voz + instrumental'],
-      ['stems/full','Separação profissional (12 faixas)'],
-      ['wav','Exportar WAV']
+      ['stems/basic','Separar voz + instrumental (30 créditos)'],
+      ['stems/full','Separação completa multi-faixas (75 créditos)'],
+      ['download','Exportar WAV (2 créditos)']
      ];
      actions.forEach(([action,label])=>{
       const actionButton=document.createElement('button');
