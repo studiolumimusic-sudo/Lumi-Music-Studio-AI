@@ -56,12 +56,20 @@ export default {
     if (!origin) return json({ error: "Origem não autorizada." }, 403);
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
+      const rawBody = await request.text();
+      if (rawBody.length > 16000) {
+        return json({ error: "Pedido muito grande. Reduza a letra ou a descrição." }, 413, origin);
+      }
       let body;
-      try { body = await request.json(); }
+      try { body = JSON.parse(rawBody); }
       catch { return json({ error: "Envie um JSON válido." }, 400, origin); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return json({ error: "O conteúdo enviado deve ser um objeto JSON." }, 400, origin);
+      }
 
       const custom = body.custom_mode === true;
-      const title = typeof body.title === "string" ? body.title.trim().slice(0, 80) : "";
+      const title = typeof body.title === "string" ? body.title.trim() : "";
+      if (title.length > 80) return json({ error: "O título deve ter no máximo 80 caracteres." }, 400, origin);
       const mv = typeof body.mv === "string" ? body.mv : "sonic-v6-1";
       const allowedModels = new Set([
         "sonic-v4-5", "sonic-v4-5-plus", "sonic-v5", "sonic-v5-5",
@@ -82,14 +90,20 @@ export default {
         if (typeof body.prompt !== "string" || !body.prompt.trim()) {
           return json({ error: "Informe a letra da música." }, 400, origin);
         }
-        payload.prompt = body.prompt.slice(0, 5000);
-        payload.tags = typeof body.tags === "string" ? body.tags.slice(0, 500) : "";
+        if (body.prompt.length > 5000) {
+          return json({ error: "A letra deve ter no máximo 5.000 caracteres." }, 400, origin);
+        }
+        payload.prompt = body.prompt.trim();
+        payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 500) : "";
       } else {
         if (typeof body.gpt_description_prompt !== "string" || !body.gpt_description_prompt.trim()) {
           return json({ error: "Descreva a música que deseja criar." }, 400, origin);
         }
-        payload.gpt_description_prompt = body.gpt_description_prompt.slice(0, 1000);
-        payload.tags = typeof body.tags === "string" ? body.tags.slice(0, 500) : "";
+        if (body.gpt_description_prompt.length > 1000) {
+          return json({ error: "A descrição deve ter no máximo 1.000 caracteres." }, 400, origin);
+        }
+        payload.gpt_description_prompt = body.gpt_description_prompt.trim();
+        payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 500) : "";
       }
 
       try {
