@@ -229,7 +229,7 @@ async function processAudio(action,clipId,title,format='wav'){
     if(Array.isArray(value)){value.forEach(visit);return;}
     if(typeof value==='object'){
      for(const [key,val] of Object.entries(value)){
-      if(typeof val==='string'&&/^https:\/\//i.test(val)&&/(file_url|audio_url|wav_url|mp3_url|url)$/i.test(key))urls.push({name:value.title||value.name||key,url:val,format:value.format||''});
+      if(typeof val==='string'&&/^https:\/\//i.test(val)&&/(_url|url)$/i.test(key))urls.push({name:value.title||value.name||key,url:val,format:value.format||''});
       else if(val&&typeof val==='object')visit(val);
      }
     }
@@ -248,7 +248,7 @@ async function processAudio(action,clipId,title,format='wav'){
     const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
     const task=await check.json().catch(()=>({}));
     if(!check.ok&&check.status!==202&&check.status!==102)throw new Error(task.error||task.message||'Falha ao consultar o processamento.');
-    data=task;const state=String(task.state||task.status||'').toLowerCase();
+    data=task;const nestedStates=Array.isArray(task.data)?task.data.map(item=>String(item&&item.state||'').toLowerCase()):[];const state=String(task.state||task.status||(nestedStates.includes('failed')?'failed':nestedStates.includes('succeeded')?'succeeded':'')).toLowerCase();
     if(state==='failed')throw new Error(task.error||task.message||'O processamento falhou.');
     if(state==='succeeded'||renderFiles(task).length){completed=true;break;}
     if(output)output.textContent='O serviço continua a preparar '+label+'...';
