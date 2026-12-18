@@ -175,7 +175,9 @@ async function processAudio(action,clipId,title){
    const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
    const task=await check.json().catch(()=>({}));
    if(!check.ok&&check.status!==202) throw new Error(task.error||task.message||'Falha ao consultar o processamento.');
-   const state=String(task.state||task.status||'').toLowerCase();
+   const taskItems=Array.isArray(task.data)?task.data:[];
+   const itemStates=taskItems.map(item=>String(item&&item.state||'').toLowerCase());
+   const state=String(task.state||task.status||(itemStates.includes('failed')?'failed':itemStates.includes('succeeded')?'succeeded':'')).toLowerCase();
    if(state==='failed') throw new Error(task.error||task.message||'O processamento falhou.');
    const tracks=[];
    const walk=(value)=>{
@@ -189,7 +191,7 @@ async function processAudio(action,clipId,title){
     }
    };
    walk(task.data);
-   if(state==='succeeded'||tracks.length){
+   if(state==='succeeded'){
     if(output){
      output.textContent='';
      if(!tracks.length) output.textContent='Processamento concluído. A resposta não trouxe links de áudio reconhecíveis; confira o retorno técnico.';
