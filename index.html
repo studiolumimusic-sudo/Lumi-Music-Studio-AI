@@ -228,8 +228,19 @@ async function processAudio(action,clipId,title,format='wav'){
  if(output)output.textContent='Solicitando '+label+' para '+title+'...';
  try{
   const requestOptions={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},body:JSON.stringify(isDownload?{clip_id:clipId,formats:[format]}:{clip_id:clipId})};
-  const response=await fetch(LUMI_API_BASE+'/api/music/'+(action==='wav'?'wav':action),requestOptions);
+  let response=await fetch(LUMI_API_BASE+'/api/music/'+(action==='wav'?'wav':action),requestOptions);
   let data=await response.json().catch(()=>({}));
+  // O endpoint oficial /download devolve 202 enquanto prepara o ficheiro.
+  // Cada 202 é gratuito; repetir o mesmo pedido não gera nova música nem duplica a cobrança.
+  if(action==='download'&&response.status===202){
+   const deadline=Date.now()+8*60*1000;
+   while(response.status===202&&Date.now()<deadline){
+    if(output)output.textContent='O ficheiro está a ser preparado. A verificar novamente sem custo adicional...';
+    await new Promise(resolve=>setTimeout(resolve,5000));
+    response=await fetch(LUMI_API_BASE+'/api/music/download',requestOptions);
+    data=await response.json().catch(()=>({}));
+   }
+  }
   loadCredits();
   if(!response.ok)throw new Error(data.error||data.message||('Falha HTTP '+response.status));
   const renderFiles=(payload)=>{
