@@ -140,6 +140,78 @@ document.getElementById('list').innerHTML=p.map(x=>'<p>'+x.name+' — '+x.style+
 alert('Projeto salvo!');
 }
 
+async function processAudio(action,clipId,title){
+ if(!clipId){alert('Esta música não trouxe o identificador necessário para processamento.');return;}
+ const label=action==='stems/basic'?'separação de voz e instrumental':action==='stems/full'?'separação completa em faixas':'exportação WAV';
+ const warning='Esta operação de '+label+' pode consumir créditos da MusicAPI. A documentação apresenta valores divergentes para a separação básica. Confira o preço e seu saldo no painel antes de continuar. Deseja enviar mesmo assim?';
+ if(!window.confirm(warning)) return;
+ const output=document.getElementById('audioProcessingResult');
+ if(output) output.textContent='Solicitando '+label+' para '+title+'...';
+ try{
+  const response=await fetch(LUMI_API_BASE+'/api/music/'+action,{
+   method:'POST',
+   headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},
+   body:JSON.stringify({clip_id:clipId})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw new Error(data.error||data.message||('Falha HTTP '+response.status));
+  if(action==='wav'){
+   const wavUrl=data.data?.wav_url||data.wav_url;
+   if(!wavUrl) throw new Error('O serviço não retornou o link WAV.');
+   if(output){
+    output.textContent='';
+    const link=document.createElement('a');
+    link.href=wavUrl;link.target='_blank';link.rel='noopener';link.textContent='Abrir / baixar WAV de '+title;
+    link.style.color='#e5c36e';output.appendChild(link);
+   }
+   return;
+  }
+  const taskId=data.task_id||data.id;
+  if(!taskId) throw new Error('O serviço não retornou o identificador da tarefa.');
+  if(output) output.textContent='Processamento iniciado. Consultando o resultado...';
+  const deadline=Date.now()+8*60*1000;
+  while(Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,20000));
+   const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
+   const task=await check.json().catch(()=>({}));
+   if(!check.ok&&check.status!==202) throw new Error(task.error||task.message||'Falha ao consultar o processamento.');
+   const state=String(task.state||task.status||'').toLowerCase();
+   if(state==='failed') throw new Error(task.error||task.message||'O processamento falhou.');
+   const tracks=[];
+   const walk=(value)=>{
+    if(!value)return;
+    if(Array.isArray(value)){value.forEach(walk);return;}
+    if(typeof value==='object'){
+     for(const [key,val] of Object.entries(value)){
+      if(typeof val==='string'&&/^https:\/\//i.test(val)&&/(audio_url|wav_url|url)$/i.test(key)) tracks.push({name:value.title||value.name||key,url:val});
+      else if(val&&typeof val==='object')walk(val);
+     }
+    }
+   };
+   walk(task.data);
+   if(state==='succeeded'||tracks.length){
+    if(output){
+     output.textContent='';
+     if(!tracks.length) output.textContent='Processamento concluído. A resposta não trouxe links de áudio reconhecíveis; confira o retorno técnico.';
+     tracks.forEach((track,i)=>{
+      const row=document.createElement('p');
+      const link=document.createElement('a');
+      link.href=track.url;link.target='_blank';link.rel='noopener';
+      link.textContent=(track.name||('Faixa '+(i+1)))+' — abrir / baixar';
+      link.style.color='#e5c36e';row.appendChild(link);output.appendChild(row);
+     });
+    }
+    return;
+   }
+   if(output) output.textContent='O processamento ainda está em andamento...';
+  }
+  throw new Error('O processamento continua no serviço. Consulte novamente mais tarde.');
+ }catch(error){
+  if(output) output.textContent='Não foi possível concluir: '+error.message;
+  else alert(error.message);
+ }
+}
+
 async function generateMusic(){
 const button=document.getElementById('generateButton');
 const status=document.getElementById('generationStatus');
@@ -241,8 +313,32 @@ try{
      player.preload='none';
      player.src=song.audio_url;
      player.style.width='100%';
-     audioBox.append(heading,player);
+     const controls=document.createElement('div');
+     controls.style.display='flex';
+     controls.style.flexWrap='wrap';
+     controls.style.gap='8px';
+     const actions=[
+      ['stems/basic','Separar voz + instrumental'],
+      ['stems/full','Separação profissional (12 faixas)'],
+      ['wav','Exportar WAV']
+     ];
+     actions.forEach(([action,label])=>{
+      const actionButton=document.createElement('button');
+      actionButton.type='button';
+      actionButton.textContent=label;
+      actionButton.style.fontSize='12px';
+      actionButton.style.padding='10px';
+      actionButton.addEventListener('click',()=>processAudio(action,song.clip_id,song.title||('Versão '+(index+1))));
+      controls.appendChild(actionButton);
+     });
+     audioBox.append(heading,player,controls);
     });
+    const processing=document.createElement('div');
+    processing.id='audioProcessingResult';
+    processing.className='notice';
+    processing.style.marginTop='12px';
+    processing.textContent='Ferramentas de separação e exportação disponíveis para cada música. Elas podem consumir créditos MusicAPI.';
+    audioBox.appendChild(processing);
     result.insertAdjacentElement('afterend',audioBox);
    }
    return;
