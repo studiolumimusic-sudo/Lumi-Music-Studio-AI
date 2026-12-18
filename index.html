@@ -36,6 +36,19 @@ main{padding-bottom:100px}
 <header>
 <div class="logo">LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></div>
 </header>
+<div id="accessGate" style="position:fixed;inset:0;z-index:9999;background:rgba(5,5,7,.97);display:flex;align-items:center;justify-content:center;padding:22px">
+ <div class="panel" style="width:min(100%,420px);text-align:center">
+  <div class="logo">LUMI<small>ACESSO PRIVADO AO ESTÚDIO</small></div>
+  <h2>Bem-vindo ao seu estúdio</h2>
+  <p>Digite a senha de acesso para entrar no Lumi Music Studio AI.</p>
+  <form id="accessForm">
+   <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Senha do estúdio" required>
+   <button id="accessButton" type="submit" style="width:100%">Entrar no estúdio</button>
+  </form>
+  <p id="accessMessage" class="notice" role="status" aria-live="polite">Área privada. O acesso é protegido por senha.</p>
+ </div>
+</div>
+
 <main>
 <section id="home" class="tab active">
 <div class="hero">
@@ -99,6 +112,23 @@ document.getElementById(id).classList.add('active');
 window.scrollTo(0,0);
 }
 const LUMI_API_BASE = "https://lumi-music-api.studiolumimusic.workers.dev";
+let lumiAccessPassword = "";
+
+ document.getElementById("accessForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("accessPassword");
+  const button = document.getElementById("accessButton");
+  const message = document.getElementById("accessMessage");
+  button.disabled = true; message.textContent = "Verificando senha...";
+  try {
+   const response = await fetch(LUMI_API_BASE + "/api/auth/check", { method: "POST", headers: { "Authorization": "Bearer " + input.value } });
+   const data = await response.json().catch(() => ({}));
+   if (!response.ok) { message.textContent = data.error || "Não foi possível validar a senha."; input.value = ""; input.focus(); return; }
+   lumiAccessPassword = input.value; input.value = "";
+   document.getElementById("accessGate").remove();
+  } catch (_) { message.textContent = "Falha de conexão. Verifique a internet e tente novamente."; }
+  finally { button.disabled = false; }
+ });
 
 function save(){
 let name=document.getElementById('name').value.trim();
@@ -160,7 +190,7 @@ const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
 try{
  const response=await fetch(LUMI_API_BASE+'/api/music/create',{
   method:'POST',
-  headers:{'Content-Type':'application/json'},
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},
   body:JSON.stringify(payload)
  });
  const data=await response.json().catch(()=>({error:'O servidor devolveu uma resposta que não é JSON.'}));
@@ -183,7 +213,7 @@ try{
 
  while(Date.now()<deadline){
   await wait(20000);
-  const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId));
+  const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
   const task=await check.json().catch(()=>({error:'Resposta inválida ao consultar a tarefa.'}));
   showDetails(task);
 

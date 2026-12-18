@@ -4,7 +4,8 @@
  *
  * Required Worker secrets/settings:
  *   MUSICAPI_KEY  (secret; never commit)
- *   ALLOWED_ORIGIN (plain variable, exact frontend origin, e.g. https://example.pages.dev)
+ *   ALLOWED_ORIGIN (plain variable, exact frontend origin)
+ *   LUMI_ACCESS_PASSWORD (secret; shared studio password)
  */
 const MUSICAPI_BASE = "https://api.musicapi.ai/api/v1";
 
@@ -24,7 +25,7 @@ function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -54,6 +55,29 @@ export default {
     }
 
     if (!origin) return json({ error: "Origem não autorizada." }, 403);
+
+    const authHeader = request.headers.get("Authorization") || "";
+    const suppliedPassword = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    const configuredPassword = env.LUMI_ACCESS_PASSWORD || "";
+    let authenticated = suppliedPassword.length > 0 && suppliedPassword.length === configuredPassword.length;
+    if (authenticated) {
+      let difference = 0;
+      for (let i = 0; i < configuredPassword.length; i++) {
+        difference |= suppliedPassword.charCodeAt(i) ^ configuredPassword.charCodeAt(i);
+      }
+      authenticated = difference === 0;
+    }
+
+    if (url.pathname === "/api/auth/check" && request.method === "POST") {
+      if (!configuredPassword) return json({ error: "Proteção de acesso não configurada." }, 503, origin);
+      return authenticated
+        ? json({ ok: true }, 200, origin)
+        : json({ error: "Senha incorreta." }, 401, origin);
+    }
+
+    if (url.pathname.startsWith("/api/music/") && !authenticated) {
+      return json({ error: "Acesso protegido. Informe a senha do estúdio." }, 401, origin);
+    }
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
       // Temporary protection while the frontend has no authenticated user accounts.
