@@ -161,7 +161,7 @@ export default {
     }
 
     // Paid audio post-processing endpoints. Each action is explicit and requires a clip_id.
-    const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|wav)$/);
+    const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (audioAction && request.method === "POST") {
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
@@ -177,7 +177,7 @@ export default {
       if (!/^[A-Za-z0-9-]{8,100}$/.test(clipId)) {
         return json({ error: "clip_id inválido. Selecione uma música gerada no Lumi." }, 400, origin);
       }
-      const upstreamPath = audioAction[1] === "wav" ? "/sonic/wav" : "/sonic/" + audioAction[1];
+      const upstreamPath = (audioAction[1] === "wav" || audioAction[1] === "download") ? "/sonic/download" : "/sonic/" + audioAction[1];
       try {
         const upstream = await fetch(MUSICAPI_BASE + upstreamPath, {
           method: "POST",
@@ -185,7 +185,7 @@ export default {
             "Authorization": "Bearer " + env.MUSICAPI_KEY,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ clip_id: clipId })
+          body: JSON.stringify(audioAction[1] === "wav" || audioAction[1] === "download" ? { clip_id: clipId, formats: ["wav"] } : { clip_id: clipId })
         });
         const data = await upstream.json().catch(() => ({}));
         return json(data, upstream.status, origin);
