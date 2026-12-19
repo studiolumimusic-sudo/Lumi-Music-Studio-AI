@@ -81,4 +81,4 @@ A tela inicial de acesso agora apresenta uma secção “Instalar o aplicativo�
 
 ## Segurança de backup local
 
-A restauração de músicas permite `audioUrl` vazio quando a cópia de áudio está incluída no próprio backup, valida URLs remotos como HTTPS, restringe os MIME types de áudio aceitos e normaliza nomes para remover separadores de caminho e caracteres de controlo. A exportação/importação continua limitada por tamanho e quantidade. A alteração de código aguarda execução de CI.
+A restauração de músicas permite `audioUrl` vazio quando a cópia de áudio está incluída no próprio backup, valida URLs remotos como HTTPS, restringe os MIME types de áudio aceitos e normaliza nomes para remover separadores de caminho e caracteres de controlo. A exportação/importação continua limitada por tamanho e quantidade. A alteração de código foi validada no GitHub Actions run #183: sintaxe e testes automatizados passaram; smoke test de produção foi ignorado no evento pull_request.
