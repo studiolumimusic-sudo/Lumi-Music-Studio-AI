@@ -136,3 +136,14 @@ Antes da publicação, validar que o Worker de frontend, todos os endereços alt
 ### Estado atual do Cloudflare Access
 
 A verificação read-only dos endpoints de Access retornou HTTP 403 com o código `access.api.error.not_enabled`: o Access ainda não está habilitado nesta conta. Portanto, a proteção de hospedagem recomendada ainda não existe e não foi possível listar aplicações ou políticas Access. A ativação inicial deve ser feita no painel Cloudflare pelo proprietário; depois disso, reverificar aplicações/políticas e configurar uma regra Allow de menor privilégio antes de publicar o frontend privado. Nenhuma ativação ou política foi criada por esta auditoria.
+
+
+### Bloqueio de ativação do Cloudflare Access por perfil de faturação — 2026-12-19
+
+Durante a configuração manual do plano Zero Trust Free no painel, a interface solicitou endereço de cobrança e, na etapa seguinte, dados de cartão, apesar de exibir US$ 0/mês. O proprietário interrompeu o fluxo antes de inserir ou autorizar qualquer cartão; nenhum método de pagamento foi adicionado por esta etapa.
+
+A página oficial de planos confirma que o plano Zero Trust Free custa US$ 0 e inclui controles de acesso para até 50 utilizadores. Contudo, a nota oficial do changelog Cloudflare sobre a inscrição de Zero Trust para proteger um Worker informa que a conta precisa de e-mail verificado e de um perfil de faturação existente com método de pagamento registado. Assim, a exigência observada é compatível com o processo atual de inscrição, mesmo sem uma mensalidade do plano Free. Isto não autoriza presumir que não possa existir cobrança por outros produtos ou uso fora de limites gratuitos.
+
+**Decisão de segurança/custos:** não inserir cartão, não aceitar plano pago, não criar assinatura e não tentar contornar a exigência com dados de pagamento de terceiros. A ativação do Access fica bloqueada enquanto o proprietário não decidir conscientemente se pretende adicionar um método de pagamento à conta. O requisito de manter o Lumi privado continua válido.
+
+**Alternativa técnica a avaliar sem Access:** servir o frontend por um Worker dedicado com verificação de sessão/autorização no próprio Worker antes de entregar qualquer asset estático, sem publicar uma origem estática alternativa desprotegida. Esta alternativa exige desenho e testes específicos para não expor assets por outro hostname, preview ou URL de origem; não foi implementada nem implantada nesta etapa. Manter a autenticação independente nas APIs e as três áreas reservadas bloqueadas.
