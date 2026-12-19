@@ -1239,6 +1239,77 @@ nav button.is-current:after{display:none}
 .tab p,.tab li,.tab small,.tab .notice{color:#c5c8cb!important}
 .tab details>summary{color:#c5a15d!important}
 
+
+/* LUMI MINIMAL MUSICAL SURFACES — remove boxed actions and unify the player atmosphere */
+#playerStudio .lumi-studio-actions{display:flex;align-items:center;justify-content:flex-start;gap:clamp(20px,4vw,42px);flex-wrap:wrap;margin-top:12px}
+#playerStudio .lumi-studio-actions button,
+#home .lumi-hero-cta,
+#home .lumi-tool-link,
+#home .lumi-tool-link button{
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+#playerStudio .lumi-studio-actions button{width:auto!important;min-height:42px!important;padding:8px 0!important;color:#f1f1ee!important;font-size:14px!important;font-weight:650;letter-spacing:.02em;text-align:left;position:relative}
+#playerStudio .lumi-studio-actions button:first-child:before{content:"＋";display:inline-block;margin-right:9px;color:#c5a15d;font-size:19px;vertical-align:-1px}
+#playerStudio .lumi-studio-actions button:nth-child(2):before{content:"♫";display:inline-block;margin-right:9px;color:#c5a15d;font-size:16px}
+#playerStudio .lumi-studio-actions button:after{content:"";position:absolute;left:0;right:0;bottom:1px;height:1px;background:linear-gradient(90deg,#c5a15d,transparent);background-size:220% 100%;opacity:.5;animation:lumi-line-sweep 4.8s ease-in-out infinite}
+#playerStudio .lumi-studio-actions button:hover{color:#c5a15d!important;transform:none!important}
+#playerStudio .lumi-studio-header{border-bottom:1px solid rgba(197,161,93,.28);padding-bottom:20px;margin-bottom:20px}
+#playerStudio .lumi-studio-player-panel,
+#home .lumi-home-player,
+#home .lumi-tool-link,
+.tab>.panel,
+.tab>.module:not(.lumi-quiet-disclosure){
+ background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+#home .lumi-home-player{
+ position:relative;isolation:isolate;overflow:hidden;
+ padding:22px 0 18px!important;margin:0 0 24px!important;
+ border-top:1px solid rgba(214,177,91,.34)!important;
+ border-bottom:1px solid rgba(214,177,91,.28)!important;
+ background:
+  radial-gradient(ellipse at 50% 5%,rgba(240,213,141,.16),transparent 35%),
+  radial-gradient(ellipse at 50% 100%,rgba(126,83,32,.16),transparent 52%),
+  linear-gradient(145deg,#171411 0%,#0e0e10 46%,#19150f 100%)!important;
+ box-shadow:none!important;
+}
+#home .lumi-home-player:after{
+ content:"";position:absolute;z-index:0;left:0;right:0;top:0;height:1px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,#f0d58d 48%,transparent);
+ background-size:220% 100%;animation:lumi-line-sweep 5s ease-in-out infinite;
+}
+#home .lumi-home-player>*{position:relative;z-index:1}
+#home .lumi-player-art{border-radius:50%!important;box-shadow:none!important}
+#home .lumi-player-controls button{background:transparent!important;border:1px solid rgba(197,161,93,.28)!important;box-shadow:none!important}
+#home .lumi-player-controls .lumi-player-play{background:radial-gradient(circle,#5e4927 0%,#211a10 72%)!important;border-color:rgba(213,181,111,.62)!important}
+#home .lumi-player-queue{border-top:1px solid rgba(197,161,93,.18);margin-top:14px}
+#home .lumi-player-queue-head{background:transparent!important}
+#home .lumi-tool-link{padding:14px 0!important;border-bottom:1px solid rgba(197,161,93,.16)!important;cursor:pointer}
+#home .lumi-tool-link h3{margin:0 0 5px!important}
+#home .lumi-tool-link p{margin:0!important}
+#home .lumi-hero-cta{display:inline-flex!important;align-items:center;gap:14px;padding:10px 0!important;color:#f4f4f2!important;border-bottom:1px solid rgba(197,161,93,.45)!important}
+#home .lumi-hero-cta b{color:#c5a15d}
+#home .lumi-hero-cta:hover{background:transparent!important;transform:translateY(-1px)}
+.tab .panel,.tab .module:not(.lumi-quiet-disclosure),.lumi-studio-player-panel{
+ border-radius:0!important;box-shadow:none!important;
+}
+.tab .panel:before,.tab .panel:after,.tab .module:before,.tab .module:after{box-shadow:none!important}
+.lumi-scene,.lumi-home-player,.lumi-hero-rule,.lumi-studio-header,.lumi-studio-section-title{
+ border-radius:0!important;
+}
+.lumi-scene{border-top:1px solid rgba(197,161,93,.15)!important}
+.lumi-scene:after{
+ content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+ background:linear-gradient(90deg,transparent,#c5a15d 48%,transparent);
+ background-size:220% 100%;animation:lumi-line-sweep 5.5s ease-in-out infinite;
+}
+.lumi-hero-rule,.lumi-studio-section-title:after,.tab>h2:after{
+ background-size:220% 100%!important;animation:lumi-line-sweep 5.2s ease-in-out infinite!important;
+}
+@keyframes lumi-line-sweep{0%{background-position:100% 50%;opacity:.38}50%{background-position:0% 50%;opacity:.95}100%{background-position:-100% 50%;opacity:.38}}
+@media(prefers-reduced-motion:reduce){
+ #playerStudio .lumi-studio-actions button:after,#home .lumi-home-player:after,.lumi-scene:after,.lumi-hero-rule,.lumi-studio-section-title:after,.tab>h2:after{animation:none!important;background-position:50% 50%!important}
+}
+
 </style>
 </head>
 <body>
