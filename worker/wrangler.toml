@@ -8,6 +8,11 @@ previews = {}
 # Do not put MUSICAPI_KEY here.
 ALLOWED_ORIGIN = "https://studiolumimusic-sudo.github.io"
 
+[[d1_databases]]
+binding = "LUMI_DB"
+database_name = "lumi-music-cloud"
+database_id = "6c83038a-d7db-46b1-8ca5-4f4f273c6779"
+
 [observability]
 enabled = true
 
