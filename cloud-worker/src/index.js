@@ -22,7 +22,7 @@ export default {
   const libraryRoute=parts.length>=3&&parts.length<=4&&parts[0]==="api"&&parts[1]==="cloud"&&["projects","ideas"].includes(parts[2])&&(parts[3]===undefined||/^[A-Za-z0-9_-]{1,100}$/.test(parts[3]))&&["GET","POST","DELETE"].includes(request.method);
   if(!deletionList&&!libraryRoute)return json({error:"Rota não encontrada."},404);
   const auth=await authorized(request,env);
-  if(!auth.ok)return json({error:"Acesso protegido. Entre novamente no Lumi. ["+auth.reason+"]"},401);
+  if(!auth.ok)return json({error:"Acesso protegido. Entre novamente no Lumi."},401);
   try{
    if(deletionList){
     const result=await env.LUMI_DB.prepare("SELECT kind, record_id, deleted_at FROM lumi_deletions WHERE owner_id = ? ORDER BY deleted_at DESC").bind(OWNER_ID).all();
