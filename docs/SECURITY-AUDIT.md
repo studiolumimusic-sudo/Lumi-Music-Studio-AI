@@ -249,8 +249,8 @@ A revisão do importador encontrou um caso funcional: músicas guardadas apenas 
 
 ## Bloqueio global de operações com custo — 2026-12-19
 
-- A variável opcional `LUMI_COST_OPERATIONS_ENABLED` funciona como uma barreira explícita para operações que podem consumir créditos do fornecedor. Sem o valor exato `true`, o Worker devolve HTTP 423 antes de consultar saldo do fornecedor, reservar créditos Lumi ou enviar geração/pós-processamento.
+- O Worker aplica uma barreira incondicional e devolve HTTP 423 antes de consultar saldo do fornecedor, reservar créditos Lumi ou enviar geração/pós-processamento. Não existe variável de ambiente capaz de ativar esses fluxos nesta fase.
 - A barreira cobre `GET /api/music/credits`, `POST /api/music/create` e as rotas pagas de stems/download/WAV, para Owner e clientes.
 - O frontend não consulta automaticamente o saldo ao entrar, trocar de motor ou abrir a biblioteca; os fluxos de geração e pós-processamento permanecem inativos porque a consulta de saldo devolve `null` sem rede.
-- A variável não está definida em `worker/wrangler.toml`; portanto o comportamento seguro padrão é bloqueado. Não definir nem ativar esta variável até a revisão final de custos e autorização explícita.
-- Os testes verificam que as rotas bloqueadas não chamam o fornecedor. A existência do gate não representa autorização para habilitá-lo.
+- A barreira só deve ser removida durante a etapa final, após revisão de custos e autorização explícita.
+- Os testes verificam que as rotas bloqueadas não chamam o fornecedor.
