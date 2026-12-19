@@ -123,6 +123,39 @@ async function makeSessionToken() {
   return (await createOwnerSession(ownerTestDb)).token;
 }
 
+test("owner login creates a revocable D1 session and logout invalidates it", async () => {
+  const env = {
+    ALLOWED_ORIGIN: ORIGIN,
+    LUMI_ACCESS_PASSWORD: "test-password",
+    LUMI_DB: ownerTestDb,
+    CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  };
+  const login = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/check", {
+      method: "POST",
+      headers: { Origin: ORIGIN, Authorization: "Bearer test-password" }
+    }),
+    env
+  );
+  assert.equal(login.status, 200);
+  const { token } = await login.json();
+  assert.ok(token);
+  const headers = { Origin: ORIGIN, Authorization: "Bearer " + token };
+  const verifyBefore = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/verify", { method: "POST", headers }), env
+  );
+  assert.equal(verifyBefore.status, 200);
+  assert.equal((await verifyBefore.json()).account.role, "owner");
+  const logout = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/logout", { method: "POST", headers }), env
+  );
+  assert.equal(logout.status, 200);
+  const verifyAfter = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/verify", { method: "POST", headers }), env
+  );
+  assert.equal(verifyAfter.status, 401);
+});
+
 test("shared password cannot be reused directly on music endpoints", async () => {
   const response = await musicWorker.fetch(
     new Request("https://lumi.example/api/music/credits", {
