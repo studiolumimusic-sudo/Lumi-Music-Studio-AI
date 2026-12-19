@@ -104,6 +104,38 @@ test("read-only engine catalog requires a valid session and exposes safe metadat
   });
 });
 
+test("owner account profile is available only to a valid signed session", async () => {
+  const token = await makeSessionToken("test-password");
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/account/me", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+    }),
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    account: {
+      id: "lumi-owner-v1",
+      role: "owner",
+      plan: "owner",
+      internalCreditsUnlimited: true,
+      providerCreditsRequired: true,
+      individualCustomerAccountsEnabled: false
+    }
+  });
+});
+
+test("owner account profile rejects an unauthenticated request", async () => {
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/account/me", {
+      headers: { Origin: ORIGIN }
+    }),
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+  );
+  assert.equal(response.status, 401);
+});
+
 test("unknown engine selection is rejected before any provider request", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;

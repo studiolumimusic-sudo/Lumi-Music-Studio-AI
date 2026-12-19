@@ -907,6 +907,8 @@ let lumiSessionToken = "";
    try { sessionStorage.setItem("lumiSessionToken", data.token); } catch (_) {}
    input.value = "";
    document.getElementById("accessGate").remove();
+   loadAccountProfile();
+   loadAccountProfile();
    loadCredits();
    syncCloudData();
   } catch (error) {
@@ -943,6 +945,24 @@ async function restoreLumiSession() {
 }
 restoreLumiSession();
 
+async function loadAccountProfile(){
+ const display=document.getElementById('accountStatus');
+ if(!display||!lumiSessionToken)return;
+ display.textContent='A verificar o perfil de acesso...';
+ try{
+  const response=await fetch(LUMI_API_BASE+'/api/account/me',{headers:{'Authorization':'Bearer '+lumiSessionToken}});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.account)throw new Error('Perfil indisponível');
+  if(data.account.role==='owner'){
+   display.textContent='Conta Owner · Acesso sem cobrança de créditos internos do Lumi. As gerações continuam a consumir créditos do fornecedor MusicAPI.';
+  }else{
+   display.textContent='Conta de cliente · Plano e créditos geridos pelo Lumi.';
+  }
+ }catch(_){
+  display.textContent='Não foi possível confirmar o perfil da conta.';
+ }
+}
+
 async function loadCredits(){
  const display=document.getElementById('creditBalance');
  if(!display||!lumiSessionToken)return null;
@@ -954,7 +974,7 @@ async function loadCredits(){
   const credits=Number(data.credits??data.data?.credits??0);
   const extra=Number(data.extra_credits??data.data?.extra_credits??0);
   const total=credits+extra;
-  display.textContent='Saldo MusicAPI: '+total+' créditos ('+credits+' de assinatura + '+extra+' extras). Uma criação custa 20 créditos.';
+  display.textContent='Saldo do fornecedor MusicAPI: '+total+' créditos ('+credits+' de assinatura + '+extra+' extras). Cada criação custa 20 créditos do fornecedor.';
   return total;
  }catch(error){
   display.textContent='Não foi possível consultar o saldo: '+error.message;
