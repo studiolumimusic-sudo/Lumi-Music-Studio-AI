@@ -785,7 +785,8 @@ nav button.is-current:after{
   </form>
   <p id="customerPasswordStatus" class="notice" role="status" aria-live="polite">Ao alterar a senha, as outras sessões desta conta serão terminadas.</p>
  </div>
- <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">O saldo de créditos Lumi da conta será apresentado aqui. O saldo do fornecedor não é consultado automaticamente.</div>
+ <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">Consulte o saldo Lumi da conta ou o saldo do fornecedor.</div>
+ <button type="button" id="refreshCreditBalance" style="margin-top:8px">Atualizar saldo de créditos</button>
 <pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
 </div>
 </section>
@@ -1315,27 +1316,34 @@ async function loadAccountProfile(){
  }
 }
 
-document.getElementById("engineSelect")?.addEventListener("change",()=>{const display=document.getElementById("creditBalance");if(display)display.textContent=lumiAccountRole==="customer"?"O saldo Lumi será atualizado para o motor selecionado.":"O saldo do fornecedor permanece reservado para a etapa final.";});
+document.getElementById("engineSelect")?.addEventListener("change",()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
+document.getElementById("refreshCreditBalance")?.addEventListener("click",()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
 
 async function loadCredits(engineId="musicapi"){
  const display=document.getElementById('creditBalance');
- if(lumiAccountRole!=="customer"||!lumiSessionToken){
-  if(display)display.textContent='O saldo do fornecedor permanece reservado para a etapa final. A geração Owner exige confirmação expressa de custo em cada pedido.';
+ if(!lumiSessionToken||!["owner","customer"].includes(lumiAccountRole)){
+  if(display)display.textContent='Entre numa conta autorizada para consultar os créditos.';
   return null;
  }
- if(display)display.textContent='A consultar o saldo de créditos Lumi desta conta...';
+ if(display)display.textContent=lumiAccountRole==="customer"?'A consultar os créditos Lumi desta conta...':'A consultar o saldo do fornecedor (consulta de leitura)...';
  try{
   const response=await fetch(LUMI_API_BASE+'/api/music/credits?engine_id='+encodeURIComponent(engineId),{
    headers:{'Authorization':'Bearer '+lumiSessionToken}
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.source!=="lumi"||!Number.isSafeInteger(data.credits)||!Number.isSafeInteger(data.generationCost)){
-   throw new Error(data.error||'Não foi possível confirmar o saldo Lumi.');
+  if(!response.ok||!Number.isSafeInteger(data.generationCost)){
+   throw new Error(data.error||'Não foi possível consultar os créditos.');
   }
-  if(display)display.textContent='Créditos Lumi disponíveis: '+data.credits+' · Custo por geração: '+data.generationCost+'.';
+  if(lumiAccountRole==="customer"){
+   if(data.source!=="lumi"||!Number.isSafeInteger(data.credits))throw new Error('O saldo Lumi desta conta não pôde ser confirmado.');
+   if(display)display.textContent='Créditos Lumi disponíveis: '+data.credits+' · Custo por geração: '+data.generationCost+'.';
+   return data.credits;
+  }
+  if(data.source!=="provider"||!Number.isSafeInteger(data.credits))throw new Error('O fornecedor não devolveu um saldo legível.');
+  if(display)display.textContent='Créditos do fornecedor: '+data.credits+' · Créditos extra: '+(Number.isSafeInteger(data.extra_credits)?data.extra_credits:0)+'. Esta consulta não consome créditos.';
   return data.credits;
  }catch(error){
-  if(display)display.textContent=error.message||'Não foi possível consultar o saldo Lumi.';
+  if(display)display.textContent=error.message||'Não foi possível consultar os créditos.';
   return null;
  }
 }
