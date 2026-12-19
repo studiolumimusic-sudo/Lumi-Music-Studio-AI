@@ -887,7 +887,7 @@ async function loadEngineCatalog(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Catálogo indisponível.");
   lumiEngineCatalog=Array.isArray(data.engines)?data.engines.filter(engine=>engine&&engine.status==="active"):[];
-  select.innerHTML="";
+  select.textContent="";
   if(!lumiEngineCatalog.length){const option=document.createElement("option");option.value="";option.textContent="Nenhum motor ativo";select.appendChild(option);if(note)note.textContent="Nenhum motor de geração está ativo neste momento. Nenhum pedido será enviado.";return [];}
   lumiEngineCatalog.forEach(engine=>{const option=document.createElement("option");option.value=engine.id;option.textContent=engine.name;select.appendChild(option);});
   select.value=lumiEngineCatalog[0].id;
@@ -895,7 +895,7 @@ async function loadEngineCatalog(){
   if(note)note.textContent=lumiEngineCatalog.length===1?"Motor ativo: "+lumiEngineCatalog[0].name+". Outros motores aparecerão aqui quando forem integrados e validados.":"Selecione o motor desejado. O custo e o saldo serão confirmados antes de qualquer geração.";
   return lumiEngineCatalog;
  }catch(error){
-  lumiEngineCatalog=[];select.innerHTML="";const option=document.createElement("option");option.value="";option.textContent="Catálogo indisponível";select.appendChild(option);select.disabled=true;
+  lumiEngineCatalog=[];select.textContent="";const option=document.createElement("option");option.value="";option.textContent="Catálogo indisponível";select.appendChild(option);select.disabled=true;
   if(note)note.textContent="Não foi possível confirmar os motores ativos. Por segurança, a geração fica bloqueada até o catálogo estar disponível.";
   return [];
  }
