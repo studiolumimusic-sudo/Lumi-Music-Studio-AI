@@ -28,6 +28,9 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /audioEditorProcess/);
   assert.match(html, /OfflineAudioContext/);
   assert.match(html, /lumiEncodeWav/);
+  assert.match(html, /decodedMemory>64\*1024\*1024/);
+  assert.match(html, /estimatedWorkingBytes>64\*1024\*1024/);
+  assert.match(html, /duration>120/);
   assert.match(html, /O processamento acontece neste dispositivo/);
 });
 
