@@ -457,12 +457,16 @@ test("owner generation is blocked before calling the MusicAPI adapter", async ()
   }
 });
 
-function mockCustomerDb({ balance = 100, reservationChanges = 1, ownedClip = true } = {}) {
+function mockCustomerDb({ balance = 100, reservationChanges = 1, ownedClip = true, ownedTask = false } = {}) {
+  const insertedClips = [];
   return {
+    insertedClips,
     prepare(sql) {
       return {
         bind(...values) {
           return {
+            sql,
+            values,
             async first() {
               if (sql.includes("FROM lumi_account_sessions")) {
                 return {
@@ -477,6 +481,12 @@ function mockCustomerDb({ balance = 100, reservationChanges = 1, ownedClip = tru
                 };
               }
               if (sql.includes("FROM lumi_account_clips")) return ownedClip ? { clip_id: values[1] } : null;
+              if (sql.includes("SELECT charge_id, engine_id FROM lumi_generation_charges")) {
+                return ownedTask ? { charge_id: "charge-1", engine_id: "musicapi" } : null;
+              }
+              if (sql.includes("SELECT charge_id, idempotency_key, credits, status")) {
+                return ownedTask ? { charge_id: "charge-1", idempotency_key: "task-charge-01", credits: 20, status: "pending" } : null;
+              }
               if (sql.includes("FROM lumi_generation_charges")) return null;
               if (sql.includes("SUM(delta)")) return { balance };
               return null;
@@ -487,11 +497,13 @@ function mockCustomerDb({ balance = 100, reservationChanges = 1, ownedClip = tru
         }
       };
     },
-    async batch() {
-      return [
-        { meta: { changes: reservationChanges } },
-        { meta: { changes: reservationChanges } }
-      ];
+    async batch(statements = []) {
+      for (const statement of statements) {
+        if (statement.sql.includes("INSERT OR IGNORE INTO lumi_account_clips")) insertedClips.push(statement.values);
+      }
+      return statements.map((statement,index) => ({
+        meta: { changes: statement.sql.includes("INSERT OR IGNORE INTO lumi_account_clips") ? 1 : reservationChanges }
+      }));
     }
   };
 }
@@ -988,6 +1000,31 @@ test("customer cannot process a clip that is not owned by the authenticated acco
     );
     assert.equal(response.status, 404);
     assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("completed customer tasks register clip ownership for later stem processing", async () => {
+  const token = createOpaqueToken();
+  const originalFetch = globalThis.fetch;
+  const db = mockCustomerDb({ ownedTask: true });
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    state: "completed",
+    data: [{ clip_id: "clip-12345678", title: "Minha música" }]
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/task/provider-task-01", {
+        headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+      }),
+      { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", MUSICAPI_KEY: "test-only-key", LUMI_DB: db }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(db.insertedClips, [[
+      "clip-12345678", "customer-123", "provider-task-01", db.insertedClips[0][3]
+    ]]);
   } finally {
     globalThis.fetch = originalFetch;
   }
