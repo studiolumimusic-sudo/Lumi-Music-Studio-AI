@@ -179,3 +179,14 @@ Foi adicionado `worker/src/rate-limit.test.js` com testes unitários para bindin
 - O rate limiter é agora fail-closed no código, mas a configuração implantada ainda precisa ser verificada por CI/deploy sem executar rotas pagas.
 
 A política permanece: testes de motor usam mocks; nenhuma chamada à MusicAPI é permitida durante esta fase.
+
+
+## Resultado do CI após a correção do rate limiter
+
+O GitHub Actions executou o workflow **Lumi quality checks**, run `50451071072`, no commit `457452f38bbd1bf2f8214cea6d546d27b6c087cb`.
+
+- Verificação de sintaxe JavaScript: sucesso.
+- Testes automatizados (`npm test`): sucesso.
+- Smoke test contra API implantada: ignorado porque o evento foi `pull_request`; não foi executado teste dinâmico de produção.
+
+Este resultado valida o CI do PR, mas não substitui a revisão dos bloqueadores listados acima nem prova que as configurações de produção estejam corretas.
