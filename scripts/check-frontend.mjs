@@ -4,7 +4,8 @@ import vm from "node:vm";
 const root = new URL("../", import.meta.url);
 const html = await readFile(new URL("index.html", root), "utf8");
 const manifest = JSON.parse(await readFile(new URL("manifest.webmanifest", root), "utf8"));
-const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+const serviceWorker = await readFile(new URL("sw.js", root), "utf8");
+const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
   .map((match) => match[1])
   .filter((source) => source.trim());
 
@@ -14,12 +15,45 @@ if (scripts.length !== 1) {
 
 new vm.Script(scripts[0], { filename: "index.html:inline-script" });
 
-if (manifest.name !== "Lumi Music Studio AI" || manifest.start_url !== "./" || manifest.scope !== "./") {
-  throw new Error("PWA manifest identity or relative deployment paths are invalid.");
+if (manifest.name !== "Lumi Music Studio AI" || manifest.short_name !== "Lumi Studio" ||
+    manifest.start_url !== "./" || manifest.scope !== "./" || manifest.display !== "standalone") {
+  throw new Error("PWA manifest identity, display mode, or relative deployment paths are invalid.");
 }
 
-if (!html.includes('rel="manifest"') || !html.includes('register("./sw.js")')) {
-  throw new Error("PWA manifest or service worker is not connected to the application.");
+if (!Array.isArray(manifest.icons) || !manifest.icons.some((icon) => icon.sizes === "192x192") ||
+    !manifest.icons.some((icon) => icon.type === "image/svg+xml")) {
+  throw new Error("PWA manifest must provide a 192px icon and a scalable SVG icon.");
+}
+
+for (const icon of manifest.icons) {
+  if (!icon.src || !icon.src.startsWith("./")) {
+    throw new Error("PWA icon paths must be relative to the deployed application.");
+  }
+  await readFile(new URL(icon.src, root));
+}
+
+if (!html.includes('name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"') ||
+    !html.includes('name="apple-mobile-web-app-capable" content="yes"') ||
+    !html.includes('rel="apple-touch-icon"') ||
+    !html.includes('rel="manifest"') || !html.includes('register("./sw.js")')) {
+  throw new Error("PWA install metadata, Apple touch icon, or service worker registration is missing.");
+}
+
+if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-') ||
+    !serviceWorker.includes('url.origin !== self.location.origin') ||
+    !serviceWorker.includes('request.method !== "GET"') ||
+    !serviceWorker.includes('if (request.mode === "navigate")')) {
+  throw new Error("Service worker must be versioned, same-origin, and GET-only.");
+}
+
+if (/api\\/|Authorization|Bearer\\s|localStorage|indexedDB/i.test(serviceWorker)) {
+  throw new Error("Service worker must not cache authenticated API or account data.");
+}
+
+if (!html.includes("@media(prefers-reduced-motion:reduce)") ||
+    !html.includes("env(safe-area-inset-bottom)") ||
+    !html.includes("button:focus-visible")) {
+  throw new Error("Mobile safe-area, reduced-motion, or keyboard-focus support is missing.");
 }
 
 if (html.includes("/api/music/credits?engine_id=") || html.includes("Consultando saldo de créditos...")) {
@@ -32,4 +66,4 @@ if (!html.includes('const rawAudioUrl=String(item.audioUrl||"").trim()') ||
   throw new Error("Backup restore must accept locally stored tracks and validate imported audio metadata.");
 }
 
-console.log("Frontend syntax and installable-app metadata are valid.");
+console.log("Frontend syntax, PWA assets, install metadata, and mobile accessibility checks are valid.");
