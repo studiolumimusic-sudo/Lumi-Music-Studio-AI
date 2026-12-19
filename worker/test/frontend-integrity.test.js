@@ -27,6 +27,13 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /api\/music\/task\/.*engine_id=/);
   assert.match(html, /generationCost/);
   assert.match(html, /customerLoginForm/);
+  assert.match(html, /lumi-entry-customer-primary/);
+  assert.match(html, /lumi-entry-owner/);
+  assert.ok(html.indexOf('id="customerLoginForm"') < html.indexOf('id="accessForm"'), "customer login is the primary visible entry");
+  assert.match(html, /href="\.\/legal\/index\.html"/);
+  assert.match(html, /id="legal"/);
+  assert.match(html, /copyright-and-ai-guide\.txt/);
+  assert.match(html, /voice-image-consent\.txt/);
   assert.match(html, /customerRegisterForm/);
   assert.match(html, /ownerAdminPanel/);
   assert.match(html, /customerPasswordPanel/);
