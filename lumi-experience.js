@@ -290,6 +290,15 @@ const ptToEn={
 "Ativar ou desativar reprodução aleatória":"Toggle shuffle playback",
 "⤨ Aleatório ativo":"⤨ Shuffle on",
 "Espaço local: informação não disponível neste navegador.":"Local storage: information is unavailable in this browser."
+,
+"Configurações":"Settings",
+"Fechar configurações":"Close settings",
+"Enviar capa":"Upload cover",
+"Alterar capa":"Change cover",
+"Reproduzir":"Play",
+"Reproduzir música":"Play track",
+"A tua conta, as tuas músicas, a assinatura e os créditos não são alterados por esta configuração.":"Your account, music, subscription and credits are not changed by this setting.",
+"A tua biblioteca permanece privada. As capas são guardadas localmente neste dispositivo.":"Your library remains private. Cover images are stored locally on this device."
 };
 const enToPt=new Map(Object.entries(ptToEn).map(([pt,en])=>[en,pt]));
 function translate(value){const trimmed=value.trim();if(!trimmed)return value;const replacement=language==="en"?ptToEn[trimmed]:enToPt.get(trimmed);if(!replacement)return value;const start=value.indexOf(trimmed);return value.slice(0,start)+replacement+value.slice(start+trimmed.length);}
@@ -345,14 +354,14 @@ style.textContent=`
 document.head.appendChild(style);
 const settings=document.createElement("div");settings.className="lumi-settings-panel";settings.setAttribute("role","dialog");settings.setAttribute("aria-modal","true");settings.setAttribute("aria-label","Settings");
 const card=document.createElement("section");card.className="lumi-settings-card";
-const close=document.createElement("button");close.type="button";close.className="lumi-settings-close";close.textContent="×";close.setAttribute("aria-label","Close settings");
+const close=document.createElement("button");close.type="button";close.className="lumi-settings-close";close.textContent="×";close.setAttribute("aria-label",language==="en"?"Close settings":"Fechar configurações");
 const heading=document.createElement("h2");heading.textContent="Settings";
 const languageLabel=document.createElement("label");languageLabel.textContent="Language";languageLabel.htmlFor="lumiLanguageSelect";
 const languageSelect=document.createElement("select");languageSelect.id="lumiLanguageSelect";
 [["en","English"],["pt","Português"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;languageSelect.appendChild(option);});
 const status=document.createElement("p");status.id="lumiLanguageStatus";status.className="lumi-settings-note";
-const note=document.createElement("p");note.className="lumi-settings-note";note.textContent="Your account, music, subscription and credits are not changed by this setting.";
-const privacy=document.createElement("p");privacy.className="lumi-settings-note";privacy.textContent="Your library remains private. Cover images are stored locally on this device.";
+const note=document.createElement("p");note.className="lumi-settings-note";note.textContent=language==="en"?"Your account, music, subscription and credits are not changed by this setting.":"A tua conta, as tuas músicas, a assinatura e os créditos não são alterados por esta configuração.";
+const privacy=document.createElement("p");privacy.className="lumi-settings-note";privacy.textContent=language==="en"?"Your library remains private. Cover images are stored locally on this device.":"A tua biblioteca permanece privada. As capas são guardadas localmente neste dispositivo.";
 card.append(close,heading,languageLabel,languageSelect,status,note,privacy);settings.appendChild(card);document.body.appendChild(settings);
 function openSettings(){settings.classList.add("open");close.focus();}
 function closeSettings(){settings.classList.remove("open");}
@@ -376,7 +385,7 @@ function decorateMusicCards(){
   if(savedCover){const image=document.createElement("img");image.src=savedCover;image.alt=(song.title||"Track")+" cover";art.prepend(image);}
   const play=card.querySelector(".lumi-workspace-play");
   if(play){const coverPlay=document.createElement("button");coverPlay.type="button";coverPlay.className="lumi-cover-play";coverPlay.textContent="▶";coverPlay.setAttribute("aria-label","Play "+(song.title||"track"));coverPlay.addEventListener("click",event=>{event.stopPropagation();play.click();});art.appendChild(coverPlay);art.addEventListener("click",()=>play.click());}
-  const upload=document.createElement("label");upload.className="lumi-cover-upload";upload.textContent=savedCover?"Change cover":"Upload cover";
+  const upload=document.createElement("label");upload.className="lumi-cover-upload";upload.textContent=savedCover?(language==="en"?"Change cover":"Alterar capa"):(language==="en"?"Upload cover":"Enviar capa");
   const input=document.createElement("input");input.type="file";input.accept="image/jpeg,image/png,image/webp,image/gif";input.setAttribute("aria-label","Upload track cover");input.addEventListener("change",async()=>{try{const data=await compressCover(input.files&&input.files[0]);localStorage.setItem(coverKey(song.id),data);renderLumiMusicWorkspace();}catch(error){alert(error.message||"Could not save cover.");}finally{input.value="";}});
   upload.appendChild(input);body.appendChild(upload);
  });
