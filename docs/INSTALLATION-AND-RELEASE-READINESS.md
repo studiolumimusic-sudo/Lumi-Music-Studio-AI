@@ -62,7 +62,7 @@ A interface deve permanecer utilizável em iPhone 11 e modelos posteriores, outr
 - A instalação final ainda depende de publicação HTTPS e testes reais nos dispositivos.
 - O GitHub Actions run #173 passou no commit `d2aba03e19f0bd7d59f83a5e5b506f479b1c3d04`.
 - A compilação automática de preview do Cloudflare para esse commit falhou porque o comando foi executado na raiz do repositório e não encontrou a configuração Wrangler com o bloco `previews`, localizada em `worker/wrangler.toml`. O log apontou `Your Wrangler configuration is missing a previews block`.
-- A configuração Cloudflare não foi alterada e nenhuma prévia foi implantada. A correção deve apontar explicitamente para `worker/wrangler.toml` e manter recursos de preview isolados, sem reutilizar o D1 ou secrets de produção.
+- A configuração Cloudflare não foi alterada e nenhuma prévia foi implantada. A correção deve apontar explicitamente para a pasta `worker` e usar recursos de preview isolados, incluindo D1 e serviço de autenticação não produtivos; a configuração atual não foi alterada.
 - O PR #57 permanece draft e não foi mesclado.
 
 Este documento é um plano de instalação e critérios de aceitação, não uma declaração de que a publicação ou os testes físicos já foram concluídos.
