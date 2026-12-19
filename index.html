@@ -444,6 +444,50 @@ nav button.is-current:after{
  .module[role="button"]:after,.module[onclick]:after{display:none}
 }
 
+
+
+/* AUTHOR SIGNATURE — luminous champagne-metal finish, preserving the existing lettering */
+.lumi-signature{
+ border-top-color:rgba(214,177,91,.13);
+ background:radial-gradient(ellipse at 50% 48%,rgba(214,177,91,.035),transparent 64%);
+}
+.lumi-signature-name{
+ color:#ead39b;
+ background:linear-gradient(112deg,#9b7338 0%,#e6c77f 18%,#fff0c5 34%,#c49a50 49%,#fff3cf 64%,#b18440 82%,#f0d99e 100%);
+ background-size:240% 100%;
+ background-position:100% 50%;
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 0 7px rgba(226,190,111,.22)) drop-shadow(0 0 18px rgba(214,177,91,.12));
+ animation:lumiSignatureMetal 7.2s ease-in-out infinite;
+}
+.lumi-signature-name:before{
+ background:radial-gradient(ellipse,rgba(244,218,157,.2),rgba(214,177,91,.07) 42%,transparent 72%);
+ filter:blur(15px);opacity:.72;
+}
+.lumi-signature-name:after{
+ height:1.5px;width:86%;
+ background:linear-gradient(90deg,transparent 0%,rgba(180,137,65,.16) 12%,#d5b36b 31%,#fff4cf 49%,#d7b66e 66%,rgba(180,137,65,.18) 88%,transparent 100%);
+ background-size:260% 100%;
+ box-shadow:0 0 6px rgba(225,191,119,.38),0 0 16px rgba(214,177,91,.17);
+}
+.lumi-signature-label{
+ color:#b4a17b;
+ text-shadow:0 0 12px rgba(214,177,91,.1);
+}
+.lumi-signature-caption{
+ color:#c4ad7b;
+ letter-spacing:2.15px;
+ text-shadow:0 0 10px rgba(214,177,91,.17),0 0 22px rgba(214,177,91,.08);
+}
+@keyframes lumiSignatureMetal{
+ 0%,100%{background-position:100% 50%;filter:drop-shadow(0 0 6px rgba(226,190,111,.16)) drop-shadow(0 0 14px rgba(214,177,91,.08))}
+ 50%{background-position:0% 50%;filter:drop-shadow(0 0 9px rgba(255,232,177,.32)) drop-shadow(0 0 22px rgba(214,177,91,.17))}
+}
+@media(prefers-reduced-motion:reduce){
+ .lumi-signature-name{animation:none;background-position:50% 50%;filter:drop-shadow(0 0 8px rgba(226,190,111,.2))}
+}
+
 </style>
 </head>
 <body>
