@@ -557,15 +557,66 @@ test("customer generation is paused before any credit reservation or provider ca
         LUMI_DB: mockCustomerDb({ balance: 10, reservationChanges: 0 })
       }
     );
-    assert.equal(response.status, 403);
-    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "CUSTOMER_GENERATION_PAUSED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("Owner generation is blocked until explicit provider-cost consent is implemented", async () => {
+test("Owner generation reaches the provider only after explicit cost consent", async () => {
+  const token = await makeSessionToken("test-password");
+  const originalFetch = globalThis.fetch;
+  let upstreamUrl = "";
+  let upstreamBody = null;
+  globalThis.fetch = async (url, options) => {
+    upstreamUrl = String(url);
+    upstreamBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({ task_id: "owner-task-consented" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/create", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "owner-generation-0001"
+        },
+        body: JSON.stringify({
+          engine_id: "musicapi",
+          title: "Teste com consentimento",
+          custom_mode: true,
+          mv: "sonic-v6-1",
+          prompt: "Letra original de teste",
+          tags: "Kizomba",
+          provider_cost_consent: true
+        })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_DB: ownerTestDb,
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { task_id: "owner-task-consented" });
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/create");
+    assert.equal(upstreamBody.title, "Teste com consentimento");
+    assert.equal(upstreamBody.provider_cost_consent, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Owner generation is blocked without explicit per-request provider-cost consent", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -598,8 +649,8 @@ test("Owner generation is blocked until explicit provider-cost consent is implem
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "CUSTOMER_GENERATION_PAUSED");
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
