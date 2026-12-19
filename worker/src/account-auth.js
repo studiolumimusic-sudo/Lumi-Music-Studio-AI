@@ -341,3 +341,29 @@ export async function settleGenerationTask(db, { accountId, taskId, failed = fal
   ]);
   return true;
 }
+
+export async function refundReservedGeneration(db, { accountId, chargeId, now = new Date() }) {
+  const charge = await db.prepare(`
+    SELECT charge_id, idempotency_key, credits, status
+    FROM lumi_generation_charges
+    WHERE account_id = ? AND charge_id = ? LIMIT 1
+  `).bind(accountId, chargeId).first();
+  if (!charge || charge.status === "refunded" || charge.status === "succeeded") return false;
+  const refundKey = "refund:" + charge.idempotency_key;
+  await db.batch([
+    db.prepare(`
+      UPDATE lumi_generation_charges SET status = 'refunded', updated_at = ?
+      WHERE charge_id = ? AND status IN ('reserved', 'pending')
+    `).bind(now.toISOString(), charge.charge_id),
+    db.prepare(`
+      INSERT INTO lumi_credit_ledger (entry_id, account_id, delta, reason, reference_id, idempotency_key, created_by, created_at)
+      SELECT ?, ?, ?, 'refund', ?, ?, 'system', ?
+      WHERE EXISTS (SELECT 1 FROM lumi_generation_charges WHERE charge_id = ? AND status = 'refunded')
+        AND NOT EXISTS (SELECT 1 FROM lumi_credit_ledger WHERE idempotency_key = ?)
+    `).bind(
+      crypto.randomUUID(), accountId, charge.credits, charge.charge_id,
+      refundKey, now.toISOString(), charge.charge_id, refundKey
+    )
+  ]);
+  return true;
+}
