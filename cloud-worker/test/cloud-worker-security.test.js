@@ -51,4 +51,7 @@ test("private cloud library requires a verified session", async () => {
     { MAIN_AUTH: { fetch: async () => new Response(null, { status: 401 }) } }
   );
   assert.equal(response.status, 401);
+  const data = await response.json();
+  assert.deepEqual(data, { error: "Acesso protegido. Entre novamente no Lumi." });
+  assert.doesNotMatch(JSON.stringify(data), /AUTH_UPSTREAM|AUTH_SERVICE_BINDING/);
 });
