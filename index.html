@@ -1453,10 +1453,10 @@ nav button.is-current:after{display:none}
   <button type="button" id="lumiPlayerNext" aria-label="Próxima música" title="Próxima">▶|</button>
   <label class="lumi-player-volume"><span>VOLUME</span><input id="lumiPlayerVolume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Volume"></label>
  </div>
- <details class="lumi-quiet-disclosure"><summary>Estado do player</summary><p class="lumi-player-foot" id="lumiPlayerStatus" role="status" aria-live="polite">As músicas guardadas em My Music serão carregadas neste tocador.</p></details>
+ <details class="lumi-quiet-disclosure"><summary>Estado do player</summary><p class="lumi-player-foot" id="lumiPlayerStatus" role="status" aria-live="polite">As músicas guardadas em Music serão carregadas neste tocador.</p></details>
  <audio id="lumiHomeAudio" preload="auto" playsinline></audio>
  <div class="lumi-player-queue-head"><strong>PLAYLIST</strong><span id="lumiPlayerCount">0 faixas</span></div>
- <div id="lumiPlayerQueue" class="lumi-player-queue"><p>As músicas geradas são guardadas em My Music e aparecem aqui automaticamente.</p></div>
+ <div id="lumiPlayerQueue" class="lumi-player-queue"><p>As músicas geradas são guardadas em Music e aparecem aqui automaticamente.</p></div>
 </section>
 </div>
 <h2 class="lumi-studio-section-title"><span>Seu estúdio</span></h2>
@@ -1615,7 +1615,7 @@ nav button.is-current:after{display:none}
 <div class="module" role="button" tabindex="0" onclick="show('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('create')}"><h3>♫ Music Creator</h3><p>Criação por letra, estilo e descrição através do motor atualmente ligado.</p><span class="gold">Owner isento · clientes usam créditos Lumi</span></div>
 <div class="module" role="button" tabindex="0" onclick="show('voice')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('voice')}"><h3><svg class="lumi-mic-icon" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lumiMicMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfad"/><stop offset=".42" stop-color="#c5a15d"/><stop offset=".72" stop-color="#80602f"/><stop offset="1" stop-color="#e2c27e"/></linearGradient></defs><rect x="17" y="5" width="14" height="25" rx="7" fill="url(#lumiMicMetal)" stroke="#f0d9a1" stroke-width="1"/><path d="M11 22v2a13 13 0 0 0 26 0v-2M24 37v6m-8 0h16" fill="none" stroke="url(#lumiMicMetal)" stroke-width="2.6" stroke-linecap="round"/></svg> Voice Lab</h3><p>Gravação, importação e edição local. Personas e geração vocal ainda não integradas.</p><span class="gold">Disponível · ferramentas locais</span></div>
 <div class="module" role="button" tabindex="0" onclick="show('mixer')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('mixer')}"><h3>≋ Studio Mixer</h3><p>Prévia, organização e exportação WAV local de até quatro faixas.</p><span class="gold">Implementado · teste no iPhone pendente</span></div>
-<div class="module" role="button" tabindex="0" onclick="show('library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('library')}"><h3>▤ My Music</h3><p>Biblioteca privada, backups e referências de áudio; links externos podem expirar.</p><span class="gold">Disponível · biblioteca e backup</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('library')}"><h3>♫ Music</h3><p>Private library, backups e referências de áudio; links externos podem expirar.</p><span class="gold">Disponível · biblioteca e backup</span></div>
 <div class="module" role="button" tabindex="0" onclick="show('ideas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('ideas')}"><h3>✧ Lumi Intelligence</h3><p>Rascunhos de composição gerados localmente por estrutura, sem motor de IA externo.</p><span class="gold">Disponível · ferramenta local</span></div>
 </div>
 <h3 style="margin-top:22px">Recursos em desenvolvimento</h3>
@@ -1708,7 +1708,7 @@ function renderSavedMusicStudio(){
  const songs=readGeneratedSongs();
  host.replaceChildren();
  if(!songs.length){
-  const empty=document.createElement("p");empty.className="notice";empty.textContent="Ainda não há músicas guardadas. Depois de gerar uma música, ela aparecerá aqui. Também podes abrir My Music para consultar a biblioteca.";
+  const empty=document.createElement("p");empty.className="notice";empty.textContent="Ainda não há músicas guardadas. Depois de gerar uma música, ela aparecerá aqui. Também podes abrir Music para consultar a biblioteca.";
   host.appendChild(empty);
   const go=document.createElement("button");go.type="button";go.textContent="Abrir biblioteca";go.addEventListener("click",()=>show("library"));host.appendChild(go);
   document.getElementById("studioPlayerTitle").textContent="As tuas músicas";
@@ -2437,7 +2437,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
     if(saved)autoSavedCount++;
    });
    status.textContent=audioSongs.length
-    ?'Música concluída! '+autoSavedCount+' versão(ões) guardada(s) em My Music. A Lumi está a tentar arquivar o áudio neste dispositivo para não depender do link temporário.'
+    ?'Música concluída! '+autoSavedCount+' versão(ões) guardada(s) em Music. A Lumi está a tentar arquivar o áudio neste dispositivo para não depender do link temporário.'
     :'A tarefa foi concluída, mas a API não retornou um link de áudio.';
    lumiWorkspaceSetPending(title,'Geração concluída.',false);
    renderLumiMusicWorkspace();
@@ -2478,7 +2478,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      const saveTrack=document.createElement('button');
      saveTrack.type='button';
      const existingSaved=readGeneratedSongs().find(item=>(song.clip_id&&String(item.clipId||'')===String(song.clip_id))||item.audioUrl===song.audio_url);
-     saveTrack.textContent=existingSaved?'Guardada em My Music':'＋ Guardar em My Music';
+     saveTrack.textContent=existingSaved?'Guardada em Music':'＋ Guardar em Music';
      saveTrack.disabled=!!existingSaved;
      saveTrack.addEventListener('click',()=>{
       const saved=saveGeneratedSong({
@@ -2488,8 +2488,8 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
        audioUrl:song.audio_url,style,voice,language,provider:'MusicAPI',aiGenerated:true,generatedAt:new Date().toISOString()
       });
       if(saved){
-       saveTrack.textContent='Guardada em My Music';saveTrack.disabled=true;
-       document.getElementById('studioWorkspaceStatus').textContent='Música guardada na biblioteca. Já podes encontrá-la em My Music e na playlist Home.';
+       saveTrack.textContent='Guardada em Music';saveTrack.disabled=true;
+       document.getElementById('studioWorkspaceStatus').textContent='Música guardada na biblioteca. Já podes encontrá-la em Music e na playlist Home.';
       }else{
        document.getElementById('studioWorkspaceStatus').textContent='Não foi possível guardar a referência. Confirma que estás na tua conta e que o link de áudio ainda está válido.';
       }
@@ -3691,7 +3691,7 @@ function lumiPlayerUpdateQueue(){
  if(!host)return;
  host.replaceChildren();lumiHomeQueue=readGeneratedSongs();
  if(count)count.textContent=lumiHomeQueue.length+" faixa(s)";
- if(!lumiHomeQueue.length){const empty=document.createElement("p");empty.textContent="Guarde uma música em My Music para começar a sua playlist.";host.appendChild(empty);return;}
+ if(!lumiHomeQueue.length){const empty=document.createElement("p");empty.textContent="Guarde uma música em Music para começar a sua playlist.";host.appendChild(empty);return;}
  lumiHomeQueue.forEach((song,index)=>{const wrap=document.createElement("div");wrap.className="lumi-player-track-row";const row=document.createElement("button");row.type="button";row.className="lumi-player-track"+(index===lumiHomeIndex?" is-current":"");row.setAttribute("aria-label","Reproduzir "+(song.title||"Música sem título"));const number=document.createElement("span");number.className="lumi-player-track-number";number.textContent=String(index+1).padStart(2,"0");const name=document.createElement("span");name.className="lumi-player-track-name";name.textContent=song.title||"Música sem título";const action=document.createElement("span");action.className="lumi-player-track-play";action.textContent=index===lumiHomeIndex&&!lumiHomeAudio.paused?"Ⅱ":"▶";row.append(number,name,action);row.addEventListener("click",()=>lumiPlayerPlay(index));const actions=createGeneratedSongActions(song);actions.classList.add("lumi-home-row-actions");wrap.append(row,actions);host.appendChild(wrap);});
  const activeSong=lumiHomeQueue[lumiHomeIndex>=0?lumiHomeIndex:0];const homeActions=document.getElementById("lumiHomeTrackActions");if(activeSong&&homeActions){homeActions.replaceChildren(createGeneratedSongActions(activeSong));}
 }
@@ -3708,7 +3708,7 @@ function lumiPlayerSetSong(index,autoplay){
  if(lumiPlayerStatus)lumiPlayerStatus.textContent=autoplay?"A iniciar reprodução…":"Faixa selecionada.";
  if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title||"Música Lumi",artist:"Lumi Music Studio",album:song.collection||"Minha playlist",artwork:[{src:new URL("./icons/lumi-icon.svg",location.href).href,sizes:"any",type:"image/svg+xml"}]});}catch(_){}}
  lumiPlayerUpdateQueue();
- if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A iniciar reprodução…";}).catch(error=>{if(!lumiPlayerStatus)return;const message=error?.name==="NotAllowedError"?"O navegador bloqueou a reprodução automática. Toque em Reproduzir.":error?.name==="NotSupportedError"?"Este formato ou endereço de áudio não é compatível com o navegador.":"Não foi possível iniciar o áudio. Verifique a ligação ou tente guardar uma cópia local em My Music.";lumiPlayerStatus.textContent=message;});
+ if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A iniciar reprodução…";}).catch(error=>{if(!lumiPlayerStatus)return;const message=error?.name==="NotAllowedError"?"O navegador bloqueou a reprodução automática. Toque em Reproduzir.":error?.name==="NotSupportedError"?"Este formato ou endereço de áudio não é compatível com o navegador.":"Não foi possível iniciar o áudio. Verifique a ligação ou tente guardar uma cópia local em Music.";lumiPlayerStatus.textContent=message;});
 }
 function lumiPlayerPlay(index){lumiPlayerUpdateQueue();if(index!==undefined){lumiPlayerSetSong(index,true);return;}if(lumiHomeIndex<0){lumiPlayerSetSong(0,true);return;}if(lumiHomeAudio.paused)lumiHomeAudio.play().catch(()=>{});else lumiHomeAudio.pause();}
 function lumiPlayerNext(){if(!lumiHomeQueue.length)return;lumiPlayerSetSong(lumiHomeIndex<0?0:lumiHomeIndex+1,true);}
@@ -3726,12 +3726,12 @@ lumiHomeAudio.addEventListener("loadedmetadata",()=>{document.getElementById("lu
 lumiHomeAudio.addEventListener("canplay",()=>{if(lumiPlayerStatus&&lumiHomeAudio.paused)lumiPlayerStatus.textContent="Áudio carregado. Toque em Reproduzir.";lumiPlayerWarmNext();});
 let lumiPlayerWaitTimer=null;
 function lumiPlayerClearWaitTimer(){if(lumiPlayerWaitTimer){clearTimeout(lumiPlayerWaitTimer);lumiPlayerWaitTimer=null;}}
-function lumiPlayerStartWaitTimer(){lumiPlayerClearWaitTimer();lumiPlayerWaitTimer=setTimeout(()=>{if(lumiPlayerStatus&&!lumiHomeAudio.paused&&lumiHomeAudio.readyState<3)lumiPlayerStatus.textContent="O áudio continua sem resposta. O link pode ter expirado ou a ligação estar instável. Em My Music, tente guardar uma cópia local.";},18000);}
+function lumiPlayerStartWaitTimer(){lumiPlayerClearWaitTimer();lumiPlayerWaitTimer=setTimeout(()=>{if(lumiPlayerStatus&&!lumiHomeAudio.paused&&lumiHomeAudio.readyState<3)lumiPlayerStatus.textContent="O áudio continua sem resposta. O link pode ter expirado ou a ligação estar instável. Em Music, tente guardar uma cópia local.";},18000);}
 lumiHomeAudio.addEventListener("waiting",()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A carregar áudio…";lumiPlayerStartWaitTimer();});
 lumiHomeAudio.addEventListener("playing",()=>{lumiPlayerClearWaitTimer();if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir.";});
 
 lumiHomeAudio.addEventListener("ended",lumiPlayerNext);
-lumiHomeAudio.addEventListener("error",()=>{lumiPlayerClearWaitTimer();const code=lumiHomeAudio.error?.code;const reason=code===3?"O navegador não conseguiu descodificar o áudio.":code===4?"O formato ou endereço do áudio não é compatível ou já não está disponível.":"A ligação ao áudio falhou.";if(lumiPlayerStatus)lumiPlayerStatus.textContent=reason+" Em My Music, tente guardar uma cópia local se o link ainda estiver ativo.";});
+lumiHomeAudio.addEventListener("error",()=>{lumiPlayerClearWaitTimer();const code=lumiHomeAudio.error?.code;const reason=code===3?"O navegador não conseguiu descodificar o áudio.":code===4?"O formato ou endereço do áudio não é compatível ou já não está disponível.":"A ligação ao áudio falhou.";if(lumiPlayerStatus)lumiPlayerStatus.textContent=reason+" Em Music, tente guardar uma cópia local se o link ainda estiver ativo.";});
 if("mediaSession" in navigator){for(const [action,handler] of [["play",()=>{if(lumiHomeAudio.paused){const pending=lumiHomeAudio.play();if(pending&&typeof pending.catch==="function")pending.catch(()=>{});}}],["pause",()=>{if(!lumiHomeAudio.paused)lumiHomeAudio.pause();}],["previoustrack",()=>lumiPlayerPrev()],["nexttrack",()=>lumiPlayerNext()],["seekbackward",details=>{if(Number.isFinite(lumiHomeAudio.duration))lumiHomeAudio.currentTime=Math.max(0,lumiHomeAudio.currentTime-(details.seekOffset||10));}],["seekforward",details=>{if(Number.isFinite(lumiHomeAudio.duration))lumiHomeAudio.currentTime=Math.min(lumiHomeAudio.duration,lumiHomeAudio.currentTime+(details.seekOffset||10));}],["seekto",details=>{if(Number.isFinite(details.seekTime)&&Number.isFinite(lumiHomeAudio.duration))lumiHomeAudio.currentTime=Math.max(0,Math.min(lumiHomeAudio.duration,details.seekTime));}]]){try{navigator.mediaSession.setActionHandler(action,handler);}catch(_){}}}
 
 renderProjects();renderIdeas();renderGeneratedSongs();restoreLumiAudioLibrary().then(()=>lumiPlayerUpdateQueue()).catch(()=>lumiPlayerUpdateQueue());
