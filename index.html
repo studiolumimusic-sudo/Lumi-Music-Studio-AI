@@ -98,16 +98,40 @@ pre{max-width:100%;overflow:auto}
  font-family:"Snell Roundhand","Segoe Script","Bradley Hand",cursive;
  font-size:clamp(29px,6vw,38px);font-weight:500;font-style:italic;
  letter-spacing:.2px;line-height:1.35;
- text-shadow:0 0 18px rgba(214,177,91,.12);
+ text-shadow:0 0 10px rgba(214,177,91,.16),0 0 26px rgba(214,177,91,.1);
+}
+.lumi-signature-name:before{
+ content:"";position:absolute;z-index:-1;left:8%;right:8%;top:22%;height:60%;
+ background:radial-gradient(ellipse,rgba(214,177,91,.16),transparent 70%);
+ filter:blur(12px);opacity:.7;pointer-events:none;
+ animation:lumiSignatureAura 5.8s ease-in-out infinite;
 }
 .lumi-signature-name:after{
- content:"";display:block;width:76%;height:1px;margin:1px auto 0;
- background:linear-gradient(90deg,transparent,rgba(214,177,91,.72),transparent);
- transform:skewX(-28deg);
+ content:"";display:block;position:relative;width:82%;height:2px;margin:3px auto 0;
+ border-radius:50%;
+ background:linear-gradient(90deg,transparent 0%,rgba(214,177,91,.18) 18%,#c9a85d 38%,#fff0bd 50%,#c9a85d 62%,rgba(214,177,91,.18) 82%,transparent 100%);
+ background-size:220% 100%;background-position:100% 50%;
+ box-shadow:0 0 5px rgba(214,177,91,.3),0 0 13px rgba(214,177,91,.12);
+ transform:skewX(-25deg);
+ animation:lumiSignatureSweep 4.6s ease-in-out infinite;
 }
 .lumi-signature-caption{
- margin:7px 0 0;color:#77716b;font-size:9px;
- letter-spacing:1.7px;text-transform:uppercase;
+ margin:8px 0 0;color:#918675;font-size:9px;
+ letter-spacing:2px;text-transform:uppercase;
+ text-shadow:0 0 12px rgba(214,177,91,.08);
+}
+@keyframes lumiSignatureSweep{
+ 0%,12%{background-position:100% 50%;opacity:.58;box-shadow:0 0 4px rgba(214,177,91,.18)}
+ 52%{background-position:0% 50%;opacity:1;box-shadow:0 0 8px rgba(214,177,91,.5),0 0 18px rgba(214,177,91,.2)}
+ 88%,100%{background-position:-100% 50%;opacity:.62;box-shadow:0 0 5px rgba(214,177,91,.22)}
+}
+@keyframes lumiSignatureAura{
+ 0%,100%{opacity:.45;transform:scaleX(.88)}
+ 50%{opacity:.9;transform:scaleX(1.08)}
+}
+@media(prefers-reduced-motion:reduce){
+ .lumi-signature-name:before,.lumi-signature-name:after{animation:none}
+ .lumi-signature-name:after{background-position:50% 50%;opacity:.85}
 }
 @media(max-width:600px){.lumi-signature{margin:27px auto 18px;padding:19px 10px 15px}.lumi-signature-name{font-size:32px}}
 
