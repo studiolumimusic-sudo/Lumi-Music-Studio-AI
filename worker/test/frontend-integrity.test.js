@@ -106,7 +106,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiPendingAudio:/);
   assert.match(html, /Downloads e exportações finais permanecem reservados/);
-  assert.match(html, /Saved in Music/);
+  assert.match(html, /Guardada em Music/);
   assert.match(html, /autoSavedCount/);
   assert.match(html, /lumiPlayerUpdateQueue\(\)/);
   assert.match(html, /Por enquanto, esta música tem apenas uma referência ao fornecedor; o link pode expirar/);
