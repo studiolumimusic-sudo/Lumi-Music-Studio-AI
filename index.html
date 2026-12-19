@@ -1165,7 +1165,7 @@ try{
      player.style.width='100%';
      const saveTrack=document.createElement('button');
      saveTrack.type='button';
-     saveTrack.textContent='Guardar na Minha Música';
+     saveTrack.textContent='Guardar referência na Minha Música';
      saveTrack.addEventListener('click',()=>{
       const saved=saveGeneratedSong({
        id:song.clip_id?String(song.clip_id):'music-'+lumiUUID(),
@@ -1179,7 +1179,7 @@ try{
        aiGenerated:true,
        generatedAt:new Date().toISOString()
       });
-      status.textContent=saved?'Música guardada na Minha Música deste dispositivo. Faça também o download do áudio: o link do serviço pode expirar.':'Não foi possível guardar esta música. Verifique o espaço disponível.';
+      status.textContent=saved?'Referência guardada na Minha Música deste dispositivo. O áudio continua alojado no serviço e o link pode expirar; descarregue uma cópia para o conservar.':'Não foi possível guardar esta música. Verifique o espaço disponível.';
      });
      const controls=document.createElement('div');
      controls.style.display='flex';
@@ -1437,10 +1437,10 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   }
   renderProjects();renderIdeas();renderGeneratedSongs();
   await restoreLumiAudioLibrary();
-  lumiBackupStatus("Backup importado neste dispositivo: "+incomingProjects.length+" projeto(s), "+incomingIdeas.length+" ideia(s), "+generatedSongs.length+" música(s) guardadas e "+decodedAudio.length+" áudio(s). A sincronização com a nuvem está a decorrer...");
+  lumiBackupStatus("Backup importado neste dispositivo: "+incomingProjects.length+" projeto(s), "+incomingIdeas.length+" ideia(s), "+generatedSongs.length+" referência(s) de música e "+decodedAudio.length+" áudio(s). A sincronização com a nuvem está a decorrer...");
   try{
    await syncCloudData();
-   lumiBackupStatus("Backup importado. Projetos e ideias foram sincronizados com a nuvem; músicas guardadas e áudios foram restaurados neste dispositivo.");
+   lumiBackupStatus("Backup importado. Projetos e ideias foram sincronizados com a nuvem; referências de músicas e áudios locais foram restaurados neste dispositivo.");
   }catch(syncError){
    lumiBackupStatus("Backup importado e preservado neste dispositivo. A sincronização com a nuvem ficou pendente: "+syncError.message);
   }
@@ -1566,7 +1566,7 @@ function renderGeneratedSongs(){
   const collectionInput=document.createElement("input");collectionInput.type="text";collectionInput.maxLength=80;collectionInput.placeholder="Álbum ou coleção";collectionInput.value=song.collection||"";
   const saveCollection=document.createElement("button");saveCollection.type="button";saveCollection.textContent="Guardar coleção";
   saveCollection.addEventListener("click",()=>updateGeneratedSong(song.id,{collection:collectionInput.value.trim()}));
-  const note=document.createElement("p");note.textContent="O endereço de áudio é fornecido pelo serviço e pode expirar. Descarregue uma cópia para conservar o ficheiro.";
+  const note=document.createElement("p");note.textContent="Esta entrada guarda os metadados e o endereço fornecido pelo serviço, não uma cópia permanente do áudio. O link pode expirar; descarregue o ficheiro e guarde-o em Ficheiros.";
   const remove=document.createElement("button");remove.type="button";remove.textContent="Remover da biblioteca";
   remove.addEventListener("click",()=>{if(!confirm("Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;localStorage.setItem("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
   card.append(title,meta,player,collection,favorite,collectionInput,saveCollection,note,remove);host.appendChild(card);
