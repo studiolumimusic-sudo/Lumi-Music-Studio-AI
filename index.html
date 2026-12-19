@@ -1370,7 +1370,7 @@ nav button.is-current:after{display:none}
    </details>
   </div>
   <details class="lumi-entry-customer lumi-entry-owner" hidden>
-   <summary>Acesso reservado ao proprietário</summary>
+   <summary>OWNER · ACESSO EXCLUSIVO DO PROPRIETÁRIO</summary>
    <form id="accessForm" class="lumi-entry-form">
     <label class="lumi-entry-label" for="accessPassword">SENHA DO PROPRIETÁRIO</label>
     <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Senha Owner" required>
@@ -1636,7 +1636,7 @@ nav button.is-current:after{display:none}
 </nav>
 <script>
 const lumiOwnerEntry=document.querySelector(".lumi-entry-owner");
-if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1")lumiOwnerEntry.hidden=false;
+if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1"){lumiOwnerEntry.hidden=false;lumiOwnerEntry.open=true;}
 function renderSavedMusicStudio(){
  const host=document.getElementById("studioVersionList");if(!host)return;
  const songs=readGeneratedSongs();
