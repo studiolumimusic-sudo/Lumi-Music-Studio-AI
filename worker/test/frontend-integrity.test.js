@@ -91,8 +91,8 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /requestedFadeIn\+requestedFadeOut>segmentDuration/);
   assert.match(html, /Histórico de versões/);
   assert.match(html, /generatedMusicFilter/);
-  assert.match(html, /Separar voz \\+ instrumental \\(30 créditos\\)/);
-  assert.match(html, /Separação avançada multi-faixas \\(75 créditos\\)/);
+  assert.match(html, /Separar voz \+ instrumental \(30 créditos\)/);
+  assert.match(html, /Separação avançada multi-faixas \(75 créditos\)/);
   assert.match(html, /provider_cost_consent=true/);
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiPendingAudio:/);
