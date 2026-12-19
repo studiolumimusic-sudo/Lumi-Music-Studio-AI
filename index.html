@@ -1310,6 +1310,19 @@ nav button.is-current:after{display:none}
  #playerStudio .lumi-studio-actions button:after,#home .lumi-home-player:after,.lumi-scene:after,.lumi-hero-rule,.lumi-studio-section-title:after,.tab>h2:after{animation:none!important;background-position:50% 50%!important}
 }
 
+
+.lumi-creator-presets{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 14px}
+.lumi-creator-presets button,.lumi-player-modes button{min-height:36px;padding:8px 12px;font-size:11px;border-radius:999px}
+.lumi-player-modes{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px}
+.lumi-player-modes button[aria-pressed="true"]{background:linear-gradient(145deg,rgba(214,177,91,.2),rgba(24,22,18,.95));border-color:#e4c477;color:#fff0bd}
+.lumi-protection-panel{margin:12px 0 16px;line-height:1.7}
+.lumi-protection-panel button{margin-top:8px}
+.lumi-connectivity{position:sticky;top:0;z-index:40;margin:0 0 14px;padding:8px 12px;border:1px solid rgba(214,177,91,.22);border-radius:9px;background:rgba(15,15,17,.94);color:#d9d0bf;font-size:11px;text-align:center;backdrop-filter:blur(12px)}
+.lumi-connectivity.is-offline{border-color:rgba(221,153,95,.5);color:#f0c18d}
+.lumi-credit-entry{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(214,177,91,.12);font-size:12px}
+.lumi-credit-entry:last-child{border-bottom:0}
+.lumi-credit-entry strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){.lumi-connectivity{backdrop-filter:none}}
 </style>
 </head>
 <body>
@@ -1423,6 +1436,7 @@ nav button.is-current:after{display:none}
 <h2>Music Creator</h2><div class="lumi-scene lumi-scene-create" aria-hidden="true"><span class="lumi-scene-icon">♫</span><div class="lumi-scene-copy"><b>CREATE SOUND</b><small>Compose · Arrange · Produce</small></div><div class="lumi-scene-bars"><i style="--bar:8px"></i><i style="--bar:15px"></i><i style="--bar:22px"></i><i style="--bar:29px"></i><i style="--bar:11px"></i><i style="--bar:18px"></i><i style="--bar:25px"></i><i style="--bar:32px"></i><i style="--bar:14px"></i><i style="--bar:21px"></i><i style="--bar:28px"></i><i style="--bar:10px"></i><i style="--bar:17px"></i><i style="--bar:24px"></i><i style="--bar:31px"></i><i style="--bar:13px"></i><i style="--bar:20px"></i><i style="--bar:27px"></i><i style="--bar:9px"></i><i style="--bar:16px"></i><i style="--bar:23px"></i><i style="--bar:30px"></i><i style="--bar:12px"></i><i style="--bar:19px"></i></div></div>
 <div class="panel lumi-create-panel">
  <label for="name">Nome da música</label><input id="name" maxlength="80" placeholder="Nome da música">
+ <div id="lumiCreatorPresets" class="lumi-creator-presets" aria-label="Modelos rápidos de estilo"></div>
  <label for="style">Estilo musical</label><select id="style"><option>Afrobeat</option><option>Kizomba</option><option>Zouk</option><option>R&amp;B</option><option>Compa</option><option>Ndombolo</option><option>Kuduro</option><option>Gospel</option><option>Pop</option></select>
  <div class="grid lumi-create-pair">
   <div><label for="vocalType">Tipo de voz</label><select id="vocalType"><option>Masculina</option><option>Feminina</option><option>Dueto</option><option>Instrumental</option></select></div>
@@ -1448,7 +1462,8 @@ nav button.is-current:after{display:none}
   <button type="submit" id="changeCustomerPasswordButton">Alterar senha</button></form>
   <p id="customerPasswordStatus" class="notice" role="status" aria-live="polite">Ao alterar a senha, as outras sessões desta conta serão terminadas.</p>
  </div>
- <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">Consulte o saldo Lumi da conta ou o saldo do fornecedor.</div><button type="button" id="refreshCreditBalance" style="margin-top:8px">Atualizar saldo de créditos</button>
+ <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">Consulte o saldo Lumi da conta ou o saldo do fornecedor.</div>
+ <details id="lumiCreditHistoryPanel" class="lumi-quiet-disclosure" style="margin-top:10px"><summary>Histórico de créditos Lumi</summary><div id="lumiCreditHistory" class="notice">O histórico aparecerá aqui para contas de clientes.</div></details><button type="button" id="refreshCreditBalance" style="margin-top:8px">Atualizar saldo de créditos</button>
 </details>
 <details class="module lumi-quiet-disclosure" style="cursor:default"><summary>Créditos e direitos de autoria</summary>
  <p>Registe os créditos e as autorizações relevantes. Estes dados ficam privados no projeto e entram no backup; não substituem contratos ou licenças.</p>
@@ -1529,6 +1544,7 @@ nav button.is-current:after{display:none}
  <details class="lumi-quiet-disclosure"><summary>Sobre as músicas guardadas</summary><p>Guarde aqui os resultados que quiser manter. A lista é privada, fica neste dispositivo e entra no backup; nada é publicado automaticamente. O endereço de áudio fornecido pelo motor pode expirar, por isso descarregue também uma cópia do ficheiro.</p></details>
  <label for="generatedMusicFilter">Mostrar</label>
  <select id="generatedMusicFilter" onchange="renderGeneratedSongs()"><option value="all">Todas as músicas</option><option value="favorites">Favoritas</option></select>
+ <div id="lumiProtectionPanel" class="notice lumi-protection-panel" role="status" aria-live="polite">A verificar a proteção das músicas neste dispositivo...</div>
  <div id="generatedMusicLibrary" class="notice">Ainda não há músicas guardadas.</div>
 </div>
 <div class="module" style="cursor:default;margin-top:14px"><h3>✧ Pasta de Ideias</h3><p>Suas ideias e rascunhos guardados, sincronizados com a nuvem.</p><details class="lumi-quiet-disclosure"><summary>Estado das ideias</summary><div id="ideasLibrary" class="notice">Carregando ideias...</div></details><button type="button" onclick="show('ideas')">+ Criar ou organizar ideias</button></div></div>
@@ -3636,6 +3652,7 @@ if("serviceWorker" in navigator){
  else window.addEventListener("load",registerLumiWorker,{once:true});
 }
 </script>
+<script src="./lumi-enhancements.js" defer></script>
 </body>
 </html>
 <!-- Lumi Pages refresh: trigger deployment of the latest verified studio features. -->
