@@ -23,7 +23,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /id="engineSelect"/);
   assert.match(html, /loadEngineCatalog/);
   assert.match(html, /engine_id:engineId/);
-  assert.match(html, /api\/music\/credits\?engine_id=/);
+  assert.doesNotMatch(html, /api\/music\/credits\?engine_id=/);
   assert.match(html, /api\/music\/task\/.*engine_id=/);
   assert.match(html, /generationCost/);
   assert.match(html, /customerLoginForm/);
@@ -35,7 +35,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /As outras sessões da conta foram terminadas/);
   assert.match(html, /api\/admin\/invitations/);
   assert.match(html, /Idempotency-Key/);
-  assert.match(html, /data\.source==='lumi'/);
+  assert.doesNotMatch(html, /data\.source==='lumi'/);
   assert.match(html, /function lumiStorageKey\(key\)/);
   assert.match(html, /let lumiAccountId = "lumi-unauthenticated"/);
   assert.match(html, /lumiAccountId==="lumi-owner-v1"/);
@@ -53,9 +53,9 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Créditos e direitos/);
   assert.match(html, /rightsNotes/);
   assert.match(html, /lyricist:previous\.lyricist/);
-  assert.match(html, /créditos do fornecedor/);
-  assert.match(html, /créditos Lumi da tua conta/);
-  assert.match(html, /o Lumi não desconta créditos internos/);
+  assert.match(html, /consulta de créditos do fornecedor está reservada para a etapa final/);
+  assert.doesNotMatch(html, /créditos Lumi da tua conta/);
+  assert.doesNotMatch(html, /o Lumi não desconta créditos internos/);
   assert.match(html, /Confirma o envio\?/);
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiEditingProjectId/);
