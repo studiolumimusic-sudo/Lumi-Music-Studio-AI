@@ -55,3 +55,34 @@ test("private cloud library requires a verified session", async () => {
   assert.deepEqual(data, { error: "Acesso protegido. Entre novamente no Lumi." });
   assert.doesNotMatch(JSON.stringify(data), /AUTH_UPSTREAM|AUTH_SERVICE_BINDING/);
 });
+
+test("cloud library scopes every query to the verified account id", async () => {
+  const bindings = [];
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          bindings.push({ sql, values });
+          return { async all() { return { results: [] }; } };
+        }
+      };
+    }
+  };
+  const response = await cloudWorker.fetch(
+    new Request("https://cloud.example/api/cloud/projects", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer customer-session-token" }
+    }),
+    {
+      MAIN_AUTH: {
+        fetch: async () => new Response(JSON.stringify({
+          ok: true,
+          account: { id: "customer-123", role: "customer" }
+        }), { status: 200, headers: { "Content-Type": "application/json" } })
+      },
+      LUMI_DB: db
+    }
+  );
+  assert.equal(response.status, 200);
+  assert.equal(bindings.length, 1);
+  assert.equal(bindings[0].values[0], "customer-123");
+});

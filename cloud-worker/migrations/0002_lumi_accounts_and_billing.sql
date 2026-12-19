@@ -61,7 +61,7 @@ CREATE INDEX IF NOT EXISTS idx_lumi_account_sessions_account
 CREATE TABLE IF NOT EXISTS lumi_account_invites (
   token_hash TEXT PRIMARY KEY,
   created_by TEXT NOT NULL REFERENCES lumi_accounts(account_id),
-  invited_email TEXT,
+  invited_email TEXT NOT NULL,
   plan_id TEXT NOT NULL DEFAULT 'free' REFERENCES lumi_plans(plan_id),
   expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
@@ -110,3 +110,26 @@ CREATE TABLE IF NOT EXISTS lumi_billing_events (
   processed_at TEXT,
   PRIMARY KEY (provider, provider_event_id)
 );
+
+CREATE TABLE IF NOT EXISTS lumi_generation_charges (
+  charge_id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES lumi_accounts(account_id),
+  idempotency_key TEXT NOT NULL UNIQUE,
+  engine_id TEXT NOT NULL,
+  task_id TEXT UNIQUE,
+  credits INTEGER NOT NULL CHECK (credits > 0),
+  status TEXT NOT NULL DEFAULT 'reserved' CHECK (status IN ('reserved', 'pending', 'succeeded', 'refunded')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_lumi_generation_charges_account
+  ON lumi_generation_charges(account_id, created_at);
+
+CREATE TABLE IF NOT EXISTS lumi_schema_migrations (
+  version TEXT PRIMARY KEY,
+  applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+INSERT OR IGNORE INTO lumi_schema_migrations (version)
+VALUES ('0002_lumi_accounts_and_billing');

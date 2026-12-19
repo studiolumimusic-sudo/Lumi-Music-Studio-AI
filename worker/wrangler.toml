@@ -8,10 +8,16 @@ previews = {}
 # Do not put MUSICAPI_KEY here.
 ALLOWED_ORIGIN = "https://studiolumimusic-sudo.github.io"
 
+[[d1_databases]]
+binding = "LUMI_DB"
+database_name = "lumi-music-cloud"
+database_id = "6c83038a-d7db-46b1-8ca5-4f4f273c6779"
+
 [observability]
 enabled = true
 
-# Temporary anonymous-generation protection: 3 create requests per minute per IP.
+# Burst protection: 3 requests per minute per rate-limit key.
+# Customer generation keys are account-scoped; Owner and login keys are separately prefixed.
 # Cloudflare's rate-limit counters are approximate and local to each Cloudflare location.
 [[ratelimits]]
 name = "CREATE_RATE_LIMITER"

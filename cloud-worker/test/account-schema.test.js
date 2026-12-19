@@ -36,3 +36,21 @@ test("credit ledger is account-scoped and idempotent; paid plans remain drafts",
   assert.match(migration, /'studio', 'Studio', 0, 0, 'draft'/);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_billing_events/);
 });
+
+test("customer generation reservations are account-scoped and support idempotent refunds", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_generation_charges/);
+  assert.match(migration, /idempotency_key TEXT NOT NULL UNIQUE/);
+  assert.match(migration, /task_id TEXT UNIQUE/);
+  assert.match(migration, /CHECK \(status IN \('reserved', 'pending', 'succeeded', 'refunded'\)\)/);
+});
+
+test("account schema version is recorded for guarded activation", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_schema_migrations/);
+  assert.match(migration, /'0002_lumi_accounts_and_billing'/);
+  assert.match(migration, /invited_email TEXT NOT NULL/);
+});
+
+test("account schema records its applied version for guarded activation", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_schema_migrations/);
+  assert.match(migration, /VALUES \('0002_lumi_accounts_and_billing'\)/);
+});

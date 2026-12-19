@@ -1,5 +1,18 @@
 import { createEngineRegistry } from "./engines/registry.js";
 import { createMusicApiAdapter } from "./engines/musicapi.js";
+import {
+  createInvitation,
+  grantAccountCredits,
+  loginCustomer,
+  registerCustomer,
+  resolveAccountSession,
+  reserveGenerationCredits,
+  attachGenerationTask,
+  settleGenerationTask,
+  refundReservedGeneration,
+  revokeAccountSession,
+  getAccountCreditBalance
+} from "./account-auth.js";
 
 /**
  * Lumi Music Studio AI — secure MusicAPI gateway
@@ -28,7 +41,7 @@ function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Idempotency-Key",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin"
   };
@@ -75,6 +88,45 @@ async function verifySessionToken(token,password) {
  } catch { return false; }
 }
 
+async function resolveRequestAccount(token, env) {
+  if (await verifySessionToken(token, env.LUMI_ACCESS_PASSWORD || "")) {
+    return {
+      id: "lumi-owner-v1",
+      displayName: "Lumi Owner",
+      email: null,
+      role: "owner",
+      status: "active",
+      plan: "owner",
+      internalCreditsUnlimited: true,
+      creditBalance: null
+    };
+  }
+  if (!env.LUMI_DB) return null;
+  try {
+    return await resolveAccountSession(env.LUMI_DB, token);
+  } catch {
+    return null;
+  }
+}
+
+async function allowRateLimit(env, key) {
+  if (!env.CREATE_RATE_LIMITER) return true;
+  const result = await env.CREATE_RATE_LIMITER.limit({ key });
+  return result.success === true;
+}
+
+async function accountSchemaReady(env) {
+  if (!env.LUMI_DB) return false;
+  try {
+    const row = await env.LUMI_DB.prepare(
+      "SELECT 1 AS ready FROM lumi_schema_migrations WHERE version = ? LIMIT 1"
+    ).bind("0002_lumi_accounts_and_billing").first();
+    return !!row;
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = allowedOrigin(request, env);
@@ -101,6 +153,53 @@ export default {
       for (let i = 0; i < configuredPassword.length; i++) difference |= suppliedCredential.charCodeAt(i) ^ configuredPassword.charCodeAt(i);
       passwordAuthenticated = difference === 0;
     }
+    if (url.pathname === "/api/auth/login" && request.method === "POST") {
+      if (!(await accountSchemaReady(env))) return json({ error: "Contas individuais ainda não estão configuradas." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!(await allowRateLimit(env, "customer-login:" + clientIp))) {
+        return json({ error: "Muitas tentativas. Aguarde um minuto e tente novamente." }, 429, origin);
+      }
+      const raw = await request.text();
+      if (raw.length > 4000) return json({ error: "Pedido muito grande." }, 413, origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({ error: "Dados de acesso inválidos." }, 400, origin); }
+      const result = await loginCustomer(env.LUMI_DB, { email: body?.email, password: body?.password });
+      if (!result.ok) {
+        const status = result.code === "ACCOUNT_NOT_ACTIVE" ? 403 : 401;
+        const message = result.code === "ACCOUNT_NOT_ACTIVE"
+          ? "A conta ainda aguarda aprovação ou está temporariamente indisponível."
+          : "E-mail ou senha inválidos.";
+        return json({ error: message }, status, origin);
+      }
+      return json({ ok: true, token: result.token, expiresAt: result.expiresAt, account: result.account }, 200, origin);
+    }
+
+    if (url.pathname === "/api/auth/register" && request.method === "POST") {
+      if (!(await accountSchemaReady(env))) return json({ error: "Registo individual ainda não está configurado." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!(await allowRateLimit(env, "customer-register:" + clientIp))) {
+        return json({ error: "Muitas tentativas de registo. Aguarde um minuto e tente novamente." }, 429, origin);
+      }
+      const raw = await request.text();
+      if (raw.length > 5000) return json({ error: "Pedido muito grande." }, 413, origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({ error: "Dados de registo inválidos." }, 400, origin); }
+      const result = await registerCustomer(env.LUMI_DB, {
+        inviteToken: body?.invite_token,
+        email: body?.email,
+        displayName: body?.display_name,
+        password: body?.password
+      });
+      if (!result.ok) {
+        return json({ error: "Convite inválido, expirado ou incompatível com o e-mail informado. Confirme os dados com o administrador." }, 400, origin);
+      }
+      return json({
+        ok: true,
+        status: "pending",
+        message: "Registo recebido. A conta ficará disponível depois da aprovação do proprietário."
+      }, 201, origin);
+    }
+
     if (url.pathname === "/api/auth/check" && request.method === "POST") {
       if (!configuredPassword) return json({ error: "Proteção de acesso não configurada." }, 503, origin);
       // Use a separate key prefix in the existing rate-limit namespace. This
@@ -116,28 +215,113 @@ export default {
       return json({ok:true,token:session.token,expiresAt:session.expiresAt},200,origin);
     }
     if (url.pathname === "/api/auth/verify" && request.method === "POST") {
-      const valid = await verifySessionToken(suppliedCredential,configuredPassword);
-      return valid ? json({ok:true},200,origin) : json({error:"Sessão inválida ou expirada."},401,origin);
+      const account = await resolveRequestAccount(suppliedCredential, env);
+      return account ? json({ok:true,account},200,origin) : json({error:"Sessão inválida ou expirada."},401,origin);
+    }
+    if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+      const account = await resolveRequestAccount(suppliedCredential, env);
+      if (!account) return json({error:"Sessão inválida ou expirada."},401,origin);
+      if (account.role === "customer" && env.LUMI_DB) {
+        await revokeAccountSession(env.LUMI_DB, suppliedCredential);
+      }
+      return json({ok:true},200,origin);
     }
     // The shared password is accepted only by /api/auth/check. All music and
     // cloud-facing operations require a short-lived signed session token.
-    const authenticated = await verifySessionToken(suppliedCredential,configuredPassword);
-    if ((url.pathname.startsWith("/api/music/") || url.pathname.startsWith("/api/account/")) && !authenticated) {
+    const accountSession = await resolveRequestAccount(suppliedCredential, env);
+    const authenticated = !!accountSession;
+    if ((url.pathname.startsWith("/api/music/") || url.pathname.startsWith("/api/account/") || url.pathname.startsWith("/api/admin/")) && !authenticated) {
       return json({error:"Acesso protegido. Entre novamente no Lumi."},401,origin);
     }
 
-    // The current legacy studio credential is the sole owner credential.
-    // Customer identities will be introduced separately; never infer owner status in the browser.
+    if (url.pathname.startsWith("/api/admin/") && accountSession.role !== "owner") {
+      return json({error:"Apenas o proprietário pode administrar contas e créditos."},403,origin);
+    }
+
+    if (url.pathname === "/api/admin/invitations" && request.method === "POST") {
+      if (!(await accountSchemaReady(env))) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      const raw = await request.text();
+      if (raw.length > 2000) return json({error:"Pedido muito grande."},413,origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({error:"Dados do convite inválidos."},400,origin); }
+      const invitation = await createInvitation(env.LUMI_DB, {
+        createdBy: accountSession.id,
+        invitedEmail: body?.email || null,
+        planId: "free",
+        expiresInHours: body?.expires_in_hours
+      });
+      if (!invitation.ok) return json({error:"Não foi possível criar o convite. Verifique o e-mail e o plano disponível."},400,origin);
+      return json({
+        ok:true,
+        invite_token:invitation.token,
+        invited_email:invitation.invitedEmail,
+        expires_at:invitation.expiresAt,
+        plan:invitation.planId
+      },201,origin);
+    }
+
+    if (url.pathname === "/api/admin/accounts" && request.method === "GET") {
+      if (!(await accountSchemaReady(env))) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      const status = url.searchParams.get("status");
+      const validStatus = ["pending","active","suspended"].includes(status) ? status : null;
+      const query = validStatus
+        ? "SELECT account_id, email_normalized, display_name, status, plan_id, created_at, COALESCE((SELECT SUM(delta) FROM lumi_credit_ledger WHERE account_id = lumi_accounts.account_id), 0) AS credit_balance FROM lumi_accounts WHERE role = 'customer' AND status = ? ORDER BY created_at DESC LIMIT 200"
+        : "SELECT account_id, email_normalized, display_name, status, plan_id, created_at, COALESCE((SELECT SUM(delta) FROM lumi_credit_ledger WHERE account_id = lumi_accounts.account_id), 0) AS credit_balance FROM lumi_accounts WHERE role = 'customer' ORDER BY created_at DESC LIMIT 200";
+      const result = validStatus
+        ? await env.LUMI_DB.prepare(query).bind(validStatus).all()
+        : await env.LUMI_DB.prepare(query).all();
+      return json({ok:true,accounts:result.results||[]},200,origin);
+    }
+
+    const accountAdminMatch = url.pathname.match(/^\/api\/admin\/accounts\/([A-Za-z0-9-]{36})\/(activate|suspend|credits)$/);
+    if (accountAdminMatch && request.method === "POST") {
+      if (!(await accountSchemaReady(env))) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      const targetId = accountAdminMatch[1];
+      const action = accountAdminMatch[2];
+      if (action === "activate" || action === "suspend") {
+        const status = action === "activate" ? "active" : "suspended";
+        const result = await env.LUMI_DB.prepare(
+          "UPDATE lumi_accounts SET status = ?, updated_at = ? WHERE account_id = ? AND role = 'customer'"
+        ).bind(status,new Date().toISOString(),targetId).run();
+        if ((result?.meta?.changes||0) !== 1) return json({error:"Conta de cliente não encontrada."},404,origin);
+        if (action === "suspend") {
+          await env.LUMI_DB.prepare(
+            "UPDATE lumi_account_sessions SET revoked_at = ? WHERE account_id = ? AND revoked_at IS NULL"
+          ).bind(new Date().toISOString(),targetId).run();
+        }
+        return json({ok:true,account_id:targetId,status},200,origin);
+      }
+      const raw = await request.text();
+      if (raw.length > 2000) return json({error:"Pedido muito grande."},413,origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({error:"Dados de créditos inválidos."},400,origin); }
+      const grant = await grantAccountCredits(env.LUMI_DB, {
+        accountId:targetId,
+        amount:body?.amount,
+        idempotencyKey:body?.idempotency_key,
+        createdBy:accountSession.id
+      });
+      if (!grant.ok) return json({error:"Não foi possível adicionar créditos.",code:grant.code},400,origin);
+      return json({ok:true,account_id:targetId,balance:grant.balance},200,origin);
+    }
+
     if (url.pathname === "/api/account/me" && request.method === "GET") {
+      const accountsEnabled = await accountSchemaReady(env);
+      const balance = accountSession.internalCreditsUnlimited
+        ? null
+        : (accountsEnabled ? await getAccountCreditBalance(env.LUMI_DB, accountSession.id) : accountSession.creditBalance);
       return json({
         ok: true,
         account: {
-          id: "lumi-owner-v1",
-          role: "owner",
-          plan: "owner",
-          internalCreditsUnlimited: true,
+          id: accountSession.id,
+          displayName: accountSession.displayName,
+          email: accountSession.email,
+          role: accountSession.role,
+          plan: accountSession.plan,
+          internalCreditsUnlimited: accountSession.internalCreditsUnlimited,
+          creditBalance: balance,
           providerCreditsRequired: true,
-          individualCustomerAccountsEnabled: false
+          individualCustomerAccountsEnabled: accountsEnabled
         }
       }, 200, origin);
     }
@@ -153,19 +337,30 @@ export default {
     // Read-only balance check. This endpoint never starts a paid task.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
       const engineId = url.searchParams.get("engine_id") || "musicapi";
+      const engine = engines.get(engineId);
+      if (!engine || engine.status !== "active") {
+        return json({error:"O motor selecionado não está disponível.",code:"ENGINE_NOT_AVAILABLE"},503,origin);
+      }
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O saldo Lumi ainda não está configurado."},503,origin);
+        const balance = await getAccountCreditBalance(env.LUMI_DB, accountSession.id);
+        return json({credits:balance,extra_credits:0,source:"lumi",generationCost:engine.generationCost},200,origin);
+      }
       const result = await engines.getCredits(engineId);
       if (!result.ok) {
         const status = result.httpStatus || (result.code === "ENGINE_NOT_FOUND" ? 404 : 503);
         return json({ error: "Não foi possível consultar o saldo do motor selecionado.", code: result.code }, status, origin);
       }
-      return json(result.data, result.httpStatus || 200, origin);
+      return json({...result.data,source:"provider",generationCost:engine.generationCost}, result.httpStatus || 200, origin);
     }
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
-      // Temporary protection while the frontend has no authenticated user accounts.
-      // IP-based limits can affect users sharing the same network.
+      // Apply the short burst limit per customer account; keep a separate Owner/IP bucket.
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
+      const generationLimitKey = accountSession.role === "customer"
+        ? "customer:" + accountSession.id
+        : "owner:" + clientIp;
+      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: generationLimitKey });
       if (!success) {
         return json({ error: "Limite de gerações atingido. Aguarde um minuto e tente novamente." }, 429, origin);
       }
@@ -233,14 +428,45 @@ export default {
       if (!selectedEngine || selectedEngine.status !== "active") {
         return json({ error: "O motor selecionado não está disponível.", code: "ENGINE_NOT_AVAILABLE" }, 400, origin);
       }
+      if (!Number.isSafeInteger(selectedEngine.generationCost) || selectedEngine.generationCost < 0) {
+        return json({error:"O custo do motor não está confirmado. Nenhuma geração foi enviada."},503,origin);
+      }
+      let reservation = null;
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O sistema de créditos Lumi ainda não está configurado."},503,origin);
+        const idempotencyKey = request.headers.get("Idempotency-Key") || body.idempotency_key;
+        reservation = await reserveGenerationCredits(env.LUMI_DB, {
+          accountId:accountSession.id,
+          engineId,
+          credits:selectedEngine.generationCost,
+          idempotencyKey
+        });
+        if (!reservation.ok) {
+          const status = reservation.code === "INSUFFICIENT_LUMI_CREDITS" ? 402 : 409;
+          const message = status === 402
+            ? "Saldo insuficiente de créditos Lumi. Nenhuma geração foi enviada."
+            : "Este pedido já foi processado ou não pode ser repetido. Atualize o estúdio antes de tentar novamente.";
+          return json({error:message,code:reservation.code},status,origin);
+        }
+      }
       const result = await engines.generate(engineId, payload);
       if (!result.ok) {
+        if (reservation) await refundReservedGeneration(env.LUMI_DB,{accountId:accountSession.id,chargeId:reservation.chargeId});
         const message = result.code === "PROVIDER_RATE_LIMITED"
-          ? "O motor musical está temporariamente limitado. Aguarde e tente novamente."
+          ? "O motor musical está temporariamente limitado. Os créditos Lumi reservados foram devolvidos."
           : result.code === "PROVIDER_AUTH_FAILED"
             ? "A autenticação do motor musical falhou. O administrador precisa verificar a configuração."
-            : "Não foi possível iniciar a geração musical. Tente novamente mais tarde.";
+            : "Não foi possível iniciar a geração musical. Os créditos Lumi reservados foram devolvidos.";
         return json({ error: message, code: result.code }, result.httpStatus || 502, origin);
+      }
+      if (reservation) {
+        const taskId = result.data?.task_id || result.data?.id || result.data?.data?.task_id;
+        if (!taskId || !(await attachGenerationTask(env.LUMI_DB,{
+          accountId:accountSession.id,chargeId:reservation.chargeId,taskId:String(taskId)
+        }))) {
+          await refundReservedGeneration(env.LUMI_DB,{accountId:accountSession.id,chargeId:reservation.chargeId});
+          return json({error:"Não foi possível associar a tarefa à conta. Os créditos Lumi foram devolvidos.",code:"TASK_ASSOCIATION_FAILED"},502,origin);
+        }
       }
       return json(result.data, result.httpStatus || 200, origin);
     }
@@ -248,6 +474,7 @@ export default {
     // Paid audio post-processing endpoints. Each action is explicit and requires a clip_id.
     const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (audioAction && request.method === "POST") {
+      if (accountSession.role !== "owner") return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
       if (!env.MUSICAPI_KEY) return json({ error: "O motor de áudio não está configurado." }, 503, origin);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
@@ -285,13 +512,29 @@ export default {
       }
     }
 
-    const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9-]+)$/);
+    const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9_-]+)$/);
     if (taskMatch && request.method === "GET") {
       const engineId = url.searchParams.get("engine_id") || "musicapi";
-      const result = await engines.getTask(engineId, taskMatch[1]);
+      const taskId = taskMatch[1];
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O histórico de tarefas ainda não está configurado."},503,origin);
+        const ownedTask = await env.LUMI_DB.prepare(
+          "SELECT charge_id, engine_id FROM lumi_generation_charges WHERE account_id = ? AND task_id = ? LIMIT 1"
+        ).bind(accountSession.id,taskId).first();
+        if (!ownedTask || ownedTask.engine_id !== engineId) return json({error:"Tarefa não encontrada nesta conta."},404,origin);
+      }
+      const result = await engines.getTask(engineId, taskId);
       if (!result.ok) {
         const status = result.httpStatus || (result.code === "ENGINE_NOT_FOUND" ? 404 : 503);
         return json({ error: "Não foi possível consultar a tarefa no motor selecionado.", code: result.code }, status, origin);
+      }
+      if (accountSession.role === "customer") {
+        const state = String(result.data?.state || result.data?.status || "").toLowerCase();
+        if (["failed","error","cancelled","canceled"].includes(state)) {
+          await settleGenerationTask(env.LUMI_DB,{accountId:accountSession.id,taskId,failed:true});
+        } else if (["complete","completed","success","succeeded","finished"].includes(state)) {
+          await settleGenerationTask(env.LUMI_DB,{accountId:accountSession.id,taskId,failed:false});
+        }
       }
       return json(result.data, result.httpStatus || 200, origin);
     }
