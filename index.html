@@ -616,8 +616,8 @@ document.getElementById("exportLumiBackup")?.addEventListener("click",async()=>{
    audioFiles
   };
   const json=JSON.stringify(backup);
-  if(json.length>40*1024*1024)throw new Error("O backup ultrapassou 40 MB. Reduza o tamanho ou a quantidade de áudios.");
   const blob=new Blob([json],{type:"application/json"});
+  if(blob.size>45*1024*1024)throw new Error("O backup ultrapassou 45 MB. Reduza o tamanho ou a quantidade de áudios.");
   const url=URL.createObjectURL(blob);
   const link=document.createElement("a");
   link.href=url;link.download="lumi-backup-"+new Date().toISOString().slice(0,10)+".json";
@@ -634,7 +634,7 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
  const file=event.target.files&&event.target.files[0];
  event.target.value="";
  if(!file)return;
- if(file.size>40*1024*1024){lumiBackupStatus("Arquivo demasiado grande. O limite de importação é 40 MB.");return;}
+ if(file.size>45*1024*1024){lumiBackupStatus("Arquivo demasiado grande. O limite de importação é 45 MB.");return;}
  try{
   lumiBackupStatus("A validar o ficheiro de backup...");
   const backup=JSON.parse(await file.text());
