@@ -1,3 +1,6 @@
+import { createEngineRegistry } from "./engines/registry.js";
+import { createMusicApiAdapter } from "./engines/musicapi.js";
+
 /**
  * Lumi Music Studio AI — secure MusicAPI gateway
  * Deploy as a Cloudflare Worker.
@@ -193,20 +196,19 @@ export default {
         payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 1000) : "";
       }
 
-      try {
-        const upstream = await fetch(MUSICAPI_BASE + "/sonic/create", {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + env.MUSICAPI_KEY,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(payload)
-        });
-        const data = await upstream.json().catch(() => ({}));
-        return json(data, upstream.status, origin);
-      } catch {
-        return json({ error: "Não foi possível comunicar com a MusicAPI." }, 502, origin);
+      const engines = createEngineRegistry([
+        createMusicApiAdapter({ apiKey: env.MUSICAPI_KEY })
+      ]);
+      const result = await engines.generate("musicapi", payload);
+      if (!result.ok) {
+        const message = result.code === "PROVIDER_RATE_LIMITED"
+          ? "O motor musical está temporariamente limitado. Aguarde e tente novamente."
+          : result.code === "PROVIDER_AUTH_FAILED"
+            ? "A autenticação do motor musical falhou. O administrador precisa verificar a configuração."
+            : "Não foi possível iniciar a geração musical. Tente novamente mais tarde.";
+        return json({ error: message, code: result.code }, result.httpStatus || 502, origin);
       }
+      return json(result.data, result.httpStatus || 200, origin);
     }
 
     // Paid audio post-processing endpoints. Each action is explicit and requires a clip_id.
