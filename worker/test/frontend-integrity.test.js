@@ -243,7 +243,12 @@ test("home player exposes playlist controls, media session and accessible motion
   assert.match(html, /lumiPlayerUpdateQueue/);
   assert.match(html, /preload="auto" playsinline/);
   assert.match(html, /function lumiPlayerWarmNext\(\)/);
-  assert.match(html, /lumiWarmAudio\.load\(\)/);\n  assert.match(html, /lumiPlayerStartWaitTimer/);\n  assert.match(html, /O áudio continua sem resposta/);\n  assert.match(html, /Esta faixa não tem um endereço de áudio disponível/);\n  assert.match(html, /lumi-section-sweep/);\n  assert.match(html, /lumi-panel-sweep/);
+  assert.match(html, /lumiWarmAudio\.load\(\)/);
+  assert.match(html, /lumiPlayerStartWaitTimer/);
+  assert.match(html, /O áudio continua sem resposta/);
+  assert.match(html, /Esta faixa não tem um endereço de áudio disponível/);
+  assert.match(html, /lumi-section-sweep/);
+  assert.match(html, /lumi-panel-sweep/);
   assert.match(html, /addEventListener\("canplay"/);
   assert.match(html, /addEventListener\("waiting"/);
   assert.match(html, /prefers-reduced-motion:reduce/);
