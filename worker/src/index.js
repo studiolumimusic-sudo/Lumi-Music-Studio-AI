@@ -211,23 +211,99 @@ export default {
     }
     // The shared password is accepted only by /api/auth/check. All music and
     // cloud-facing operations require a short-lived signed session token.
-    const authenticated = await verifySessionToken(suppliedCredential,configuredPassword);
-    if ((url.pathname.startsWith("/api/music/") || url.pathname.startsWith("/api/account/")) && !authenticated) {
+    const accountSession = await resolveRequestAccount(suppliedCredential, env);
+    const authenticated = !!accountSession;
+    if ((url.pathname.startsWith("/api/music/") || url.pathname.startsWith("/api/account/") || url.pathname.startsWith("/api/admin/")) && !authenticated) {
       return json({error:"Acesso protegido. Entre novamente no Lumi."},401,origin);
     }
 
-    // The current legacy studio credential is the sole owner credential.
-    // Customer identities will be introduced separately; never infer owner status in the browser.
+    if (url.pathname.startsWith("/api/admin/") && accountSession.role !== "owner") {
+      return json({error:"Apenas o proprietário pode administrar contas e créditos."},403,origin);
+    }
+
+    if (url.pathname === "/api/admin/invitations" && request.method === "POST") {
+      if (!env.LUMI_DB) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      const raw = await request.text();
+      if (raw.length > 2000) return json({error:"Pedido muito grande."},413,origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({error:"Dados do convite inválidos."},400,origin); }
+      const invitation = await createInvitation(env.LUMI_DB, {
+        createdBy: accountSession.id,
+        invitedEmail: body?.email || null,
+        planId: "free",
+        expiresInHours: body?.expires_in_hours
+      });
+      if (!invitation.ok) return json({error:"Não foi possível criar o convite. Verifique o e-mail e o plano disponível."},400,origin);
+      return json({
+        ok:true,
+        invite_token:invitation.token,
+        invited_email:invitation.invitedEmail,
+        expires_at:invitation.expiresAt,
+        plan:invitation.planId
+      },201,origin);
+    }
+
+    if (url.pathname === "/api/admin/accounts" && request.method === "GET") {
+      if (!env.LUMI_DB) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      const status = url.searchParams.get("status");
+      const validStatus = ["pending","active","suspended"].includes(status) ? status : null;
+      const query = validStatus
+        ? "SELECT account_id, email_normalized, display_name, status, plan_id, created_at FROM lumi_accounts WHERE role = 'customer' AND status = ? ORDER BY created_at DESC LIMIT 200"
+        : "SELECT account_id, email_normalized, display_name, status, plan_id, created_at FROM lumi_accounts WHERE role = 'customer' ORDER BY created_at DESC LIMIT 200";
+      const result = validStatus
+        ? await env.LUMI_DB.prepare(query).bind(validStatus).all()
+        : await env.LUMI_DB.prepare(query).all();
+      return json({ok:true,accounts:result.results||[]},200,origin);
+    }
+
+    const accountAdminMatch = url.pathname.match(/^\/api\/admin\/accounts\/([A-Za-z0-9-]{36})\/(activate|suspend|credits)$/);
+    if (accountAdminMatch && request.method === "POST") {
+      if (!env.LUMI_DB) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      const targetId = accountAdminMatch[1];
+      const action = accountAdminMatch[2];
+      if (action === "activate" || action === "suspend") {
+        const status = action === "activate" ? "active" : "suspended";
+        const result = await env.LUMI_DB.prepare(
+          "UPDATE lumi_accounts SET status = ?, updated_at = ? WHERE account_id = ? AND role = 'customer'"
+        ).bind(status,new Date().toISOString(),targetId).run();
+        if ((result?.meta?.changes||0) !== 1) return json({error:"Conta de cliente não encontrada."},404,origin);
+        if (action === "suspend") {
+          await env.LUMI_DB.prepare(
+            "UPDATE lumi_account_sessions SET revoked_at = ? WHERE account_id = ? AND revoked_at IS NULL"
+          ).bind(new Date().toISOString(),targetId).run();
+        }
+        return json({ok:true,account_id:targetId,status},200,origin);
+      }
+      const raw = await request.text();
+      if (raw.length > 2000) return json({error:"Pedido muito grande."},413,origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({error:"Dados de créditos inválidos."},400,origin); }
+      const grant = await grantAccountCredits(env.LUMI_DB, {
+        accountId:targetId,
+        amount:body?.amount,
+        idempotencyKey:body?.idempotency_key,
+        createdBy:accountSession.id
+      });
+      if (!grant.ok) return json({error:"Não foi possível adicionar créditos.",code:grant.code},400,origin);
+      return json({ok:true,account_id:targetId,balance:grant.balance},200,origin);
+    }
+
     if (url.pathname === "/api/account/me" && request.method === "GET") {
+      const balance = accountSession.internalCreditsUnlimited
+        ? null
+        : (env.LUMI_DB ? await getAccountCreditBalance(env.LUMI_DB, accountSession.id) : accountSession.creditBalance);
       return json({
         ok: true,
         account: {
-          id: "lumi-owner-v1",
-          role: "owner",
-          plan: "owner",
-          internalCreditsUnlimited: true,
+          id: accountSession.id,
+          displayName: accountSession.displayName,
+          email: accountSession.email,
+          role: accountSession.role,
+          plan: accountSession.plan,
+          internalCreditsUnlimited: accountSession.internalCreditsUnlimited,
+          creditBalance: balance,
           providerCreditsRequired: true,
-          individualCustomerAccountsEnabled: false
+          individualCustomerAccountsEnabled: true
         }
       }, 200, origin);
     }
