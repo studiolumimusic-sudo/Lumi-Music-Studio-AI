@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = await readFile(
+  new URL("../migrations/0002_lumi_accounts_and_billing.sql", import.meta.url),
+  "utf8"
+);
+
+test("account migration preserves the stable owner identity", () => {
+  assert.match(migration, /'lumi-owner-v1', NULL, 'Lumi Owner', 'owner', 'active', 'owner'/);
+  assert.match(migration, /CHECK \(role IN \('owner', 'customer'\)\)/);
+  assert.match(migration, /CHECK \(role <> 'owner' OR plan_id = 'owner'\)/);
+});
+
+test("customer credentials are stored as salted password hashes, not plaintext", () => {
+  assert.match(migration, /password_hash TEXT/);
+  assert.match(migration, /password_salt TEXT/);
+  assert.match(migration, /password_iterations INTEGER/);
+  assert.match(migration, /CHECK \([\s\S]*password_hash IS NULL[\s\S]*password_hash IS NOT NULL[\s\S]*\)/);
+  assert.doesNotMatch(migration, /password_plaintext|password TEXT/i);
+});
+
+test("sessions and invitation tokens are stored by hash and can be revoked or expire", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_account_sessions/);
+  assert.match(migration, /token_hash TEXT PRIMARY KEY/);
+  assert.match(migration, /expires_at TEXT NOT NULL/);
+  assert.match(migration, /revoked_at TEXT/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_account_invites/);
+});
+
+test("credit ledger is account-scoped and idempotent; paid plans remain drafts", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_credit_ledger/);
+  assert.match(migration, /idempotency_key TEXT NOT NULL UNIQUE/);
+  assert.match(migration, /'creator', 'Creator', 0, 0, 'draft'/);
+  assert.match(migration, /'studio', 'Studio', 0, 0, 'draft'/);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_billing_events/);
+});
