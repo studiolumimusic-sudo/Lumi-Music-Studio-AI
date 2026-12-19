@@ -28,6 +28,11 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /generationCost/);
   assert.match(html, /customerLoginForm/);
   assert.match(html, /customerRegisterForm/);
+  assert.match(html, /function lumiStorageKey\(key\)/);
+  assert.match(html, /lumiAccountId==="lumi-owner-v1"/);
+  assert.match(html, /accountId:lumiAccountId/);
+  assert.match(html, /record\.accountId\|\|"lumi-owner-v1"/);
+  assert.match(html, /switchLumiAccountWorkspace/);
   assert.match(html, /ownerAdminPanel/);
   assert.match(html, /api\/admin\/invitations/);
   assert.match(html, /Idempotency-Key/);
