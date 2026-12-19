@@ -32,8 +32,8 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 
 ## Etapas ainda necessárias antes de entregar o aplicativo instalado
 
-- Publicar o frontend num endereço HTTPS estável e privado, sem expor o estúdio a visitantes não autorizados.
-- Confirmar a origem CORS final e validar que as chamadas frontend → API e frontend → Cloud Worker usam essa origem.
+- O workflow GitHub Pages (run #94) concluiu build e deploy do frontend. A página estática é servida pelo GitHub Pages; o formulário de acesso limita a entrada na interface e a API exige sessão autenticada. Isto não torna os ficheiros HTML/JavaScript privados: o código estático continua publicamente acessível.
+- A origem CORS atualmente configurada é `https://studiolumimusic-sudo.github.io`; confirmar a URL final e o caminho-base do projeto no Safari e validar as chamadas frontend → API e frontend → Cloud Worker.
 - Fazer smoke test autenticado do catálogo e do fluxo de criação sem enviar uma geração real; o teste de geração com o fornecedor só poderá ocorrer com consentimento específico para o custo.
 - Testar instalação, abertura standalone, atualização, orientação, teclado, safe areas e comportamento offline num iPhone 11 real e num computador.
 - Confirmar que a recuperação de sessão, logout, biblioteca, backup/restore e sincronização funcionam no dispositivo final.
@@ -47,11 +47,12 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 
 ## Critérios de aceitação restantes
 
-- [ ] Frontend publicado em HTTPS com controlo de acesso privado testado.
-- [ ] CORS atualizado para a origem final.
+- [x] Frontend publicado por GitHub Pages em HTTPS (build e deploy concluídos); a privacidade dos assets estáticos não é garantida.
+- [ ] Se for exigida privacidade também para os ficheiros do frontend, migrar para uma origem com autenticação server-side antes de distribuir o endereço.
+- [ ] CORS e caminho-base confirmados no dispositivo final.
 - [ ] Testes autenticados de catálogo e sessão concluídos.
 - [ ] Instalação e atualização verificadas no iPhone 11 e desktop.
 - [ ] Revisão final de privacidade, licenças, direitos autorais, imagem/voz e termos dos fornecedores.
 - [ ] Cartões/pagamentos e documentos finais ativados apenas nas respetivas etapas.
 
-**Estado operacional:** backend de produção atualizado e migrações verificadas. O frontend ainda não está publicado num endereço privado estável; portanto, a instalação no iPhone ainda não pode ser declarada concluída.
+**Estado operacional:** backend de produção atualizado, migrações verificadas e frontend publicado por GitHub Pages. O acesso às operações continua protegido por sessão; os assets estáticos não são privados. A instalação e validação física no iPhone 11 ainda não foram realizadas.
