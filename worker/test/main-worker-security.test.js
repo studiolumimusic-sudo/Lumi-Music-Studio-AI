@@ -544,3 +544,23 @@ test("invalid customer tokens fail closed when the account schema is unavailable
   );
   assert.equal(response.status, 401);
 });
+
+test("Owner cannot use the customer password-change endpoint", async () => {
+  const token = await makeSessionToken("test-password");
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/account/password", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        Authorization: "Bearer " + token,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        current_password: "owner password not used here",
+        new_password: "another password not used here"
+      })
+    }),
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+  );
+  assert.equal(response.status, 403);
+});
