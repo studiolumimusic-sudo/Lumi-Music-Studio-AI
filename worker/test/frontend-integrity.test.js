@@ -240,6 +240,10 @@ test("home player exposes playlist controls, media session and accessible motion
   assert.match(html, /function renderLumiMusicWorkspace\(\)/);
   assert.match(html, /function lumiWorkspaceSetPending\(/);
   assert.match(html, /YOUR MUSIC · WORKSPACE/);
+  assert.match(html, /id="style" name="style" type="text"/);
+  assert.match(html, /lumiStyleSuggestions/);
+  assert.match(html, /data-lumi-style/);
+  assert.match(html, /Escolhe uma sugestão ou escreve livremente/);
   assert.match(html, /lumiWorkspaceSearch/);
   assert.match(html, /lumiWorkspaceFilter/);
   assert.match(html, /lumi-workspace-art-title/);
