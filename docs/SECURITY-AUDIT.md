@@ -21,13 +21,14 @@ Não é certificação independente nem prova de segurança em produção. Não 
 - Login Owner falha fechado se os marcadores de migração 0002 e 0003 não estiverem presentes.
 - O rate limiter central falha fechado se o binding estiver ausente, não tiver o método \`limit\`, lançar erro ou não retornar explicitamente \`success: true\`.
 
-### Bloqueio de custos e operações externas
+### Geração musical do proprietário e operações externas pagas
 
-- A API devolve HTTP 423 para consulta de créditos, geração real e operações pagas de stems/download/WAV, antes de qualquer chamada externa ou reserva de créditos.
-- O bloqueio vale para Owner e clientes e não tem variável de ambiente de bypass nesta fase.
-- O frontend não consulta saldo automaticamente ao abrir o estúdio ou trocar de motor.
-- Testes usam mocks e verificam que as rotas bloqueadas não chamam o fornecedor.
-- Não remover a barreira até haver revisão atualizada de custos, consentimento explícito por operação, idempotência, trilha de auditoria e reconciliação/refund.
+- A geração real do Owner foi liberada no código da branch: a rota exige sessão Owner válida, motor ativo, limite de frequência, chave de pedido e `provider_cost_consent: true`.
+- O frontend só envia esse consentimento depois de uma confirmação explícita do utilizador que informa o motor e o custo configurado. Para Owner, não consulta o saldo do fornecedor antes de gerar; o endpoint de consulta de créditos permanece HTTP 423.
+- Contas de cliente continuam sem geração e recebem HTTP 423 antes de qualquer reserva ou chamada externa.
+- Stems, download e WAV continuam bloqueados em HTTP 423, assim como consultas de saldo. Cartões/pagamentos e documentos continuam fora desta alteração.
+- Testes automatizados usam um `fetch` simulado para provar que o Owner só alcança o adaptador após consentimento; nenhum pedido real foi enviado à MusicAPI.
+- Limitação ainda aberta: a chave de pedido do Owner é validada, mas ainda não tem deduplicação persistente em D1. A interface não repete automaticamente o pedido; não implementar retries automáticos até existir registo persistente/reconciliação.
 
 ### Isolamento local e assíncrono entre contas
 
@@ -96,13 +97,12 @@ O código declara os bindings esperados, mas esta auditoria não confirma valore
 4. Realizar testes físicos da PWA em iPhone 11, Android e desktop após publicação HTTPS aprovada.
 5. Manter as operações de custo bloqueadas até a etapa final.
 
-## Três áreas reservadas para a etapa final
+## Duas áreas reservadas para a etapa final
 
 1. Cartões de crédito, pagamentos e integrações financeiras.
-2. Geração real de música e chamadas que possam consumir créditos do fornecedor.
-3. Geração, emissão e exportação final de documentos.
+2. Geração, emissão e exportação final de documentos.
 
-**Estado operacional:** nenhuma implantação de produção, alteração de D1, alteração de secrets, operação paga ou chamada à MusicAPI foi executada. O PR permanece draft, aberto e não mesclado.
+A geração musical do proprietário está implementada na branch e protegida por confirmação explícita por pedido. A ativação em produção continua pendente de validação da configuração implantada, da migração de autenticação já identificada e de revisão do mecanismo de deduplicação. Nenhuma geração real, consulta de saldo, operação paga, alteração de D1, alteração de secrets ou deploy foi executado. O PR permanece draft, aberto e não mesclado.
 
 ## Configuração Cloudflare observada e contenção de Preview — 2026-12-19
 
