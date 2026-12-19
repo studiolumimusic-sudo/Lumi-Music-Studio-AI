@@ -61,7 +61,7 @@ Keep the existing MusicAPI connection untouched. Do not route commercial work to
 ## Current status
 
 - Worker source in main matches the currently deployed Worker (confirmed by exact source comparison before PR #14 was merged).
-- The hardened provider-neutral registry and tests are prepared in a separate draft PR.
-- Soundza is documented as a planned instrumental-only candidate; no key, account, or provider integration exists.
+- The hardened provider-neutral registry, the disabled Soundza adapter, and mock-based tests are prepared in draft PR #15.
+- A server-side Soundza instrumental-only adapter module is included in this draft. It is disabled by default, requires an explicit consent flag, rejects lyrics/audio/voice fields, limits descriptions to 200 characters, and does not retry provider calls. It has no API key and is not connected to a production route.
 - No generation request or credit has been used.
 - No Cloudflare secret, binding, route, or live Worker behavior has been changed.
