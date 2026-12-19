@@ -192,6 +192,10 @@ export async function loginCustomer(db, { email: rawEmail, password, now = new D
   if (!email || typeof password !== "string" || password.length > 128) {
     return { ok: false, code: "INVALID_CREDENTIALS" };
   }
+  if (password.length < 12) {
+    await hashPassword(password.padEnd(12, "x"));
+    return { ok: false, code: "INVALID_CREDENTIALS" };
+  }
   const row = await db.prepare(`
     SELECT account_id, display_name, email_normalized, role, status, plan_id,
            password_hash, password_salt, password_iterations
