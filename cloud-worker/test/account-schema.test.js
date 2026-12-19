@@ -49,3 +49,8 @@ test("account schema version is recorded for guarded activation", () => {
   assert.match(migration, /'0002_lumi_accounts_and_billing'/);
   assert.match(migration, /invited_email TEXT NOT NULL/);
 });
+
+test("account schema records its applied version for guarded activation", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_schema_migrations/);
+  assert.match(migration, /VALUES \('0002_lumi_accounts_and_billing'\)/);
+});
