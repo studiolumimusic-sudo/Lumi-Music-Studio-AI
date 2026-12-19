@@ -340,6 +340,110 @@ nav button.is-current:after{
  nav button,.module,button{transition:none!important}
 }
 
+
+
+/* LUMI EDITORIAL SIGNATURE — extend the home hero language across the studio */
+.tab>h2,
+#home>h2{
+ position:relative;isolation:isolate;
+ font-family:"Snell Roundhand","Segoe Script","Bradley Hand",Georgia,serif;
+ font-style:italic;font-weight:500;
+ letter-spacing:-.035em;
+ color:#ead39b;
+ background:linear-gradient(105deg,#b58b48 0%,#f5e5b6 28%,#d2ad61 53%,#fff0c5 70%,#a77a36 100%);
+ background-size:190% 100%;
+ background-position:0% 50%;
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 0 13px rgba(214,177,91,.13));
+ animation:lumi-heading-glow 8s ease-in-out infinite;
+}
+.tab>h2:after,
+#home>h2:after{
+ width:clamp(78px,17vw,126px);height:1px;
+ background:linear-gradient(90deg,transparent 0%,#a77a36 12%,#f6df9e 48%,rgba(214,177,91,.24) 82%,transparent 100%);
+ background-size:210% 100%;
+ animation:lumi-heading-line 6.5s ease-in-out infinite;
+ box-shadow:0 0 10px rgba(214,177,91,.26),0 0 22px rgba(214,177,91,.08);
+}
+.module h3{
+ position:relative;display:inline-block;
+ font-family:Georgia,"Times New Roman",serif;
+ font-style:italic;font-weight:500;
+ letter-spacing:-.018em;
+ color:#e8d19a;
+ text-shadow:0 0 13px rgba(214,177,91,.13);
+ transition:color .25s ease,text-shadow .25s ease;
+}
+.module[role="button"]:hover h3,
+.module[onclick]:hover h3{
+ color:#fff0c5;
+ text-shadow:0 0 9px rgba(240,213,141,.24),0 0 22px rgba(214,177,91,.16);
+}
+.module h3:after{
+ content:"";display:block;width:34%;min-width:24px;height:1px;margin-top:7px;
+ background:linear-gradient(90deg,rgba(214,177,91,.72),rgba(240,213,141,.08),transparent);
+ box-shadow:0 0 8px rgba(214,177,91,.16);
+ transition:width .35s ease,box-shadow .35s ease;
+}
+.module[role="button"]:hover h3:after,
+.module[onclick]:hover h3:after{width:76%;box-shadow:0 0 12px rgba(214,177,91,.32)}
+.module[role="button"],
+.module[onclick]{
+ background:
+  radial-gradient(ellipse at 92% 0%,rgba(214,177,91,.075),transparent 42%),
+  linear-gradient(145deg,rgba(31,30,32,.98),rgba(19,19,22,.99));
+}
+.module[role="button"]:after,
+.module[onclick]:after{
+ content:"";position:absolute;pointer-events:none;top:-1px;bottom:-1px;left:-65%;
+ width:38%;
+ background:linear-gradient(105deg,transparent,rgba(255,235,184,.055),transparent);
+ transform:skewX(-18deg);opacity:0;
+ transition:left .8s cubic-bezier(.2,.7,.2,1),opacity .3s ease;
+}
+.module[role="button"]:hover:after,
+.module[onclick]:hover:after{left:130%;opacity:1}
+nav{
+ background:
+  radial-gradient(ellipse at 50% 0%,rgba(214,177,91,.075),transparent 58%),
+  rgba(13,13,15,.94);
+}
+nav button{
+ font-family:Georgia,"Times New Roman",serif;
+ font-style:italic;font-size:13px;letter-spacing:.015em;
+}
+nav button.is-current{
+ background:linear-gradient(180deg,rgba(214,177,91,.19),rgba(214,177,91,.055));
+ box-shadow:0 0 20px rgba(214,177,91,.1),inset 0 1px rgba(255,240,198,.09);
+}
+nav button.is-current:after{
+ width:24px;height:1px;
+ background:linear-gradient(90deg,transparent,#fff0bd,transparent);
+ box-shadow:0 0 9px rgba(240,213,141,.8),0 0 18px rgba(214,177,91,.28);
+}
+.lumi-signature-caption{
+ color:#b6a47e;
+ text-shadow:0 0 14px rgba(214,177,91,.14);
+}
+@keyframes lumi-heading-glow{
+ 0%,100%{background-position:0% 50%;filter:drop-shadow(0 0 10px rgba(214,177,91,.1))}
+ 50%{background-position:100% 50%;filter:drop-shadow(0 0 18px rgba(214,177,91,.23))}
+}
+@keyframes lumi-heading-line{
+ 0%,100%{background-position:100% 50%;opacity:.72}
+ 50%{background-position:0% 50%;opacity:1}
+}
+@media(max-width:600px){
+ .tab>h2,#home>h2{font-size:clamp(30px,8vw,37px);line-height:1.25}
+ .module h3{font-size:18px}
+ nav button{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){
+ .tab>h2,#home>h2,.tab>h2:after,#home>h2:after{animation:none!important}
+ .module[role="button"]:after,.module[onclick]:after{display:none}
+}
+
 </style>
 </head>
 <body>
