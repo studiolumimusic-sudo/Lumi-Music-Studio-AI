@@ -445,18 +445,6 @@ export default {
         payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 1000) : "";
       }
 
-      if (accountSession.role === "customer") {
-        if (!env.LUMI_DB) return json({error:"O registo de propriedade de áudio ainda não está configurado."},503,origin);
-        let ownedClip = null;
-        try {
-          ownedClip = await env.LUMI_DB.prepare(
-            "SELECT clip_id FROM lumi_account_clips WHERE account_id = ? AND clip_id = ? LIMIT 1"
-          ).bind(accountSession.id,clipId).first();
-        } catch {
-          return json({error:"A verificação de propriedade do áudio ainda não está disponível."},503,origin);
-        }
-        if (!ownedClip) return json({error:"Esta música não pertence a esta conta ou ainda não foi sincronizada."},404,origin);
-      }
       const engineId = typeof body.engine_id === "string" && body.engine_id.trim()
         ? body.engine_id.trim()
         : "musicapi";
@@ -582,6 +570,18 @@ export default {
       const clipId = typeof body.clip_id === "string" ? body.clip_id.trim() : "";
       if (!/^[A-Za-z0-9_-]{8,128}$/.test(clipId)) {
         return json({error:"Identificador de áudio inválido."},400,origin);
+      }
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O registo de propriedade de áudio ainda não está configurado."},503,origin);
+        let ownedClip = null;
+        try {
+          ownedClip = await env.LUMI_DB.prepare(
+            "SELECT clip_id FROM lumi_account_clips WHERE account_id = ? AND clip_id = ? LIMIT 1"
+          ).bind(accountSession.id,clipId).first();
+        } catch {
+          return json({error:"A verificação de propriedade do áudio ainda não está disponível."},503,origin);
+        }
+        if (!ownedClip) return json({error:"Esta música não pertence a esta conta ou ainda não foi sincronizada."},404,origin);
       }
       const engineId = typeof body.engine_id === "string" && body.engine_id.trim()
         ? body.engine_id.trim()
