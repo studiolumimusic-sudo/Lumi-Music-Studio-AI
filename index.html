@@ -34,7 +34,7 @@ html{scroll-behavior:smooth;scroll-padding-top:18px}
 body{margin:0;background:radial-gradient(ellipse at 50% -22%,rgba(214,177,91,.075),transparent 48%),var(--lumi-bg);color:var(--lumi-text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
 header{position:relative;padding:25px clamp(18px,4vw,34px);background:rgba(21,21,23,.94);border-bottom:1px solid rgba(214,177,91,.32);box-shadow:0 8px 28px rgba(0,0,0,.16)}
 .logo{display:flex;align-items:center;gap:12px;color:var(--lumi-gold-light);font-size:26px;font-weight:800;letter-spacing:5px;line-height:1.1}
-.lumi-brand-mark{width:48px;height:48px;flex:0 0 48px;border-radius:13px;box-shadow:0 0 20px rgba(214,177,91,.16)}
+
 .logo small{display:block;font-size:9px;letter-spacing:2.3px;color:#b5afa4;margin-top:8px;font-weight:600}
 main{width:min(100%,1080px);margin:auto;padding:26px 24px calc(112px + env(safe-area-inset-bottom))}
 .hero,.panel,.module{background:linear-gradient(145deg,rgba(34,33,35,.96),rgba(22,22,25,.98));border:1px solid var(--lumi-line-soft);border-radius:var(--lumi-radius);padding:22px;margin-bottom:17px;box-shadow:0 12px 30px rgba(0,0,0,.12)}
@@ -79,7 +79,7 @@ pre{max-width:100%;overflow:auto}
  .grid{grid-template-columns:1fr;gap:12px}
  .hero,.panel,.module{padding:18px;border-radius:15px}
  header{padding:20px 17px}
- .logo{font-size:24px;letter-spacing:4px}.lumi-brand-mark{width:42px;height:42px;flex-basis:42px;border-radius:11px}
+ .logo{font-size:24px;letter-spacing:4px}
  .logo small{font-size:8px;letter-spacing:1.8px}
  nav{gap:6px;padding-left:9px;padding-right:9px}
  nav button{padding:10px 12px;font-size:11px}
@@ -668,32 +668,32 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 #legal .panel a{color:#a9c9ee}
 @media(prefers-reduced-motion:reduce){.lumi-player-visualizer i,.lumi-player-art-orbit{animation:none!important}}
 /* LUMI HOME PLAYER */
-.lumi-home-player{margin:0 0 24px;padding:20px;border:1px solid rgba(200,164,93,.28);border-radius:20px;background:radial-gradient(ellipse at 82% 0%,rgba(143,184,231,.09),transparent 42%),linear-gradient(145deg,#1d2026,#111317 72%);box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035);overflow:hidden}
-.lumi-player-topline,.lumi-player-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#aeb8c5;font-size:9px;font-weight:750;letter-spacing:1.8px}
-.lumi-player-live{display:flex;align-items:center;gap:7px;color:#c9b27e;letter-spacing:1.2px}
+.lumi-home-player{margin:0 0 24px;padding:20px;border:1px solid rgba(214,177,91,.28);border-radius:20px;background:radial-gradient(ellipse at 82% 0%,rgba(214,177,91,.11),transparent 44%),linear-gradient(145deg,#282116 0%,#19191c 58%,#141416 100%);box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,241,202,.035);overflow:hidden}
+.lumi-player-topline,.lumi-player-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#b5afa4;font-size:9px;font-weight:750;letter-spacing:1.8px}
+.lumi-player-live{display:flex;align-items:center;gap:7px;color:#c5a75e;letter-spacing:1.2px}
 .lumi-player-live i{width:6px;height:6px;border-radius:50%;background:#c8a45d;box-shadow:0 0 10px rgba(200,164,93,.65)}
 .lumi-player-main{display:flex;align-items:center;gap:16px;margin:18px 0 10px}
-.lumi-player-art{position:relative;flex:0 0 76px;width:76px;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:15px;border:1px solid rgba(200,164,93,.3);background:radial-gradient(circle at 50% 35%,rgba(200,164,93,.23),transparent 58%),linear-gradient(145deg,#282a30,#101216);color:#e2c88f;font-size:32px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.lumi-player-art{position:relative;flex:0 0 76px;width:76px;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:15px;border:1px solid rgba(214,177,91,.3);background:radial-gradient(circle at 50% 35%,rgba(214,177,91,.2),transparent 58%),linear-gradient(145deg,#302719,#171619);color:#e8cb83;font-size:32px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
 .lumi-player-art:before,.lumi-player-art:after{content:"";position:absolute;width:54px;height:54px;border:1px solid rgba(200,164,93,.16);border-radius:50%}
-.lumi-player-art:after{width:38px;height:38px;border-color:rgba(143,184,231,.18)}
+.lumi-player-art:after{width:38px;height:38px;border-color:rgba(214,177,91,.18)}
 .lumi-player-art-orbit{position:absolute;inset:-20px;border:1px solid rgba(200,164,93,.18);border-radius:50%;animation:lumi-player-orbit 14s linear infinite}
 .lumi-player-info{min-width:0}
-.lumi-player-kicker{margin:0 0 5px!important;color:#9aa8b9!important;font-size:9px!important;letter-spacing:1.7px;font-weight:700}
-.lumi-player-info h3{margin:0;color:#f1f4f8;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
-.lumi-player-info>p:last-child{margin:5px 0 0;font-size:12px;color:#aeb8c5}
+.lumi-player-kicker{margin:0 0 5px!important;color:#b5a783!important;font-size:9px!important;letter-spacing:1.7px;font-weight:700}
+.lumi-player-info h3{margin:0;color:#f5f2eb;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.lumi-player-info>p:last-child{margin:5px 0 0;font-size:12px;color:#aaa6a0}
 .lumi-player-visualizer{height:34px;display:flex;align-items:center;justify-content:center;gap:3px;margin:10px 0 4px;opacity:.32;transition:opacity .25s ease}
 .lumi-home-player.is-playing .lumi-player-visualizer{opacity:.95}
-.lumi-player-visualizer i{width:3px;height:6px;border-radius:4px;background:linear-gradient(180deg,#d8c18e,#7f9fbe);box-shadow:0 0 7px rgba(143,184,231,.22);animation:lumi-player-bars .72s ease-in-out infinite alternate;animation-play-state:paused}
+.lumi-player-visualizer i{width:3px;height:6px;border-radius:4px;background:linear-gradient(180deg,#f0d58d,#98702e);box-shadow:0 0 7px rgba(214,177,91,.22);animation:lumi-player-bars .72s ease-in-out infinite alternate;animation-play-state:paused}
 .lumi-home-player.is-playing .lumi-player-visualizer i{animation-play-state:running}
 .lumi-player-visualizer i:nth-child(3n){animation-duration:.55s}.lumi-player-visualizer i:nth-child(4n){animation-duration:.9s}.lumi-player-visualizer i:nth-child(5n){animation-delay:-.35s}
-.lumi-player-timeline{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:9px;color:#9faab8;font-size:10px;font-variant-numeric:tabular-nums}
+.lumi-player-timeline{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:9px;color:#aaa6a0;font-size:10px;font-variant-numeric:tabular-nums}
 .lumi-player-timeline input,.lumi-player-volume input{min-height:0;height:4px;margin:0;padding:0;accent-color:#c8a45d;cursor:pointer}
 .lumi-player-controls{display:flex;align-items:center;justify-content:center;gap:13px;margin:16px 0 10px}
-.lumi-player-controls button{width:39px;min-height:39px;height:39px;padding:0;margin:0;border-radius:50%;font-size:13px;color:#d4dce7;border-color:rgba(200,164,93,.18);background:#20242b;box-shadow:none}
-.lumi-player-controls .lumi-player-play{width:52px;height:52px;min-height:52px;background:linear-gradient(145deg,#e0c78f,#a98243);color:#17191d;border:0;font-size:18px;box-shadow:0 0 0 5px rgba(200,164,93,.08),0 8px 22px rgba(0,0,0,.25)}
+.lumi-player-controls button{width:39px;min-height:39px;height:39px;padding:0;margin:0;border-radius:50%;font-size:13px;color:#d4dce7;border-color:rgba(214,177,91,.22);background:linear-gradient(145deg,#29251e,#19191c);box-shadow:none}
+.lumi-player-controls .lumi-player-play{width:52px;height:52px;min-height:52px;background:linear-gradient(145deg,#f0d58d,#a77b32);color:#171619;border:0;font-size:18px;box-shadow:0 0 0 5px rgba(200,164,93,.08),0 8px 22px rgba(0,0,0,.25)}
 .lumi-player-volume{display:flex;align-items:center;gap:9px;margin:0 0 0 9px;color:#aeb8c5;font-size:8px;letter-spacing:1.2px}
 .lumi-player-volume input{width:72px}
-.lumi-player-foot{margin:8px 0 15px!important;color:#929eac!important;font-size:10px!important;text-align:center}
+.lumi-player-foot{margin:8px 0 15px!important;color:#aaa6a0!important;font-size:10px!important;text-align:center}
 .lumi-player-queue-head{padding-top:13px;border-top:1px solid rgba(255,255,255,.07)}
 .lumi-player-queue{display:grid;gap:5px;margin-top:9px;max-height:185px;overflow:auto}
 .lumi-player-track{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 10px;margin:0;text-align:left;border:1px solid transparent;border-radius:10px;background:rgba(255,255,255,.025);color:#d5dce5;box-shadow:none}
@@ -705,11 +705,14 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 @keyframes lumi-player-orbit{to{transform:rotate(360deg)}}
 @media(max-width:600px){.lumi-home-player{padding:17px;border-radius:16px}.lumi-player-main{gap:12px}.lumi-player-art{width:66px;height:66px;flex-basis:66px}.lumi-player-info h3{font-size:17px}.lumi-player-controls{gap:10px}.lumi-player-volume{gap:6px;margin-left:3px}.lumi-player-volume input{width:56px}.lumi-player-visualizer{gap:2px}}
 
+
+/* Home section title: same editorial champagne treatment as studio modules */
+.lumi-studio-section-title{font-family:Georgia,"Times New Roman",serif;font-size:clamp(27px,5vw,34px);font-weight:500;font-style:italic;letter-spacing:-.035em;color:#e5c675;text-shadow:0 0 18px rgba(214,177,91,.1);margin:0 0 22px}
 </style>
 </head>
 <body>
 <header>
-<div class="logo"><img class="lumi-brand-mark" src="./icons/lumi-icon.svg" alt="" width="48" height="48"><span>LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></span></div>
+<div class="logo"><span>LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></span></div>
 </header>
 <div id="accessGate" class="lumi-entry-gate">
  <div class="lumi-entry-frame" aria-hidden="true"></div>
@@ -802,7 +805,7 @@ input::placeholder,textarea::placeholder{color:#8994a3}
  <div class="lumi-player-queue-head"><strong>PLAYLIST</strong><span id="lumiPlayerCount">0 faixas</span></div>
  <div id="lumiPlayerQueue" class="lumi-player-queue"><p>Guarde uma música em My Music para começar a sua playlist.</p></div>
 </section>
-<h2>Seu estúdio</h2>
+<h2 class="lumi-studio-section-title">Seu estúdio</h2>
 <div class="grid">
 <div class="module" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criação musical por letra e estilo.</p><span class="gold">Preparado · geração requer 20 créditos</span></div>
 <div class="module" onclick="show('voice')"><h3>🎙 Voice Lab</h3><p>Trabalho com gravações e vozes autorizadas.</p></div>
