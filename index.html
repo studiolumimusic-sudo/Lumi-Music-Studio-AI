@@ -771,14 +771,14 @@ nav button.is-current:after{
 <div class="module" style="cursor:default;margin-top:14px"><h3>✧ Pasta de Ideias</h3><p>Suas ideias e rascunhos guardados, sincronizados com a nuvem.</p><div id="ideasLibrary" class="notice">Carregando ideias...</div><button type="button" onclick="show('ideas')">+ Criar ou organizar ideias</button></div></div>
 </section>
 <section id="ideas" class="tab">
-<h2>Lumi Intelligence</h2><div class="panel"><p>Assistente de composição local: organize uma ideia e crie um ponto de partida para a letra sem chamar serviços pagos.</p><label>Tema ou sentimento</label><textarea id="idea" placeholder="Ex.: saudade, superação, amor que venceu a distância..."></textarea><label>Estrutura</label><select id="ideaStructure"><option value="pop">Verso + refrão</option><option value="full">Verso + pré-refrão + refrão</option><option value="short">Refrão curto</option></select><button type="button" id="buildIdea">Criar rascunho</button><button type="button" id="saveIdea" style="margin-left:8px">Guardar ideia</button><textarea id="ideaOutput" placeholder="O seu rascunho aparecerá aqui..." style="margin-top:14px"></textarea><div id="ideasSaved" class="notice">As ideias ficam neste dispositivo e podem ser sincronizadas com a nuvem.</div></div>
+<h2>Lumi Intelligence</h2><div class="panel"><p>Ferramenta local de composição: organiza uma ideia e monta um rascunho por estrutura, sem chamar serviços pagos nem um modelo de IA externo.</p><label>Tema ou sentimento</label><textarea id="idea" placeholder="Ex.: saudade, superação, amor que venceu a distância..."></textarea><label>Estrutura</label><select id="ideaStructure"><option value="pop">Verso + refrão</option><option value="full">Verso + pré-refrão + refrão</option><option value="short">Refrão curto</option></select><button type="button" id="buildIdea">Criar rascunho</button><button type="button" id="saveIdea" style="margin-left:8px">Guardar ideia</button><textarea id="ideaOutput" placeholder="O seu rascunho aparecerá aqui..." style="margin-top:14px"></textarea><div id="ideasSaved" class="notice">As ideias ficam neste dispositivo e podem ser sincronizadas com a nuvem.</div></div>
 </section>
 <section id="system" class="tab">
 <h2>Studio System</h2>
 <div class="panel">
 <h3 class="gold">Centro de controlo Lumi</h3>
 <p>O teu ponto de partida para organizar o processo musical. Abre qualquer módulo abaixo e continua o trabalho onde precisares.</p>
-<div class="notice" style="margin:14px 0"><strong>Estado do estúdio:</strong> módulos principais disponíveis. As funções assinaladas como em desenvolvimento não bloqueiam o acesso às ferramentas existentes.</div>
+<div class="notice" style="margin:14px 0"><strong>Estado do estúdio:</strong> ferramentas locais disponíveis. A geração musical externa depende de créditos e ainda aguarda validação prática. Os recursos em desenvolvimento estão identificados abaixo.</div>
 <h3>Fluxo de produção</h3>
 <div class="grid">
 <div class="module" style="cursor:default"><h3>01 · Criar</h3><p>Desenvolve a música, define o estilo e organiza a letra.</p><button type="button" onclick="show('create')">Abrir criação</button></div>
@@ -788,13 +788,20 @@ nav button.is-current:after{
 </div>
 <h3 style="margin-top:22px">Ferramentas do estúdio</h3>
 <div class="grid">
-<div class="module" role="button" tabindex="0" onclick="show('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('create')}"><h3>♫ Music Creator</h3><p>Criação musical por letra, estilo e descrição.</p><span class="gold">Disponível</span></div>
-<div class="module" role="button" tabindex="0" onclick="show('voice')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('voice')}"><h3>🎙 Voice Lab</h3><p>Gravação, importação e edição local de áudio.</p><span class="gold">Disponível</span></div>
-<div class="module" role="button" tabindex="0" onclick="show('mixer')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('mixer')}"><h3>≋ Studio Mixer</h3><p>Prévia e organização de até quatro faixas locais.</p><span class="gold">Disponível · Mixagem WAV local</span></div>
-<div class="module" role="button" tabindex="0" onclick="show('library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('library')}"><h3>▤ My Music</h3><p>Biblioteca privada de projetos e músicas.</p><span class="gold">Disponível</span></div>
-<div class="module" role="button" tabindex="0" onclick="show('ideas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('ideas')}"><h3>✧ Lumi Intelligence</h3><p>Desenvolvimento e organização de ideias e rascunhos.</p><span class="gold">Disponível</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('create')}"><h3>♫ Music Creator</h3><p>Criação por letra, estilo e descrição através do motor atualmente ligado.</p><span class="gold">Preparado · geração requer 20 créditos</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('voice')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('voice')}"><h3>🎙 Voice Lab</h3><p>Gravação, importação e edição local. Personas e geração vocal ainda não integradas.</p><span class="gold">Disponível · ferramentas locais</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('mixer')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('mixer')}"><h3>≋ Studio Mixer</h3><p>Prévia, organização e exportação WAV local de até quatro faixas.</p><span class="gold">Implementado · teste no iPhone pendente</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('library')}"><h3>▤ My Music</h3><p>Biblioteca privada, backups e referências de áudio; links externos podem expirar.</p><span class="gold">Disponível · biblioteca e backup</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('ideas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('ideas')}"><h3>✧ Lumi Intelligence</h3><p>Rascunhos de composição gerados localmente por estrutura, sem motor de IA externo.</p><span class="gold">Disponível · ferramenta local</span></div>
 </div>
-<p class="notice" style="margin-top:14px"><strong>Sobre as funções em desenvolvimento:</strong> a mixagem WAV local já está disponível para até quatro faixas; a integração avançada entre módulos e as ferramentas profissionais de masterização continuam em desenvolvimento. Podes continuar a usar normalmente as ferramentas que já estão disponíveis.</p>
+<h3 style="margin-top:22px">Recursos em desenvolvimento</h3>
+ <div class="grid">
+  <div class="module" style="cursor:default"><h3>Voice Personas</h3><p>Personas vocais, duetos e harmonias com consentimento e suporte técnico confirmado.</p><span class="gold">Em desenvolvimento · não integrado</span></div>
+  <div class="module" style="cursor:default"><h3>Stem Studio</h3><p>Separação vocal/instrumental e faixas individuais, dependente de serviço compatível e créditos.</p><span class="gold">Em desenvolvimento · não integrado</span></div>
+  <div class="module" style="cursor:default"><h3>Show Mode</h3><p>Organização de entregas Full Mix, instrumental, voz principal e backing vocals; depende de stems compatíveis.</p><span class="gold">Em desenvolvimento · não disponível</span></div>
+  <div class="module" style="cursor:default"><h3>Multi-Engine</h3><p>Arquitetura preparada para vários motores; neste momento, apenas MusicAPI Sonic está ativo. Outros fornecedores aguardam análise de integração, custos e licenças.</p><span class="gold">Estrutura preparada · 1 motor ativo</span></div>
+ </div>
+ <p class="notice" style="margin-top:14px"><strong>Outras etapas:</strong> a mixagem WAV local está implementada, mas ainda precisa de validação prática no iPhone. A integração avançada entre módulos e a masterização profissional continuam em desenvolvimento. Nenhuma função paga será testada sem confirmação e créditos disponíveis.</p>
 </div>
 </section>
 <div class="lumi-signature" aria-label="Assinatura de autoria: Afonso Daniel">
