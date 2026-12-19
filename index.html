@@ -1528,7 +1528,7 @@ async function loadAccountProfile(){
 }
 
 document.getElementById("engineSelect")?.addEventListener("change",()=>{if(lumiAccountRole==="customer")loadCredits(document.getElementById("engineSelect")?.value||"musicapi");else setOwnerCreditNotice();});
-document.getElementById("refreshCreditBalance")?.addEventListener("click",()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
+document.getElementById("refreshCreditBalance")?.addEventListener("click",()=>{if(lumiAccountRole==="customer")loadCredits(document.getElementById("engineSelect")?.value||"musicapi");else setOwnerCreditNotice();});
 
 function setOwnerCreditNotice(){
  const display=document.getElementById("creditBalance");

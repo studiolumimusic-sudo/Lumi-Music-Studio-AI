@@ -85,6 +85,11 @@ if (!html.includes("data.source!==\"provider\"") ||
   throw new Error("Stem processing must use explicit Owner consent or customer Lumi credits, while final downloads stay deferred.");
 }
 
+if (!html.includes("function setOwnerCreditNotice()") ||
+    !html.includes('if(lumiAccountRole==="customer")loadCredits(document.getElementById("engineSelect")?.value||"musicapi");else setOwnerCreditNotice();')) {
+  throw new Error("Owner balance refresh must not query the provider.");
+}
+
 if (!html.includes('const rawAudioUrl=String(item.audioUrl||"").trim()') ||
     !html.includes('const allowedAudioTypes=new Set(') ||
     !html.includes('const safeName=String(item.name||')) {
