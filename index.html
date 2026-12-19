@@ -146,6 +146,8 @@ h1{font-size:clamp(28px,8vw,38px)}
 <div class="module" style="cursor:default;margin-top:14px">
  <h3>♫ Músicas geradas</h3>
  <p>Guarde aqui os resultados que quiser manter. A lista fica neste dispositivo e entra no backup; o endereço de áudio fornecido pelo motor pode expirar, por isso descarregue também uma cópia do ficheiro.</p>
+ <label for="generatedMusicFilter">Mostrar</label>
+ <select id="generatedMusicFilter" onchange="renderGeneratedSongs()"><option value="all">Todas as músicas</option><option value="favorites">Favoritas</option></select>
  <div id="generatedMusicLibrary" class="notice">Ainda não há músicas guardadas.</div>
 </div>
 <div class="module" style="cursor:default;margin-top:14px"><h3>✧ Pasta de Ideias</h3><p>Suas ideias e rascunhos guardados, sincronizados com a nuvem.</p><div id="ideasLibrary" class="notice">Carregando ideias...</div><button type="button" onclick="show('ideas')">+ Criar ou organizar ideias</button></div></div>
@@ -756,7 +758,7 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
    if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("O backup contém uma música guardada inválida.");
    let audioUrl="";
    try{const parsed=new URL(String(item.audioUrl||""));if(parsed.protocol!=="https:"||parsed.href.length>2048)throw new Error();audioUrl=parsed.href;}catch{throw new Error("O backup contém um endereço de áudio inválido.");}
-   return {id:String(item.id||("music-import-"+index+"-"+lumiUUID().slice(0,8))),clipId:typeof item.clipId==="string"?item.clipId.slice(0,120):"",title:String(item.title||"Música sem título").slice(0,120),audioUrl,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),provider:String(item.provider||"MusicAPI").slice(0,40),aiGenerated:true,generatedAt:item.generatedAt||backup.exportedAt||new Date().toISOString()};
+   return {id:String(item.id||("music-import-"+index+"-"+lumiUUID().slice(0,8))),clipId:typeof item.clipId==="string"?item.clipId.slice(0,120):"",title:String(item.title||"Música sem título").slice(0,120),audioUrl,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),collection:String(item.collection||"").slice(0,80),favorite:item.favorite===true,provider:String(item.provider||"MusicAPI").slice(0,40),aiGenerated:true,generatedAt:item.generatedAt||backup.exportedAt||new Date().toISOString()};
   });
   const generatedSongs=mergeById(readGeneratedSongs(),incomingGeneratedSongs);
   if(projects.length>200||ideas.length>200||generatedSongs.length>200)throw new Error("A biblioteca passaria de 200 registos por categoria. Organize os backups antes de importar.");
@@ -881,7 +883,7 @@ function saveGeneratedSong(item){
  try{
   const parsed=new URL(String(item.audioUrl||""));
   if(parsed.protocol!=="https:"||parsed.href.length>2048)return false;
-  const normalized={id:String(item.id||("music-"+lumiUUID())).slice(0,140),clipId:String(item.clipId||"").slice(0,120),title:String(item.title||"Música sem título").slice(0,120),audioUrl:parsed.href,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),provider:"MusicAPI",aiGenerated:true,generatedAt:item.generatedAt||new Date().toISOString()};
+  const normalized={id:String(item.id||("music-"+lumiUUID())).slice(0,140),clipId:String(item.clipId||"").slice(0,120),title:String(item.title||"Música sem título").slice(0,120),audioUrl:parsed.href,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),collection:String(item.collection||"").slice(0,80),favorite:item.favorite===true,provider:"MusicAPI",aiGenerated:true,generatedAt:item.generatedAt||new Date().toISOString()};
   const songs=readGeneratedSongs().filter(song=>String(song.id)!==normalized.id);
   songs.unshift(normalized);
   if(songs.length>200)songs.length=200;
@@ -890,19 +892,36 @@ function saveGeneratedSong(item){
   return true;
  }catch(_){return false;}
 }
+function updateGeneratedSong(id,patch){
+ try{
+  const songs=readGeneratedSongs().map(song=>String(song.id)===String(id)?{...song,...patch}:song);
+  localStorage.setItem("lumiGeneratedSongs",JSON.stringify(songs));
+  renderGeneratedSongs();
+  return true;
+ }catch(_){return false;}
+}
 function renderGeneratedSongs(){
  const host=document.getElementById("generatedMusicLibrary");if(!host)return;
- const songs=readGeneratedSongs();host.replaceChildren();
- if(!songs.length){host.textContent="Ainda não há músicas guardadas neste dispositivo.";return;}
+ const allSongs=readGeneratedSongs();host.replaceChildren();
+ const filter=document.getElementById("generatedMusicFilter")?.value||"all";
+ const songs=filter==="favorites"?allSongs.filter(song=>song.favorite===true):allSongs;
+ if(!allSongs.length){host.textContent="Ainda não há músicas guardadas neste dispositivo.";return;}
+ if(!songs.length){host.textContent="Ainda não há músicas favoritas. Marque uma música com Favoritar para a encontrar aqui.";return;}
  songs.forEach(song=>{
   const card=document.createElement("div");card.className="module";card.style.cursor="default";
   const title=document.createElement("strong");title.textContent=song.title||"Música sem título";title.style.color="#d6b15b";
   const meta=document.createElement("p");meta.textContent=[song.style,song.voice,song.language,song.provider||"MusicAPI","Gerada por IA"].filter(Boolean).join(" · ");
   const player=document.createElement("audio");player.controls=true;player.preload="none";player.src=song.audioUrl;player.style.width="100%";
+  const collection=document.createElement("p");collection.textContent=song.collection?"Coleção: "+song.collection:"Sem coleção";
+  const favorite=document.createElement("button");favorite.type="button";favorite.textContent=song.favorite?"★ Favorita":"☆ Favoritar";
+  favorite.addEventListener("click",()=>updateGeneratedSong(song.id,{favorite:!song.favorite}));
+  const collectionInput=document.createElement("input");collectionInput.type="text";collectionInput.maxLength=80;collectionInput.placeholder="Álbum ou coleção";collectionInput.value=song.collection||"";
+  const saveCollection=document.createElement("button");saveCollection.type="button";saveCollection.textContent="Guardar coleção";
+  saveCollection.addEventListener("click",()=>updateGeneratedSong(song.id,{collection:collectionInput.value.trim()}));
   const note=document.createElement("p");note.textContent="O endereço de áudio é fornecido pelo serviço e pode expirar. Descarregue uma cópia para conservar o ficheiro.";
   const remove=document.createElement("button");remove.type="button";remove.textContent="Remover da biblioteca";
   remove.addEventListener("click",()=>{if(!confirm("Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;localStorage.setItem("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
-  card.append(title,meta,player,note,remove);host.appendChild(card);
+  card.append(title,meta,player,collection,favorite,collectionInput,saveCollection,note,remove);host.appendChild(card);
  });
 }
 function renderProjects(){
