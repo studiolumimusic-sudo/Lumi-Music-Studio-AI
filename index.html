@@ -815,13 +815,13 @@ nav button.is-current:after{
 <h2>My Music</h2><div class="panel"><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div>
 <div class="module" style="cursor:default">
  <h3>Backup e recuperação</h3>
- <p>Exporte projetos, ideias e ficheiros de áudio do Voice Lab e do Mixer para um arquivo JSON. A importação acrescenta ou atualiza registos; não apaga a biblioteca atual. Os áudios ficam guardados neste navegador e entram no backup exportado.</p>
+ <p>Exporte projetos, ideias, músicas guardadas e ficheiros de áudio locais para um arquivo JSON. A importação acrescenta ou atualiza registos; não apaga a biblioteca atual. Os áudios ficam guardados neste navegador e entram no backup exportado.</p>
  <div class="grid">
   <button type="button" id="exportLumiBackup">Exportar backup</button>
   <button type="button" id="chooseLumiBackup">Importar backup</button>
  </div>
  <input id="lumiBackupFile" type="file" accept=".json,application/json" hidden>
- <p id="backupStatus" class="notice" role="status" aria-live="polite">O backup inclui projetos, ideias e áudios guardados no Voice Lab e no Mixer. Os ficheiros de áudio são sincronizados neste dispositivo; não são enviados para a nuvem.</p>
+ <p id="backupStatus" class="notice" role="status" aria-live="polite">O backup inclui projetos, ideias, músicas guardadas e cópias locais de áudio. Os ficheiros de áudio são sincronizados neste dispositivo; não são enviados para a nuvem.</p>
 </div>
 <div id="list">Sua biblioteca está vazia.</div>
 <div class="module" style="cursor:default;margin-top:14px">
@@ -1690,7 +1690,7 @@ document.getElementById("exportLumiBackup")?.addEventListener("click",async()=>{
    totalAudioBytes+=record.blob.size||0;
    if(totalAudioBytes>30*1024*1024)throw new Error("Os áudios ultrapassam 30 MB no total. Exporte ficheiros menores ou remova gravações antigas antes de criar o backup.");
    audioFiles.push({
-    id:String(record.id),module:record.module==="mixer"?"mixer":"voice",
+    id:String(record.id),module:["voice","mixer","generated"].includes(record.module)?record.module:"voice",
     name:String(record.name||"audio"),type:String(record.type||record.blob.type||"application/octet-stream"),
     size:record.blob.size||0,savedAt:record.savedAt||new Date().toISOString(),
     data:await lumiBlobToBase64(record.blob)
@@ -1723,12 +1723,16 @@ document.getElementById("chooseLumiBackup")?.addEventListener("click",()=>{
 });
 document.getElementById("lumiBackupFile")?.addEventListener("change",async(event)=>{
  const file=event.target.files&&event.target.files[0];
+ const importAccountId=lumiAccountId,importToken=lumiSessionToken;
+ const importIsCurrent=()=>lumiAccountId===importAccountId&&lumiSessionToken===importToken;
  event.target.value="";
  if(!file)return;
+ if(!importAccountId||importAccountId==="lumi-unauthenticated")return lumiBackupStatus("Entre numa conta antes de importar um backup.");
  if(file.size>45*1024*1024){lumiBackupStatus("Arquivo demasiado grande. O limite de importação é 45 MB.");return;}
  try{
   lumiBackupStatus("A validar o ficheiro de backup...");
   const backup=JSON.parse(await file.text());
+  if(!importIsCurrent())throw new Error("A conta mudou durante a leitura do backup. Inicie novamente na conta correta.");
   if(!backup||backup.format!=="lumi-library-backup"||![1,2,3].includes(backup.version)||!Array.isArray(backup.projects)||!Array.isArray(backup.ideas)){
    throw new Error("Este ficheiro não é um backup compatível do Lumi.");
   }
@@ -1764,14 +1768,14 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
     try{const parsed=new URL(rawAudioUrl);if(parsed.protocol!=="https:"||parsed.href.length>2048)throw new Error();audioUrl=parsed.href;}
     catch{throw new Error("O backup contém um endereço de áudio inválido.");}
    }
-   return {id:String(item.id||("music-import-"+index+"-"+lumiUUID().slice(0,8))).slice(0,140),clipId:typeof item.clipId==="string"?item.clipId.slice(0,120):"",title:String(item.title||"Música sem título").slice(0,120),audioUrl,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),collection:String(item.collection||"").slice(0,80),favorite:item.favorite===true,provider:String(item.provider||"MusicAPI").slice(0,40),aiGenerated:true,generatedAt:item.generatedAt||backup.exportedAt||new Date().toISOString()};
+   return {id:String(item.id||("music-import-"+index+"-"+lumiUUID().slice(0,8))).slice(0,140),localAudioId:typeof item.localAudioId==="string"&&/^[A-Za-z0-9_-]{1,140}$/.test(item.localAudioId)?item.localAudioId:"",clipId:typeof item.clipId==="string"?item.clipId.slice(0,120):"",title:String(item.title||"Música sem título").slice(0,120),audioUrl,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),collection:String(item.collection||"").slice(0,80),favorite:item.favorite===true,provider:String(item.provider||"MusicAPI").slice(0,40),aiGenerated:true,generatedAt:item.generatedAt||backup.exportedAt||new Date().toISOString()};
   });
   const generatedSongs=mergeById(readGeneratedSongs(),incomingGeneratedSongs);
   if(projects.length>200||ideas.length>200||generatedSongs.length>200)throw new Error("A biblioteca passaria de 200 registos por categoria. Organize os backups antes de importar.");
   let audioBytes=0;
   const decodedAudio=[];
   for(const [index,item] of incomingAudio.entries()){
-   if(!item||typeof item.data!=="string"||!item.data.length||!["voice","mixer"].includes(item.module))throw new Error("O backup contém um áudio inválido.");
+   if(!item||typeof item.data!=="string"||!item.data.length||!["voice","mixer","generated"].includes(item.module))throw new Error("O backup contém um áudio inválido.");
    if(item.data.length>40*1024*1024||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(item.data))throw new Error("O backup contém dados de áudio inválidos ou corrompidos.");
    const estimatedBytes=Math.max(0,Math.floor(item.data.length*3/4)-(item.data.endsWith("==")?2:item.data.endsWith("=")?1:0));
    audioBytes+=estimatedBytes;
@@ -1792,21 +1796,27 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
    });
   }
   // Commit localStorage and IndexedDB as one guarded import operation.
+  if(!importIsCurrent())throw new Error("A conta mudou durante a validação. A biblioteca não foi alterada.");
+  const importedGeneratedAudioIds=new Set(decodedAudio.filter(record=>record.module==="generated").map(record=>String(record.id)));
+  for(const song of generatedSongs){if(song.localAudioId&&!importedGeneratedAudioIds.has(song.localAudioId))song.localAudioId="";}
   const keys=["lumiProjects","lumiIdeas","lumiGeneratedSongs"];
   const previous=Object.fromEntries(keys.map(key=>[key,lumiLocalGet(key)]));
   try{
    lumiLocalSet("lumiProjects",JSON.stringify(projects));
    lumiLocalSet("lumiIdeas",JSON.stringify(ideas));
    lumiLocalSet("lumiGeneratedSongs",JSON.stringify(generatedSongs));
-   await saveLumiAudioRecords(decodedAudio);
+   await saveLumiAudioRecords(decodedAudio,importAccountId);
+   if(!importIsCurrent())throw new Error("A conta mudou durante a importação. Os dados foram mantidos na conta de origem.");
   }catch(importError){
-   for(const key of keys){
+   if(importIsCurrent())for(const key of keys){
     try{if(previous[key]===null)lumiLocalRemove(key);else lumiLocalSet(key,previous[key]);}catch(_){}
    }
    throw new Error("A importação foi cancelada e a biblioteca anterior foi preservada: "+importError.message);
   }
+  if(!importIsCurrent())return;
   renderProjects();renderIdeas();renderGeneratedSongs();
   await restoreLumiAudioLibrary();
+  if(!importIsCurrent())return;
   lumiBackupStatus("Backup importado neste dispositivo: "+incomingProjects.length+" projeto(s), "+incomingIdeas.length+" ideia(s), "+generatedSongs.length+" referência(s) de música e "+decodedAudio.length+" áudio(s). A sincronização com a nuvem está a decorrer...");
   try{
    await syncCloudData();
