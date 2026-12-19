@@ -240,3 +240,8 @@ O GitHub Actions executou o workflow Lumi quality checks, run 50452319484 (#170)
 - Smoke test da API implantada: ignorado no evento pull_request.
 
 Depois desse resultado foi feita uma limpeza pequena para remover o código de pós-processamento que ficou inalcançável enquanto o bloqueio preventivo está ativo (commit 938f2aafd4e6c0df3f331e9a33d58bac7b7fd686). Essa última limpeza ainda não tem execução de CI associada; portanto, o resultado #170 valida a lógica de bloqueio e os testes, mas não o commit final exato.
+
+
+## Correção complementar de backup local
+
+A revisão do importador encontrou um caso funcional: músicas guardadas apenas como ficheiro local podem ter `audioUrl` vazio; o importador anterior exigia URL HTTPS mesmo quando a faixa já estava incorporada no backup, rejeitando o próprio backup exportado. A importação agora aceita URL vazio para referências com cópia local, continua a exigir HTTPS quando um URL remoto está presente, limita tipos MIME de áudio a uma lista permitida e normaliza nomes de ficheiros para remover separadores de caminho e caracteres de controlo. A verificação estática do frontend também exige estes guardrails. A alteração aguarda CI próprio; não foram usados dados pessoais ou ficheiros reais nos testes.
