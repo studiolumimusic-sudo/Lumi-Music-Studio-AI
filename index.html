@@ -957,7 +957,7 @@ input::placeholder,textarea::placeholder{color:#8994a3}
  <p class="lumi-player-foot" id="lumiPlayerStatus" role="status" aria-live="polite">As músicas guardadas em My Music serão carregadas neste tocador.</p>
  <audio id="lumiHomeAudio" preload="metadata" playsinline></audio>
  <div class="lumi-player-queue-head"><strong>PLAYLIST</strong><span id="lumiPlayerCount">0 faixas</span></div>
- <div id="lumiPlayerQueue" class="lumi-player-queue"><p>Guarde uma música em My Music para começar a sua playlist.</p></div>
+ <div id="lumiPlayerQueue" class="lumi-player-queue"><p>As músicas geradas são guardadas em My Music e aparecem aqui automaticamente.</p></div>
 </section>
 <h2 class="lumi-studio-section-title"><span>Seu estúdio</span></h2>
 <div class="grid">
@@ -981,7 +981,7 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 <select id="language"><option value="Português de Angola">Português de Angola</option><option value="Português do Brasil">Português do Brasil</option><option value="English">English</option><option value="Español">Español</option><option value="Français">Français</option><option value="Instrumental / sem voz">Instrumental / sem voz</option></select>
 <label for="engineSelect">Motor de geração</label>
 <select id="engineSelect" disabled><option value="">A carregar motores...</option></select>
-<p id="engineCatalogStatus" class="notice">A consultar os motores disponíveis. A geração só será enviada após confirmar o motor e o custo.</p>
+<p id="engineCatalogStatus" class="notice">Motor e custo serão confirmados antes de gerar.</p>
 <label for="lyrics">Letra <span id="lyricsCount" class="gold">0/5.000</span></label><textarea id="lyrics" maxlength="5000" placeholder="Escreva sua letra aqui..."></textarea>
 <label for="description">Descrição do som <span id="descriptionCount" class="gold">0/400</span></label><input id="description" maxlength="400" placeholder="Ex.: romântico, dançante, cinematográfico">
 <details class="module" style="cursor:default;margin-top:14px">
@@ -992,24 +992,19 @@ input::placeholder,textarea::placeholder{color:#8994a3}
  <label for="producer">Produtor / arranjador</label><input id="producer" maxlength="120" placeholder="Nome do produtor ou arranjador">
  <label for="rightsNotes">Notas de direitos e autorizações</label><textarea id="rightsNotes" maxlength="1000" placeholder="Ex.: composição original; coautoria autorizada; licença de sample arquivada..."></textarea>
 </details>
-<button type="button" onclick="newProject()">Novo projeto</button>
-<button type="button" onclick="save()">Salvar projeto</button>
-<p class="notice">Privacidade e direitos: ao tocar em Gerar música, o título, a letra, o estilo, o idioma e a descrição são enviados ao motor selecionado para criar o áudio. Envie apenas conteúdo seu ou autorizado. Não inclua dados pessoais, gravações ou vozes de terceiros sem consentimento.</p>
-<button id="generateButton" onclick="generateMusic()" style="margin-left:8px">Gerar música</button>
-<div id="generationStatus" class="notice" role="status" aria-live="polite">A consultar os motores disponíveis e o saldo. Nenhuma geração será enviada sem a tua confirmação.</div>
-<div id="audioToolsPreview" class="panel" style="margin-top:12px;border:1px solid #b99a55">
- <h3 style="margin-top:0">Ferramentas de áudio — prévia gratuita</h3>
- <p class="notice">Estas opções já estão preparadas. Ficam disponíveis para uso quando houver uma música gerada. Esta prévia não envia pedidos à MusicAPI e não consome créditos.</p>
- <div style="display:flex;flex-wrap:wrap;gap:8px">
-  <button type="button" disabled aria-disabled="true">Exportar MP3 · 2 créditos</button>
-  <button type="button" disabled aria-disabled="true">Exportar WAV · 2 créditos</button>
-  <button type="button" disabled aria-disabled="true">Exportar MP3 + WAV · 2 créditos</button>
-  <button type="button" disabled aria-disabled="true">Separar voz + instrumental · 30 créditos</button>
-  <button type="button" disabled aria-disabled="true">Separação completa · 75 créditos</button>
- </div>
- <p class="notice" style="margin-bottom:0">Prévia visual apenas. Os botões reais aparecem junto de cada música concluída e pedem confirmação antes de qualquer operação paga.</p>
+<div class="grid" style="margin-top:14px">
+ <button type="button" onclick="newProject()">Novo projeto</button>
+ <button type="button" onclick="save()">Salvar projeto</button>
 </div>
-<div id="accountStatus" class="notice" role="status" aria-live="polite" style="margin-top:8px">A identificar o perfil de acesso...</div>
+<details class="module" style="cursor:default;margin-top:12px">
+ <summary style="cursor:pointer;color:#d6b15b">Privacidade e direitos</summary>
+ <p>Ao gerar, o título, a letra, o estilo, o idioma e a descrição são enviados ao motor escolhido. Envie apenas conteúdo próprio ou autorizado e não inclua dados pessoais nem vozes de terceiros sem consentimento.</p>
+</details>
+<button id="generateButton" onclick="generateMusic()" style="margin-top:12px">Gerar música</button>
+<div id="generationStatus" class="notice" role="status" aria-live="polite">Pronto para criar. A geração só começa após confirmar o custo.</div>
+<details id="creatorAccountDisclosure" class="module" style="cursor:default;margin-top:12px">
+ <summary style="cursor:pointer;color:#d6b15b">Conta, segurança e créditos</summary>
+ <div id="accountStatus" class="notice" role="status" aria-live="polite" style="margin-top:8px">A identificar o perfil de acesso...</div>
  <button type="button" id="logoutButton" hidden>Terminar sessão</button>
  <div id="customerPasswordPanel" class="panel" hidden style="margin-top:12px">
   <h4>Segurança da conta</h4>
@@ -1026,7 +1021,7 @@ input::placeholder,textarea::placeholder{color:#8994a3}
  </div>
  <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">Consulte o saldo Lumi da conta ou o saldo do fornecedor.</div>
  <button type="button" id="refreshCreditBalance" style="margin-top:8px">Atualizar saldo de créditos</button>
-<pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
+</details>
 </div>
 </section>
 
@@ -1865,7 +1860,19 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
   const completed=state==='succeeded'||songs.some(song=>String(song&&song.state||'').toLowerCase()==='succeeded')||songs.some(song=>song&&song.audio_url);
   if(check.ok&&completed){
    const audioSongs=songs.filter(song=>song&&typeof song.audio_url==='string'&&/^https:\/\//i.test(song.audio_url));
-   status.textContent=audioSongs.length?'Música concluída! O áudio está disponível abaixo.':'A tarefa foi concluída, mas a API não retornou um link de áudio.';
+   let autoSavedCount=0;
+   audioSongs.forEach((song,index)=>{
+    const saved=saveGeneratedSong({
+     id:song.clip_id?String(song.clip_id):'music-'+lumiUUID(),
+     clipId:typeof song.clip_id==='string'?song.clip_id:'',
+     title:song.title||title||('Versão '+(index+1)),
+     audioUrl:song.audio_url,style,voice,language,provider:'MusicAPI',aiGenerated:true,generatedAt:new Date().toISOString()
+    });
+    if(saved)autoSavedCount++;
+   });
+   status.textContent=audioSongs.length
+    ?'Música concluída! '+autoSavedCount+' versão(ões) guardada(s) automaticamente em My Music e disponíveis no player da Home.'
+    :'A tarefa foi concluída, mas a API não retornou um link de áudio.';
    if(audioSongs.length){
     const audioBox=document.createElement('div');
     audioBox.id='generatedAudio';
@@ -1886,22 +1893,8 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      });
      const saveTrack=document.createElement('button');
      saveTrack.type='button';
-     saveTrack.textContent='Guardar referência na Minha Música';
-     saveTrack.addEventListener('click',()=>{
-      const saved=saveGeneratedSong({
-       id:song.clip_id?String(song.clip_id):'music-'+lumiUUID(),
-       clipId:typeof song.clip_id==='string'?song.clip_id:'',
-       title:song.title||title||('Versão '+(index+1)),
-       audioUrl:song.audio_url,
-       style,
-       voice,
-       language,
-       provider:'MusicAPI',
-       aiGenerated:true,
-       generatedAt:new Date().toISOString()
-      });
-      status.textContent=saved?'Referência guardada na Minha Música deste dispositivo. O áudio continua alojado no serviço e o link pode expirar; descarregue uma cópia para o conservar.':'Não foi possível guardar esta música. Verifique o espaço disponível.';
-     });
+     saveTrack.textContent='Guardada em My Music';
+     saveTrack.disabled=true;
      const controls=document.createElement('div');
      controls.style.display='flex';
      controls.style.flexWrap='wrap';
@@ -2367,6 +2360,7 @@ function saveGeneratedSong(item){
   if(songs.length>200)songs.length=200;
   lumiLocalSet("lumiGeneratedSongs",JSON.stringify(songs));
   renderGeneratedSongs();
+  if(typeof lumiPlayerUpdateQueue==="function")lumiPlayerUpdateQueue();
   return true;
  }catch(_){return false;}
 }
@@ -2375,6 +2369,7 @@ function updateGeneratedSong(id,patch){
   const songs=readGeneratedSongs().map(song=>String(song.id)===String(id)?{...song,...patch}:song);
   lumiLocalSet("lumiGeneratedSongs",JSON.stringify(songs));
   renderGeneratedSongs();
+  if(typeof lumiPlayerUpdateQueue==="function")lumiPlayerUpdateQueue();
   return true;
  }catch(_){return false;}
 }
