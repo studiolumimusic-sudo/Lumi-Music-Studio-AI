@@ -938,6 +938,7 @@ async function loadEngineCatalog(){
    input.value = "";
    document.getElementById("accessGate").remove();
    loadAccountProfile();
+   loadAccountProfile();
    loadEngineCatalog().then(()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
    syncCloudData();
   } catch (error) {
