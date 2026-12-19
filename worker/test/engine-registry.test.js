@@ -94,3 +94,26 @@ test("invalid and duplicate adapters are rejected", async () => {
   assert.deepEqual(await registry.generate("missing", {}), { ok: false, code: "ENGINE_NOT_FOUND" });
   assert.deepEqual(await registry.generate("musicapi", null), { ok: false, code: "INVALID_INPUT" });
 });
+
+
+test("active engines expose only supported stem processing through the registry", async () => {
+  let received = null;
+  const registry = createEngineRegistry([{
+    id: "musicapi",
+    name: "MusicAPI Sonic",
+    status: ENGINE_STATUS.ACTIVE,
+    capabilities: ["stems"],
+    generationCost: 20,
+    generate: async () => ({ ok: true }),
+    processAudio: async (action, payload) => {
+      received = { action, payload };
+      return { ok: true, data: { task_id: "stems-task-123" } };
+    }
+  }]);
+  const result = await registry.processAudio("musicapi", "stems/basic", { clip_id: "clip-12345678" });
+  assert.equal(result.ok, true);
+  assert.deepEqual(received, { action: "stems/basic", payload: { clip_id: "clip-12345678" } });
+  assert.deepEqual(await registry.processAudio("musicapi", "download", { clip_id: "clip-12345678" }), {
+    ok: false, code: "ENGINE_AUDIO_ACTION_NOT_SUPPORTED"
+  });
+});
