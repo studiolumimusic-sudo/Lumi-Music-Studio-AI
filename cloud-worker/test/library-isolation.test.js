@@ -135,9 +135,19 @@ test("cloud library replaces malformed client ids and rejects oversized payloads
   );
   assert.equal(malformed.status, 200);
   assert.notEqual((await malformed.json()).id, "../bad");
-  const oversized = await cloudWorker.fetch(
+  const oversizedPayload = await cloudWorker.fetch(
     request("/api/cloud/projects", "account-a", "POST", { payload: { text: "x".repeat(145000) } }),
     fixture.env
   );
-  assert.equal(oversized.status, 413);
+  assert.equal(oversizedPayload.status, 413);
+  const oversizedBody = await cloudWorker.fetch(
+    request("/api/cloud/projects", "account-a", "POST", { payload: { text: "x".repeat(151000) } }),
+    fixture.env
+  );
+  assert.equal(oversizedBody.status, 413);
+  const unsupportedItemGet = await cloudWorker.fetch(
+    request("/api/cloud/projects/shared-id", "account-a", "GET"),
+    fixture.env
+  );
+  assert.equal(unsupportedItemGet.status, 404);
 });
