@@ -61,3 +61,36 @@ test("MusicAPI adapter handles missing credentials and network failures", async 
     ok: false, code: "PROVIDER_CONNECTION_FAILED", httpStatus: 502
   });
 });
+
+
+test("MusicAPI adapter sends validated basic and full stem requests", async () => {
+  const requests = [];
+  const adapter = createMusicApiAdapter({
+    apiKey: "test-secret",
+    fetchImpl: async (url, options) => {
+      requests.push({ url, options, body: JSON.parse(options.body) });
+      return new Response(JSON.stringify({ task_id: "stems-task-123" }), { status: 200 });
+    }
+  });
+  const basic = await adapter.processAudio("stems/basic", { clip_id: "clip-12345678" });
+  const full = await adapter.processAudio("stems/full", { clip_id: "clip-12345678" });
+  assert.equal(basic.ok, true);
+  assert.equal(full.ok, true);
+  assert.deepEqual(requests.map(item => item.url), [
+    "https://api.musicapi.ai/api/v1/sonic/stems/basic",
+    "https://api.musicapi.ai/api/v1/sonic/stems/full"
+  ]);
+  assert.deepEqual(requests[0].body, { clip_id: "clip-12345678" });
+  assert.equal(requests[0].options.headers.Authorization, "Bearer test-secret");
+});
+
+test("MusicAPI adapter rejects unsupported stem actions and malformed clip IDs", async () => {
+  let called = false;
+  const adapter = createMusicApiAdapter({
+    apiKey: "test-secret",
+    fetchImpl: async () => { called = true; return new Response("{}", { status: 200 }); }
+  });
+  assert.equal((await adapter.processAudio("download", { clip_id: "clip-12345678" })).code, "INVALID_INPUT");
+  assert.equal((await adapter.processAudio("stems/basic", { clip_id: "bad" })).code, "INVALID_INPUT");
+  assert.equal(called, false);
+});

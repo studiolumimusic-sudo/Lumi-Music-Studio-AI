@@ -346,9 +346,9 @@ export default {
     if (url.pathname === "/api/music/credits" && request.method === "GET" && accountSession.role === "owner") {
       return json({error:"A consulta de saldo do fornecedor está reservada para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
     }
-    const pausedAudioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
+    const pausedAudioAction = url.pathname.match(/^\/api\/music\/(download|wav)$/);
     if (pausedAudioAction && request.method === "POST") {
-      return json({error:"O processamento pago está reservado para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
+      return json({error:"As exportações finais do fornecedor estão reservadas para a última etapa.",code:"FINAL_EXPORTS_DEFERRED"},423,origin);
     }
 
     const engines = createEngineRegistry([
@@ -549,17 +549,150 @@ export default {
       return json(result.data, result.httpStatus || 200, origin);
     }
 
-    // Paid audio post-processing is disabled until cost consent, idempotency,
-    // and reconciliation are implemented for provider-billed operations.
-    const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
+    const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full)$/);
     if (audioAction && request.method === "POST") {
-      if (accountSession.role !== "owner") {
-        return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
+      const action = audioAction[1];
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const actionLimitKey = accountSession.role === "customer"
+        ? "customer:" + accountSession.id
+        : "owner:" + clientIp;
+      if (!(await allowRateLimit(env, actionLimitKey))) {
+        return json({error:"Limite de processamento atingido. Aguarde um minuto e tente novamente."},429,origin);
       }
-      return json({
-        error: "O pós-processamento está temporariamente bloqueado até existir confirmação explícita de custo e proteção contra repetição.",
-        code: "OWNER_COST_APPROVAL_REQUIRED"
-      }, 403, origin);
+      const rawBody = await request.text();
+      if (rawBody.length > 3000) return json({error:"Pedido de processamento demasiado grande."},413,origin);
+      let body;
+      try { body = JSON.parse(rawBody); }
+      catch { return json({error:"Envie um JSON válido."},400,origin); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return json({error:"O conteúdo enviado deve ser um objeto JSON."},400,origin);
+      }
+      const clipId = typeof body.clip_id === "string" ? body.clip_id.trim() : "";
+      if (!/^[A-Za-z0-9_-]{8,128}$/.test(clipId)) {
+        return json({error:"Identificador de áudio inválido."},400,origin);
+      }
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O registo de propriedade de áudio ainda não está configurado."},503,origin);
+        let ownedClip = null;
+        try {
+          ownedClip = await env.LUMI_DB.prepare(
+            "SELECT clip_id FROM lumi_account_clips WHERE account_id = ? AND clip_id = ? LIMIT 1"
+          ).bind(accountSession.id,clipId).first();
+        } catch {
+          return json({error:"A verificação de propriedade do áudio ainda não está disponível."},503,origin);
+        }
+        if (!ownedClip) return json({error:"Esta música não pertence a esta conta ou ainda não foi sincronizada."},404,origin);
+      }
+      const engineId = typeof body.engine_id === "string" && body.engine_id.trim()
+        ? body.engine_id.trim()
+        : "musicapi";
+      const selectedEngine = engines.get(engineId);
+      if (!selectedEngine || selectedEngine.status !== "active") {
+        return json({error:"O motor selecionado não está disponível.",code:"ENGINE_NOT_AVAILABLE"},400,origin);
+      }
+      const operationCost = action === "stems/basic" ? 30 : 75;
+      const idempotencyKey = request.headers.get("Idempotency-Key") || body.idempotency_key || "";
+      if (!/^[A-Za-z0-9:_-]{8,120}$/.test(idempotencyKey)) {
+        return json({error:"Chave de pedido inválida. Atualize o estúdio e confirme novamente.",code:"IDEMPOTENCY_KEY_REQUIRED"},400,origin);
+      }
+
+      let customerReservation = null;
+      let ownerReservation = null;
+      const operationPayload = { action, clip_id: clipId };
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O sistema de créditos Lumi ainda não está configurado."},503,origin);
+        customerReservation = await reserveGenerationCredits(env.LUMI_DB,{
+          accountId:accountSession.id,
+          engineId,
+          credits:operationCost,
+          idempotencyKey
+        });
+        if (!customerReservation.ok) {
+          const insufficient = customerReservation.code === "INSUFFICIENT_LUMI_CREDITS";
+          return json({
+            error:insufficient
+              ? "Saldo insuficiente de créditos Lumi para este processamento."
+              : "Este pedido já foi registado ou não pode ser repetido.",
+            code:customerReservation.code
+          },insufficient?402:409,origin);
+        }
+      } else {
+        if (body.provider_cost_consent !== true) {
+          return json({error:"Confirme explicitamente o custo do fornecedor antes de processar faixas.",code:"OWNER_COST_APPROVAL_REQUIRED"},403,origin);
+        }
+        if (!env.LUMI_DB) return json({error:"O registo seguro de pedidos ainda não está configurado.",code:"OWNER_GENERATION_LEDGER_UNAVAILABLE"},503,origin);
+        const requestBytes = new TextEncoder().encode(JSON.stringify(operationPayload));
+        const requestDigest = await crypto.subtle.digest("SHA-256",requestBytes);
+        const requestHash = Array.from(new Uint8Array(requestDigest),byte=>byte.toString(16).padStart(2,"0")).join("");
+        ownerReservation = await reserveOwnerGenerationRequest(env.LUMI_DB,{
+          accountId:accountSession.id,engineId,idempotencyKey,requestHash
+        });
+        if (!ownerReservation.ok) {
+          const unavailable = ownerReservation.code === "OWNER_GENERATION_LEDGER_UNAVAILABLE";
+          return json({
+            error:unavailable
+              ? "O registo seguro de pedidos ainda não está disponível."
+              : "Este pedido já foi registado. Não repita o processamento.",
+            code:ownerReservation.code
+          },unavailable?503:409,origin);
+        }
+      }
+
+      const result = await engines.processAudio(engineId,action,{clip_id:clipId});
+      if (!result.ok) {
+        if (result.code === "PROVIDER_CONNECTION_FAILED") {
+          if (ownerReservation) await updateOwnerGenerationRequest(env.LUMI_DB,{
+            accountId:accountSession.id,requestId:ownerReservation.requestId,status:"unknown"
+          });
+          return json({
+            error:"Não foi possível confirmar se o fornecedor recebeu o pedido. Os créditos ficam reservados por segurança; não repita a operação.",
+            code:"PROVIDER_RESULT_UNKNOWN"
+          },502,origin);
+        }
+        if (customerReservation) await refundReservedGeneration(env.LUMI_DB,{
+          accountId:accountSession.id,chargeId:customerReservation.chargeId
+        });
+        if (ownerReservation) await updateOwnerGenerationRequest(env.LUMI_DB,{
+          accountId:accountSession.id,requestId:ownerReservation.requestId,status:"failed"
+        });
+        return json({
+          error:result.code==="PROVIDER_RATE_LIMITED"
+            ? "O fornecedor está temporariamente limitado. Os créditos Lumi foram devolvidos."
+            : "O fornecedor recusou o processamento. Nenhuma tarefa foi iniciada e os créditos Lumi foram devolvidos.",
+          code:result.code
+        },result.httpStatus||502,origin);
+      }
+
+      const taskId = result.data?.task_id || result.data?.id || result.data?.data?.task_id;
+      if (typeof taskId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(taskId)) {
+        if (ownerReservation) await updateOwnerGenerationRequest(env.LUMI_DB,{
+          accountId:accountSession.id,requestId:ownerReservation.requestId,status:"unknown"
+        });
+        return json({
+          error:"O fornecedor respondeu sem um identificador de tarefa verificável. Não repita o pedido até verificar o histórico.",
+          code:"PROVIDER_TASK_ASSOCIATION_UNKNOWN"
+        },502,origin);
+      }
+      if (customerReservation && !(await attachGenerationTask(env.LUMI_DB,{
+        accountId:accountSession.id,chargeId:customerReservation.chargeId,taskId
+      }))) {
+        return json({
+          error:"O fornecedor recebeu o pedido, mas o Lumi não conseguiu associar a tarefa à conta. Não repita o processamento.",
+          code:"TASK_ASSOCIATION_UNKNOWN"
+        },502,origin);
+      }
+      if (ownerReservation && !(await updateOwnerGenerationRequest(env.LUMI_DB,{
+        accountId:accountSession.id,requestId:ownerReservation.requestId,status:"pending",taskId
+      }))) {
+        await updateOwnerGenerationRequest(env.LUMI_DB,{
+          accountId:accountSession.id,requestId:ownerReservation.requestId,status:"unknown"
+        });
+        return json({
+          error:"O fornecedor recebeu o pedido, mas o Lumi não conseguiu registar a tarefa. Não repita o processamento.",
+          code:"OWNER_TASK_ASSOCIATION_UNKNOWN"
+        },502,origin);
+      }
+      return json(result.data,result.httpStatus||200,origin);
     }
 
     const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9_-]+)$/);
@@ -584,6 +717,15 @@ export default {
           await settleGenerationTask(env.LUMI_DB,{accountId:accountSession.id,taskId,failed:true});
         } else if (["complete","completed","success","succeeded","finished"].includes(state)) {
           await settleGenerationTask(env.LUMI_DB,{accountId:accountSession.id,taskId,failed:false});
+          const completedClips = Array.isArray(result.data?.data)
+            ? result.data.data.filter(item => item && typeof item.clip_id === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(item.clip_id))
+            : [];
+          if (completedClips.length) {
+            const timestamp = new Date().toISOString();
+            await env.LUMI_DB.batch(completedClips.map(item => env.LUMI_DB.prepare(
+              "INSERT OR IGNORE INTO lumi_account_clips (clip_id, account_id, source_task_id, created_at) VALUES (?, ?, ?, ?)"
+            ).bind(item.clip_id,accountSession.id,taskId,timestamp)));
+          }
         }
       }
       return json(result.data, result.httpStatus || 200, origin);

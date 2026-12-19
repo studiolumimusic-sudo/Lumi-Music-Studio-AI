@@ -91,6 +91,12 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /requestedFadeIn\+requestedFadeOut>segmentDuration/);
   assert.match(html, /Histórico de versões/);
   assert.match(html, /generatedMusicFilter/);
+  assert.match(html, /Separar voz \+ instrumental \(30 créditos\)/);
+  assert.match(html, /Separação avançada multi-faixas \(75 créditos\)/);
+  assert.match(html, /provider_cost_consent=true/);
+  assert.match(html, /Idempotency-Key/);
+  assert.match(html, /lumiPendingAudio:/);
+  assert.match(html, /Downloads e exportações finais permanecem reservados/);
   assert.match(html, /Guardar referência na Minha Música/);
   assert.match(html, /não uma cópia permanente do áudio/);
   assert.match(html, /async function saveGeneratedSongLocally/);

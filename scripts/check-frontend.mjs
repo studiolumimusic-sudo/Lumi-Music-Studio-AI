@@ -74,9 +74,13 @@ if (!html.includes("async function loadCredits(engineId=\"musicapi\")") ||
     html.includes("A geração para contas de cliente ainda não está habilitada")) {
   throw new Error("Customer generation must read only the authenticated account's Lumi balance; provider balance lookup must remain disabled for Owner.");
 }
-if (!html.includes("Exportações do fornecedor e separação de faixas estão reservadas") ||
+if (!html.includes("Separar voz + instrumental (30 créditos)") ||
+    !html.includes("Separação avançada multi-faixas (75 créditos)") ||
+    !html.includes("provider_cost_consent=true") ||
+    !html.includes("lumiPendingAudio:") ||
+    !html.includes("Downloads e exportações finais permanecem reservados.") ||
     !html.includes("O saldo do fornecedor permanece reservado para a etapa final")) {
-  throw new Error("Provider-billed audio processing and Owner balance lookup must remain deferred.");
+  throw new Error("Stem processing must use explicit Owner consent or customer Lumi credits, while final downloads stay deferred.");
 }
 
 if (!html.includes('const rawAudioUrl=String(item.audioUrl||"").trim()') ||

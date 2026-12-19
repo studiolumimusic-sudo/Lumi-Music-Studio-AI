@@ -1360,16 +1360,24 @@ async function processAudio(action,clipId,title,format='wav'){
  const isDownload=action==='download'||action==='wav';
  const cost=isDownload?2:action==='stems/basic'?30:75;
  const label=action==='stems/basic'?'separação básica (voz + instrumental)':action==='stems/full'?'separação completa multi-faixas':'exportação '+format.toUpperCase();
- const balance=await loadCredits();
- if(balance===null){alert('Não consegui confirmar o saldo. Por segurança, não enviei o pedido.');return;}
- if(balance<cost){alert('Saldo insuficiente. Esta operação precisa de '+cost+' créditos e o saldo atual é '+balance+'.');return;}
- const warning='A operação '+label+' custa '+cost+' créditos MusicAPI. Saldo atual: '+balance+'. Saldo estimado depois: '+(balance-cost)+'. Deseja confirmar?';
+ if(!lumiAccountRole){alert('Não foi possível confirmar o perfil da conta.');return;}
+ const balance=lumiAccountRole==="customer"?await loadCredits("musicapi"):null;
+ if(lumiAccountRole==="customer"&&balance===null){alert('Não consegui confirmar o saldo Lumi. Por segurança, não enviei o pedido.');return;}
+ if(lumiAccountRole==="customer"&&balance<cost){alert('Saldo insuficiente. Esta operação precisa de '+cost+' créditos Lumi e o saldo atual é '+balance+'.');return;}
+ const warning=lumiAccountRole==="owner"
+  ?'A operação '+label+' consumirá '+cost+' créditos do fornecedor MusicAPI. O saldo do fornecedor não será consultado automaticamente. Confirma este custo?'
+  :'A operação '+label+' custa '+cost+' créditos Lumi. Saldo atual: '+balance+'. Saldo estimado depois: '+(balance-cost)+'. Deseja confirmar?';
  if(!window.confirm(warning))return;
  const output=document.getElementById('audioProcessingResult');
  if(output)output.textContent='Solicitando '+label+' para '+title+'...';
  try{
   const requestedFormats=format==='mp3+wav'?['mp3','wav']:[format];
-  const requestOptions={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken},body:JSON.stringify(isDownload?{clip_id:clipId,formats:requestedFormats}:{clip_id:clipId})};
+  const pendingKeyName='lumiPendingAudio:'+action+':'+clipId;
+  const idempotencyKey=sessionStorage.getItem(pendingKeyName)||('audio:'+lumiUUID());
+  sessionStorage.setItem(pendingKeyName,idempotencyKey);
+  const requestBody=isDownload?{clip_id:clipId,formats:requestedFormats}:{clip_id:clipId};
+  if(lumiAccountRole==="owner")requestBody.provider_cost_consent=true;
+  const requestOptions={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken,'Idempotency-Key':idempotencyKey},body:JSON.stringify(requestBody)};
   let response=await fetch(LUMI_API_BASE+'/api/music/'+(action==='wav'?'wav':action),requestOptions);
   let data=await response.json().catch(()=>({}));
   // O endpoint oficial /download devolve 202 enquanto prepara o ficheiro.
@@ -1384,7 +1392,10 @@ async function processAudio(action,clipId,title,format='wav'){
    }
   }
   loadCredits();
-  if(!response.ok)throw new Error(data.error||data.message||('Falha HTTP '+response.status));
+  if(!response.ok){
+   if([400,401,402,403,429].includes(response.status)&&data.code!=="PROVIDER_RESULT_UNKNOWN")sessionStorage.removeItem(pendingKeyName);
+   throw new Error(data.error||data.message||('Falha HTTP '+response.status));
+  }
   const renderFiles=(payload)=>{
    const files=payload?.data?.files||payload?.files||[];
    const urls=[];
@@ -1413,7 +1424,7 @@ async function processAudio(action,clipId,title,format='wav'){
     const task=await check.json().catch(()=>({}));
     if(!check.ok&&check.status!==202&&check.status!==102)throw new Error(task.error||task.message||'Falha ao consultar o processamento.');
     data=task;const nestedStates=Array.isArray(task.data)?task.data.map(item=>String(item&&item.state||'').toLowerCase()):[];const state=String(task.state||task.status||(nestedStates.includes('failed')?'failed':nestedStates.includes('succeeded')?'succeeded':'')).toLowerCase();
-    if(state==='failed')throw new Error(task.error||task.message||'O processamento falhou.');
+    if(state==='failed'){sessionStorage.removeItem(pendingKeyName);await loadCredits("musicapi");throw new Error(task.error||task.message||'O processamento falhou.');}
     if(state==='succeeded'||renderFiles(task).length){completed=true;break;}
     if(output)output.textContent='O serviço continua a preparar '+label+'...';
    }
@@ -1421,6 +1432,8 @@ async function processAudio(action,clipId,title,format='wav'){
   }
   const files=renderFiles(data);
   if(!files.length)throw new Error('O serviço não devolveu um link de ficheiro reconhecível. Consulte novamente mais tarde.');
+  sessionStorage.removeItem(pendingKeyName);
+  await loadCredits("musicapi");
   if(output){
    output.textContent='';
    files.forEach((file,index)=>{
@@ -1593,16 +1606,31 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      controls.style.flexWrap='wrap';
      controls.style.gap='8px';
 
+     const actions=[
+      ['stems/basic','Separar voz + instrumental (30 créditos)',''],
+      ['stems/full','Separação avançada multi-faixas (75 créditos)','']
+     ];
+     actions.forEach(([action,label,format])=>{
+      const actionButton=document.createElement('button');
+      actionButton.type='button';
+      actionButton.textContent=label;
+      actionButton.style.fontSize='12px';
+      actionButton.style.padding='10px';
+      actionButton.addEventListener('click',()=>processAudio(action,song.clip_id,song.title||('Versão '+(index+1)),format||'wav'));
+      controls.appendChild(actionButton);
+     });
      const processingNote=document.createElement('p');
      processingNote.className='notice';
-     processingNote.textContent='Exportações do fornecedor e separação de faixas estão reservadas para a etapa final de custos. Pode guardar a referência da música e usar as ferramentas locais gratuitas do estúdio.';
-     audioBox.append(heading,player,saveTrack,processingNote);
+     processingNote.textContent=lumiAccountRole==='owner'
+      ?'O processamento consome créditos do fornecedor e exige confirmação em cada pedido. Downloads e exportações finais permanecem reservados.'
+      :'O processamento consome créditos Lumi da conta. Downloads e exportações finais permanecem reservados.';
+     audioBox.append(heading,player,saveTrack,controls,processingNote);
     });
     const processing=document.createElement('div');
     processing.id='audioProcessingResult';
     processing.className='notice';
     processing.style.marginTop='12px';
-    processing.textContent='As operações pagas de exportação e separação continuam desativadas nesta etapa.';
+    processing.textContent='A separação de faixas está disponível com confirmação de custo; downloads e exportações finais continuam reservados.';
     audioBox.appendChild(processing);
     result.insertAdjacentElement('afterend',audioBox);
    }

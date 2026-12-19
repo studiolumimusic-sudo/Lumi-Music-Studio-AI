@@ -42,6 +42,7 @@ function normalizeAdapter(adapter) {
   const generate = typeof adapter.generate === "function" ? adapter.generate : null;
   const getTask = typeof adapter.getTask === "function" ? adapter.getTask : null;
   const getCredits = typeof adapter.getCredits === "function" ? adapter.getCredits : null;
+  const processAudio = typeof adapter.processAudio === "function" ? adapter.processAudio : null;
   const generationCost = Number.isSafeInteger(adapter.generationCost) && adapter.generationCost >= 0
     ? adapter.generationCost
     : null;
@@ -73,7 +74,8 @@ function normalizeAdapter(adapter) {
     generationCost,
     generate,
     getTask,
-    getCredits
+    getCredits,
+    processAudio
   });
 }
 
@@ -141,6 +143,16 @@ export function createEngineRegistry(adapters = []) {
 
     async getCredits(id, context = {}) {
       return invoke(id, "getCredits", [], context, "ENGINE_CREDITS_NOT_SUPPORTED");
+    },
+
+    async processAudio(id, action, input, context = {}) {
+      if (typeof action !== "string" || !["stems/basic", "stems/full"].includes(action)) {
+        return { ok: false, code: "ENGINE_AUDIO_ACTION_NOT_SUPPORTED" };
+      }
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        return { ok: false, code: "INVALID_INPUT" };
+      }
+      return invoke(id, "processAudio", [action, input], context, "ENGINE_AUDIO_PROCESSING_NOT_SUPPORTED");
     }
   });
 }
