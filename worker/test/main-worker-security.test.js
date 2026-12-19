@@ -1026,7 +1026,7 @@ test("completed customer tasks register clip ownership for later stem processing
     assert.deepEqual(db.insertedClips[0].slice(0,3), [
       "clip-12345678", "customer-123", "provider-task-01"
     ]);
-    assert.match(db.insertedClips[0][3], /^\\d{4}-\\d{2}-\\d{2}T/);
+    assert.match(db.insertedClips[0][3], /^\d{4}-\d{2}-\d{2}T/);
   } finally {
     globalThis.fetch = originalFetch;
   }
