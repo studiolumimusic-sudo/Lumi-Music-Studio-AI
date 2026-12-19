@@ -26,7 +26,8 @@ function publicMetadata(engine) {
     id: engine.id,
     name: engine.name,
     status: engine.status,
-    capabilities: [...engine.capabilities]
+    capabilities: [...engine.capabilities],
+    generationCost: engine.generationCost
   };
 }
 
@@ -39,6 +40,11 @@ function normalizeAdapter(adapter) {
   const name = typeof adapter.name === "string" ? adapter.name.trim() : "";
   const status = adapter.status;
   const generate = typeof adapter.generate === "function" ? adapter.generate : null;
+  const getTask = typeof adapter.getTask === "function" ? adapter.getTask : null;
+  const getCredits = typeof adapter.getCredits === "function" ? adapter.getCredits : null;
+  const generationCost = Number.isSafeInteger(adapter.generationCost) && adapter.generationCost >= 0
+    ? adapter.generationCost
+    : null;
 
   if (!/^[a-z0-9][a-z0-9_-]{1,39}$/.test(id)) {
     throw new TypeError("Engine adapter has an invalid id.");
@@ -64,7 +70,10 @@ function normalizeAdapter(adapter) {
     name,
     status,
     capabilities: Object.freeze(capabilities),
-    generate
+    generationCost,
+    generate,
+    getTask,
+    getCredits
   });
 }
 
@@ -82,6 +91,25 @@ export function createEngineRegistry(adapters = []) {
     engines.set(adapter.id, adapter);
   }
 
+  async function invoke(id, method, args, context, unsupportedCode) {
+    const engine = engines.get(id);
+    if (!engine) return { ok: false, code: "ENGINE_NOT_FOUND" };
+    if (engine.status !== ENGINE_STATUS.ACTIVE) return { ok: false, code: "ENGINE_NOT_AVAILABLE" };
+    if (typeof engine[method] !== "function") return { ok: false, code: unsupportedCode };
+    if (!context || typeof context !== "object" || Array.isArray(context)) {
+      return { ok: false, code: "INVALID_CONTEXT" };
+    }
+    try {
+      const result = await engine[method](...args, context);
+      if (!result || typeof result !== "object" || Array.isArray(result)) {
+        return { ok: false, code: "ENGINE_INVALID_RESPONSE" };
+      }
+      return result;
+    } catch {
+      return { ok: false, code: "ENGINE_FAILED" };
+    }
+  }
+
   return Object.freeze({
     list() {
       return [...engines.values()].map(publicMetadata);
@@ -94,29 +122,25 @@ export function createEngineRegistry(adapters = []) {
 
     async generate(id, input, context = {}) {
       const engine = engines.get(id);
-      if (!engine) {
-        return { ok: false, code: "ENGINE_NOT_FOUND" };
-      }
+      if (!engine) return { ok: false, code: "ENGINE_NOT_FOUND" };
       if (engine.status !== ENGINE_STATUS.ACTIVE || !engine.generate) {
         return { ok: false, code: "ENGINE_NOT_AVAILABLE" };
       }
       if (!input || typeof input !== "object" || Array.isArray(input)) {
         return { ok: false, code: "INVALID_INPUT" };
       }
-      if (!context || typeof context !== "object" || Array.isArray(context)) {
-        return { ok: false, code: "INVALID_CONTEXT" };
-      }
+      return invoke(id, "generate", [input], context, "ENGINE_GENERATION_NOT_SUPPORTED");
+    },
 
-      try {
-        const result = await engine.generate(input, context);
-        if (!result || typeof result !== "object" || Array.isArray(result)) {
-          return { ok: false, code: "ENGINE_INVALID_RESPONSE" };
-        }
-        return result;
-      } catch {
-        // Do not return provider exception text, headers, or credentials to clients.
-        return { ok: false, code: "ENGINE_FAILED" };
+    async getTask(id, taskId, context = {}) {
+      if (typeof taskId !== "string" || !taskId.trim() || taskId.length > 128) {
+        return { ok: false, code: "INVALID_TASK_ID" };
       }
+      return invoke(id, "getTask", [taskId], context, "ENGINE_TASK_NOT_SUPPORTED");
+    },
+
+    async getCredits(id, context = {}) {
+      return invoke(id, "getCredits", [], context, "ENGINE_CREDITS_NOT_SUPPORTED");
     }
   });
 }
