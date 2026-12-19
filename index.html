@@ -1761,8 +1761,12 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   const incomingGeneratedSongs=incomingSongs.map((item,index)=>{
    if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("O backup contém uma música guardada inválida.");
    let audioUrl="";
-   try{const parsed=new URL(String(item.audioUrl||""));if(parsed.protocol!=="https:"||parsed.href.length>2048)throw new Error();audioUrl=parsed.href;}catch{throw new Error("O backup contém um endereço de áudio inválido.");}
-   return {id:String(item.id||("music-import-"+index+"-"+lumiUUID().slice(0,8))),clipId:typeof item.clipId==="string"?item.clipId.slice(0,120):"",title:String(item.title||"Música sem título").slice(0,120),audioUrl,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),collection:String(item.collection||"").slice(0,80),favorite:item.favorite===true,provider:String(item.provider||"MusicAPI").slice(0,40),aiGenerated:true,generatedAt:item.generatedAt||backup.exportedAt||new Date().toISOString()};
+   const rawAudioUrl=String(item.audioUrl||"").trim();
+   if(rawAudioUrl){
+    try{const parsed=new URL(rawAudioUrl);if(parsed.protocol!=="https:"||parsed.href.length>2048)throw new Error();audioUrl=parsed.href;}
+    catch{throw new Error("O backup contém um endereço de áudio inválido.");}
+   }
+   return {id:String(item.id||("music-import-"+index+"-"+lumiUUID().slice(0,8))).slice(0,140),clipId:typeof item.clipId==="string"?item.clipId.slice(0,120):"",title:String(item.title||"Música sem título").slice(0,120),audioUrl,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),collection:String(item.collection||"").slice(0,80),favorite:item.favorite===true,provider:String(item.provider||"MusicAPI").slice(0,40),aiGenerated:true,generatedAt:item.generatedAt||backup.exportedAt||new Date().toISOString()};
   });
   const generatedSongs=mergeById(readGeneratedSongs(),incomingGeneratedSongs);
   if(projects.length>200||ideas.length>200||generatedSongs.length>200)throw new Error("A biblioteca passaria de 200 registos por categoria. Organize os backups antes de importar.");
@@ -1776,11 +1780,16 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
    if(audioBytes>30*1024*1024)throw new Error("Os áudios do backup ultrapassam 30 MB no total.");
    const blob=lumiBase64ToBlob(item.data,item.type);
    if(blob.size!==estimatedBytes)throw new Error("O tamanho de um áudio do backup não corresponde aos dados recebidos.");
+   const safeName=String(item.name||("audio-"+(index+1))).normalize("NFKC")
+    .replace(/[\\/\\\\]/g,"-").replace(/[\\u0000-\\u001f\\u007f]/g,"").replace(/\\.\\./g,".").trim().slice(0,120);
+   const audioType=String(item.type||"application/octet-stream").split(";")[0].trim().toLowerCase();
+   const allowedAudioTypes=new Set(["audio/mpeg","audio/mp3","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/wave","audio/ogg","audio/webm","audio/flac","audio/3gpp","application/octet-stream"]);
+   if(!allowedAudioTypes.has(audioType))throw new Error("O backup contém um tipo de ficheiro não permitido.");
    decodedAudio.push({
     id:String(item.id||("restored-"+Date.now()+"-"+index)).slice(0,140),
-    module:item.module,name:String(item.name||("audio-"+(index+1))).slice(0,180),
-    type:String(item.type||"application/octet-stream").slice(0,100),
-    blob,
+    module:item.module,name:safeName||("audio-"+(index+1)),
+    type:audioType,
+    blob:new Blob([blob],{type:audioType}),
     savedAt:item.savedAt||backup.exportedAt||new Date().toISOString()
    });
   }
