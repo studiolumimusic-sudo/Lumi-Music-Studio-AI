@@ -120,3 +120,15 @@ Uma nova listagem read-only da conta Cloudflare encontrou somente o D1 `lumi-mus
 Não criei recursos: a conta/plano e os possíveis custos de provisionamento não foram confirmados, e o requisito do projeto é não gastar dinheiro. A próxima etapa de staging permanece bloqueada até existir confirmação de que os recursos necessários são gratuitos e permitidos, ou uma decisão explícita sobre custos. Não reutilizar o D1 de produção para staging.
 
 A alteração mais recente de PWA foi validada pelo GitHub Actions run #226 no commit `5b4135ac55570c56c7ae51ac0f0ef81b33b983e1`: sintaxe e 80 testes passaram, incluindo verificações de prompt nativo de instalação e instruções iPhone. O smoke test de produção foi ignorado por ser execução de pull_request.
+
+## Requisito adicional — privacidade do aplicativo Owner
+
+A verificação do repositório confirmou que `Lumi-Music-Studio-AI` está atualmente com visibilidade **public** no GitHub. Isso significa que o código-fonte do repositório pode ser consultado publicamente; não significa, por si só, que exista uma versão web publicada. Não alterar a visibilidade do repositório sem decisão explícita do proprietário. Segredos, tokens e dados pessoais nunca devem ser gravados no código ou em commits.
+
+A tela `accessGate` do frontend é uma barreira de interface no navegador, não um controle de privacidade da hospedagem. Qualquer pessoa que alcance uma origem pública ainda pode solicitar os ficheiros estáticos diretamente. Portanto, ela não satisfaz sozinha o requisito de disponibilização privada para um único utilizador.
+
+**Arquitetura indicada para a primeira distribuição privada:** servir o frontend como Workers Static Assets num Worker dedicado à aplicação e proteger esse Worker com Cloudflare Access, usando uma política Allow restrita ao endereço de e-mail confirmado pelo proprietário. A documentação atual da Cloudflare permite proteger um Worker diretamente, inclusive o endereço `workers.dev`, antes de a requisição chegar ao Worker. Manter também a autenticação Lumi existente nas APIs; Access não substitui sessões Owner, isolamento por conta nem autorização de cada endpoint.
+
+Antes da publicação, validar que o Worker de frontend, todos os endereços alternativos e URLs de Preview estão protegidos; não deixar uma rota pública equivalente. Ajustar `ALLOWED_ORIGIN` dos Workers de API para a origem privada final, validar CORS e confirmar que as chamadas do frontend para as APIs continuam funcionais após o fluxo de autenticação Access. Não confiar apenas na tela de senha ou em esconder links.
+
+**Estado:** ainda não existe projeto Pages nem origem privada de frontend confirmada. Esta recomendação é de arquitetura/documentação; não foi criado Worker de frontend, política Access, domínio, DNS ou deploy nesta revisão.
