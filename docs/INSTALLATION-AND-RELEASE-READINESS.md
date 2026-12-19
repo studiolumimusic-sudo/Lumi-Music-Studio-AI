@@ -56,3 +56,14 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 - [ ] Cartões/pagamentos e documentos finais ativados apenas nas respetivas etapas.
 
 **Estado operacional:** backend de produção atualizado, migrações verificadas e frontend publicado por GitHub Pages. O acesso às operações continua protegido por sessão; os assets estáticos não são privados. A instalação e validação física no iPhone 11 ainda não foram realizadas.
+
+
+## Reforço de acesso e Central de Direitos — trabalho em preparação
+
+- A entrada do cliente passa a ser a opção visível principal; o formulário Owner fica recolhido numa secção própria e continua funcional para o proprietário.
+- O backend principal passa a aceitar apenas os papéis explícitos `owner` e `customer`; qualquer papel inesperado falha fechado.
+- O Cloud Worker valida também o papel devolvido pelo serviço central de autenticação antes de consultar a biblioteca.
+- A biblioteca cloud mantém o isolamento por `owner_id`; os testes existentes verificam que cada conta só lê e altera os seus próprios registos.
+- A Central de Direitos, Privacidade e Uso Responsável é disponibilizada na entrada e dentro do estúdio, com documentos de termos, direitos autorais/IA, privacidade, consentimento de voz/imagem e uso responsável, todos descarregáveis.
+- Os textos legais são uma versão operacional inicial, não parecer jurídico. A revisão profissional e a confirmação dos dados formais do operador, prazos de conservação e fornecedores continuam obrigatórias antes da abertura comercial a clientes.
+- O repositório e os assets estáticos continuam públicos; esta alteração não promete ocultar HTML/JavaScript nem muda a visibilidade do GitHub.
