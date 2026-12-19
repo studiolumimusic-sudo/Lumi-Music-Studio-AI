@@ -171,3 +171,75 @@ test("customer generation reservations are idempotent and enforce balance before
   assert.equal(result.balance, 80);
   assert.equal(batchCalls, 1);
 });
+
+test("customer login creates a short-lived opaque session only for approved accounts", async () => {
+  const credentials = await hashPassword("another strong customer password");
+  let sessionInsert = null;
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return {
+          async first() {
+            if (sql.includes("FROM lumi_accounts")) return {
+              account_id: "customer-456",
+              display_name: "Cliente Aprovado",
+              email_normalized: "approved@example.com",
+              role: "customer",
+              status: "active",
+              plan_id: "free",
+              password_hash: credentials.passwordHash,
+              password_salt: credentials.passwordSalt,
+              password_iterations: credentials.passwordIterations
+            };
+            return null;
+          },
+          async run() { sessionInsert = values; return { meta: { changes: 1 } }; }
+        };
+      }};
+    }
+  };
+  const { loginCustomer } = await import("../src/account-auth.js");
+  const result = await loginCustomer(db, {
+    email: "APPROVED@example.com",
+    password: "another strong customer password",
+    now: new Date("2026-12-19T00:00:00.000Z")
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.account.id, "customer-456");
+  assert.equal(result.account.role, "customer");
+  assert.ok(result.token);
+  assert.notEqual(sessionInsert[0], result.token);
+});
+
+test("pending customer accounts cannot start a session before Owner approval", async () => {
+  const credentials = await hashPassword("another strong customer password");
+  const db = {
+    prepare(sql) {
+      return { bind() {
+        return {
+          async first() {
+            if (sql.includes("FROM lumi_accounts")) return {
+              account_id: "customer-pending",
+              display_name: "Pendente",
+              email_normalized: "pending@example.com",
+              role: "customer",
+              status: "pending",
+              plan_id: "free",
+              password_hash: credentials.passwordHash,
+              password_salt: credentials.passwordSalt,
+              password_iterations: credentials.passwordIterations
+            };
+            return null;
+          }
+        };
+      }};
+    }
+  };
+  const { loginCustomer } = await import("../src/account-auth.js");
+  const result = await loginCustomer(db, {
+    email: "pending@example.com",
+    password: "another strong customer password"
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "ACCOUNT_NOT_ACTIVE");
+});
