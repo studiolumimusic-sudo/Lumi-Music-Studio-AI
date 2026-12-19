@@ -106,3 +106,8 @@ Esta secção prevalece sobre as referências anteriores que indicavam que a ger
 ## Isolamento de áudio por conta
 
 A migração 0005 cria o registo de clip IDs associados à conta cliente que concluiu a tarefa de geração. A rota de stems valida esse vínculo antes de chamar o fornecedor. Os clips de outra conta, sem registo ou ainda não sincronizados são rejeitados. A associação é gravada quando a consulta autenticada da tarefa confirma a conclusão da geração.
+
+
+## Consulta de saldo do fornecedor — atualização 2026-12-19
+
+O Owner pode agora consultar manualmente o saldo do fornecedor MusicAPI através da rota autenticada de leitura. A consulta usa GET /api/v1/get-credits, mostra créditos de subscrição e extra e não inicia geração, separação, download nem consome créditos. A geração e os stems continuam a exigir confirmação explícita do custo por pedido para Owner; a consulta de saldo não substitui esse consentimento.
