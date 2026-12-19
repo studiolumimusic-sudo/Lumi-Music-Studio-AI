@@ -712,6 +712,16 @@ async function saveLumiAudioRecord(record){
   tx.onabort=()=>{db.close();reject(tx.error||new Error("O armazenamento de áudio foi interrompido."));};
  });
 }
+async function deleteLumiAudioRecord(id){
+ const db=await openLumiAudioDB();
+ return await new Promise((resolve,reject)=>{
+  const tx=db.transaction(LUMI_AUDIO_STORE,"readwrite");
+  tx.objectStore(LUMI_AUDIO_STORE).delete(String(id));
+  tx.oncomplete=()=>{db.close();resolve(true);};
+  tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao remover o áudio."));};
+  tx.onabort=()=>{db.close();reject(tx.error||new Error("A remoção do áudio foi interrompida."));};
+ });
+}
 async function listLumiAudioRecords(){
  const db=await openLumiAudioDB();
  return await new Promise((resolve,reject)=>{
@@ -847,7 +857,13 @@ function addMixerTrack(savedRecord=null){
    document.getElementById('mixerStatus').textContent='Faixa guardada neste dispositivo e incluída no próximo backup.';
   }catch(error){document.getElementById('mixerStatus').textContent='Faixa carregada nesta sessão, mas não foi possível guardá-la para backup: '+error.message;}
  });
- wrap.append(label,file,audio,volumeLabel,volume);document.getElementById('mixerTracks').appendChild(wrap);
+ const remove=document.createElement('button');remove.type='button';remove.textContent='Remover faixa';remove.addEventListener('click',async()=>{
+  audio.pause();
+  if(audio.dataset.url){URL.revokeObjectURL(audio.dataset.url);delete audio.dataset.url;}
+  try{await deleteLumiAudioRecord(trackId);wrap.remove();mixerCount=Math.max(0,mixerCount-1);document.getElementById('mixerStatus').textContent='Faixa removida do Mixer e do armazenamento local.';}
+  catch(error){document.getElementById('mixerStatus').textContent='Não foi possível remover a faixa guardada: '+error.message;}
+ });
+ wrap.append(label,file,audio,volumeLabel,volume,remove);document.getElementById('mixerTracks').appendChild(wrap);
 }
 document.getElementById('addMixerTrack')?.addEventListener('click',addMixerTrack);
 document.getElementById('playMixer')?.addEventListener('click',()=>{
