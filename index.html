@@ -835,6 +835,27 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 @media(max-width:600px){.lumi-player-art{width:66px;height:66px;flex-basis:66px}.lumi-player-note{width:40px!important;height:40px!important}}
 @media(prefers-reduced-motion:reduce){.lumi-player-note{filter:none!important}}
 
+
+/* LUMI CREATION PLAYER — dedicated listening workspace */
+.lumi-creation-workspace{display:grid;gap:16px}
+.lumi-creation-now{padding:clamp(20px,4vw,30px);border:1px solid rgba(214,177,91,.28);border-radius:18px;background:radial-gradient(ellipse at 50% 0%,rgba(214,177,91,.13),transparent 52%),linear-gradient(145deg,#211d17,#111114 72%);box-shadow:0 18px 48px rgba(0,0,0,.28)}
+.lumi-creation-art{width:104px;height:104px;margin:4px auto 18px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(145deg,#3b3020,#141416);border:1px solid rgba(226,195,119,.42);box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 1px rgba(255,241,202,.12)}
+.lumi-creation-art svg{width:43px;height:43px;fill:#e5c77f;filter:drop-shadow(0 0 12px rgba(214,177,91,.3))}
+.lumi-creation-kicker{text-align:center;color:#c5a75e;font-size:9px;font-weight:750;letter-spacing:2.5px}
+.lumi-creation-title{text-align:center;margin:6px 0 3px;font-family:Georgia,serif;font-size:clamp(24px,5vw,34px);font-weight:500;color:#f0dba8}
+.lumi-creation-meta{text-align:center;margin:0 0 18px;font-size:12px}
+.lumi-creation-now audio{display:block;width:100%;margin:16px 0 8px}
+.lumi-creation-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.lumi-creation-actions button{flex:1 1 150px}
+.lumi-version-list{display:grid;gap:10px}
+.lumi-version-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border:1px solid rgba(214,177,91,.18);border-radius:13px;background:linear-gradient(145deg,rgba(34,32,29,.96),rgba(18,18,21,.98))}
+.lumi-version-card strong{display:block;color:#ead39b;font-family:Georgia,serif;font-weight:600}
+.lumi-version-card small{display:block;margin-top:4px;color:#aeb8c5;font-size:11px}
+.lumi-version-card button{margin:0;min-height:40px;padding:9px 12px}
+.lumi-generation-pulse{display:inline-flex;align-items:center;gap:8px}
+.lumi-generation-pulse:before{content:"";width:7px;height:7px;border-radius:50%;background:#d6b15b;box-shadow:0 0 10px rgba(214,177,91,.7);animation:lumi-dot 1.5s ease-in-out infinite}
+@media(max-width:520px){.lumi-version-card{grid-template-columns:1fr}.lumi-version-card button{width:100%}.lumi-creation-art{width:88px;height:88px}}
+
 </style>
 </head>
 <body>
@@ -1002,6 +1023,34 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 <pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
 </div>
 </section>
+
+<section id="playerStudio" class="tab">
+ <h2>Music Player Studio</h2>
+ <div class="lumi-creation-workspace">
+  <div class="lumi-creation-now">
+   <p class="lumi-creation-kicker">LUMI MUSIC STUDIO AI · NOW PLAYING</p>
+   <div class="lumi-creation-art" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M39 10v33.5a9.5 9.5 0 1 1-4-7.7V19l20-5v24.5a9.5 9.5 0 1 1-4-7.7V9z"/></svg></div>
+   <h3 class="lumi-creation-title" id="studioPlayerTitle">A tua música está prestes a nascer</h3>
+   <p class="lumi-creation-meta" id="studioPlayerMeta">O resultado e as versões geradas aparecerão aqui.</p>
+   <audio id="studioMainAudio" controls preload="metadata" playsinline></audio>
+   <p class="notice" id="studioWorkspaceStatus" role="status" aria-live="polite">A preparar o teu espaço de reprodução...</p>
+   <div class="lumi-creation-actions">
+    <button type="button" onclick="show('create')">← Voltar ao editor</button>
+    <button type="button" onclick="show('library')">Abrir minha biblioteca</button>
+   </div>
+  </div>
+  <div class="panel">
+   <h3>Versões desta música</h3>
+   <p>Ouve, compara e guarda as versões que quiseres manter na tua biblioteca Lumi.</p>
+   <div id="studioVersionList" class="lumi-version-list"><p class="notice">As versões aparecerão aqui assim que o motor concluir a geração.</p></div>
+  </div>
+  <details class="panel">
+   <summary>Detalhes técnicos da geração</summary>
+   <pre id="studioGenerationDetails" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
+  </details>
+ </div>
+</section>
+
 <section id="voice" class="tab">
 <h2>Voice Lab</h2>
 <div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*,video/webm,.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><button type="button" id="voiceDownload" hidden style="width:100%;margin:8px 0">Guardar áudio no iPhone</button><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
@@ -1144,7 +1193,7 @@ function show(id){
  target.classList.add('active');
  document.querySelectorAll('nav button').forEach(button=>{
   const match=(button.getAttribute('onclick')||'').match(/show\('([^']+)'\)/);
-  const current=!!match&&match[1]===id;
+  const current=!!match&&(match[1]===id||(id==='playerStudio'&&match[1]==='create'));
   button.classList.toggle('is-current',current);
   if(current)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
@@ -1673,8 +1722,8 @@ async function processAudio(action,clipId,title,format='wav'){
 }
 async function generateMusic(){
 const button=document.getElementById('generateButton');
-const status=document.getElementById('generationStatus');
-const result=document.getElementById('generationResult');
+let status=document.getElementById('generationStatus');
+let result=document.getElementById('generationResult');
 const title=document.getElementById('name').value.trim();
 const engineId=document.getElementById('engineSelect')?.value||'';
 const engineMeta=getLumiEngineMeta(engineId);
@@ -1694,7 +1743,17 @@ if(!lyrics && !description && voice!=='Instrumental'){
  return;
 }
 if(lyrics.length>5000){status.textContent='A letra deve ter no máximo 5.000 caracteres.';return;}
-if(description.length>400){status.textContent='A descrição deve ter no máximo 400 caracteres.';return;}
+if(description.length>400){document.getElementById('generationStatus').textContent='A descrição deve ter no máximo 400 caracteres.';return;}
+
+show('playerStudio');
+status=document.getElementById('studioWorkspaceStatus');
+result=document.getElementById('studioGenerationDetails');
+document.getElementById('studioPlayerTitle').textContent=title;
+document.getElementById('studioPlayerMeta').textContent=[style,voice,language].filter(Boolean).join(' · ');
+document.getElementById('studioMainAudio').removeAttribute('src');
+document.getElementById('studioMainAudio').load();
+const loadingNote=document.createElement('p');loadingNote.className='notice lumi-generation-pulse';loadingNote.textContent='A preparar o teu espaço. A música será apresentada aqui quando estiver pronta.';document.getElementById('studioVersionList').replaceChildren(loadingNote);
+status.textContent='A preparar a sessão de criação e a enviar o pedido após a tua confirmação...';
 
 const custom=Boolean(lyrics);
 const vocalTag=voice==='Dueto'?'duet, male and female vocals':voice==='Instrumental'?'instrumental':voice==='Masculina'?'male vocal':'female vocal';
@@ -1805,11 +1864,17 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
     audioSongs.forEach((song,index)=>{
      const heading=document.createElement('p');
      heading.textContent=song.title||('Versão '+(index+1));
-     const player=document.createElement('audio');
-     player.controls=true;
-     player.preload='none';
-     player.src=song.audio_url;
-     player.style.width='100%';
+     const listenButton=document.createElement('button');
+     listenButton.type='button';
+     listenButton.textContent='▶ Ouvir esta versão';
+     listenButton.addEventListener('click',async()=>{
+      const mainPlayer=document.getElementById('studioMainAudio');
+      mainPlayer.src=song.audio_url;
+      mainPlayer.load();
+      document.getElementById('studioPlayerTitle').textContent=song.title||title||('Versão '+(index+1));
+      document.getElementById('studioPlayerMeta').textContent=style+' · '+voice+' · '+language+' · Versão '+(index+1);
+      try{await mainPlayer.play();}catch(_){document.getElementById('studioWorkspaceStatus').textContent='Toque em Reproduzir no player para ouvir esta versão.';}
+     });
      const saveTrack=document.createElement('button');
      saveTrack.type='button';
      saveTrack.textContent='Guardar referência na Minha Música';
@@ -1851,7 +1916,10 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      processingNote.textContent=lumiAccountRole==='owner'
       ?'O processamento consome créditos do fornecedor e exige confirmação em cada pedido. Downloads e exportações finais permanecem reservados.'
       :'O processamento consome créditos Lumi da conta. Downloads e exportações finais permanecem reservados.';
-     audioBox.append(heading,player,saveTrack,controls,processingNote);
+     const versionCard=document.createElement('div');versionCard.className='lumi-version-card';
+     const versionInfo=document.createElement('div');versionInfo.append(heading,processingNote);
+     versionCard.append(versionInfo,listenButton);
+     audioBox.append(versionCard,saveTrack,controls);
     });
     const processing=document.createElement('div');
     processing.id='audioProcessingResult';
@@ -1859,7 +1927,8 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
     processing.style.marginTop='12px';
     processing.textContent='A separação de faixas está disponível com confirmação de custo; downloads e exportações finais continuam reservados.';
     audioBox.appendChild(processing);
-    result.insertAdjacentElement('afterend',audioBox);
+    const versionHost=document.getElementById('studioVersionList');
+    versionHost.replaceChildren(audioBox);
    }
    return;
   }
@@ -1871,7 +1940,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
   status.textContent='Sua música ainda está sendo criada. A próxima consulta será em 20 segundos...';
  }
 
- status.textContent='A geração ainda está em andamento após oito minutos. A tarefa pode continuar no serviço; tente consultar novamente mais tarde.';
+ status.textContent='A geração ainda está em andamento após oito minutos. A tarefa pode continuar no serviço; volte mais tarde para consultar o resultado.';
 }catch(error){
  status.textContent='Falha de comunicação com o servidor Lumi. Verifique a ligação e tente novamente.';
  showDetails({error:String(error)});

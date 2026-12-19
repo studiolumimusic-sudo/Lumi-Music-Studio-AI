@@ -39,7 +39,7 @@ if (!html.includes('name="viewport" content="width=device-width, initial-scale=1
   throw new Error("PWA install metadata, Apple touch icon, or service worker registration is missing.");
 }
 
-if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v6"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
+if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v7"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
     !serviceWorker.includes('url.origin !== self.location.origin') ||
     !serviceWorker.includes('request.method !== "GET"') ||
     !serviceWorker.includes('if (request.mode === "navigate")')) {
@@ -83,6 +83,10 @@ if (!html.includes("data.source!==\"provider\"") ||
     !html.includes("Downloads e exportações finais permanecem reservados.") ||
     !html.includes("Esta consulta não consome créditos.") || !html.includes("Atualizar saldo de créditos")) {
   throw new Error("Stem processing must use explicit Owner consent or customer Lumi credits, while final downloads stay deferred.");
+}
+
+if (!html.includes('id="playerStudio"') || !html.includes('id="studioMainAudio"') || !html.includes("show('playerStudio')") || !html.includes("studioVersionList") || !html.includes("Ouvir esta versão")) {
+  throw new Error("Music generation must open the dedicated player workspace and list generated versions.");
 }
 
 if (!html.includes("function setOwnerCreditNotice()") ||
