@@ -126,6 +126,14 @@ export default {
     const authenticated = await verifySessionToken(suppliedCredential,configuredPassword);
     if (url.pathname.startsWith("/api/music/") && !authenticated) return json({error:"Acesso protegido. Entre novamente no estúdio."},401,origin);
 
+    const engines = createEngineRegistry([
+      createMusicApiAdapter({ apiKey: env.MUSICAPI_KEY })
+    ]);
+    // Read-only catalog exposes capabilities, never credentials or adapter internals.
+    if (url.pathname === "/api/music/engines" && request.method === "GET") {
+      return json({ ok: true, engines: engines.list() }, 200, origin);
+    }
+
     // Read-only balance check. This endpoint never starts a paid task.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
       try {
@@ -204,10 +212,14 @@ export default {
         payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 1000) : "";
       }
 
-      const engines = createEngineRegistry([
-        createMusicApiAdapter({ apiKey: env.MUSICAPI_KEY })
-      ]);
-      const result = await engines.generate("musicapi", payload);
+      const engineId = typeof body.engine_id === "string" && body.engine_id.trim()
+        ? body.engine_id.trim()
+        : "musicapi";
+      const selectedEngine = engines.get(engineId);
+      if (!selectedEngine || selectedEngine.status !== "active") {
+        return json({ error: "O motor selecionado não está disponível.", code: "ENGINE_NOT_AVAILABLE" }, 400, origin);
+      }
+      const result = await engines.generate(engineId, payload);
       if (!result.ok) {
         const message = result.code === "PROVIDER_RATE_LIMITED"
           ? "O motor musical está temporariamente limitado. Aguarde e tente novamente."
