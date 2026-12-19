@@ -158,3 +158,24 @@ A biblioteca de músicas pode manter um `audioUrl` HTTPS remoto até que o utili
 
 ### Conclusão do escopo frontend
 Os mecanismos observados dão uma boa base de isolamento entre contas no uso normal da aplicação, mas não equivalem a criptografia local nem protegem dados de um perfil de navegador comprometido/partilhado. A revisão continua estática: não foram feitos testes dinâmicos de troca de contas, concorrência de abas, importação de backups malformados ou isolamento real entre dois utilizadores.
+
+
+## Correção aplicada nesta etapa
+
+### Rate limiting — falha fechada
+**Estado: implementado na branch de segurança**
+
+A função central `allowRateLimit()` agora nega a operação se o binding `CREATE_RATE_LIMITER` estiver ausente, não tiver o método esperado, lançar erro ou não retornar explicitamente `success: true`. Os caminhos de autenticação por senha compartilhada, geração e pós-processamento passaram a usar a função central, assim como login e registo de clientes.
+
+Foi adicionado `worker/src/rate-limit.test.js` com testes unitários para binding ausente, método ausente, exceção, decisão negativa e sucesso explícito.
+
+**Limite da validação:** os testes automatizados ainda precisam ser executados pelo CI no PR; não foi feito deploy nem teste contra o Worker de produção.
+
+## Bloqueadores ainda abertos
+
+- A sessão do proprietário continua sendo um token HMAC stateless; logout não revoga token já emitido. A correção exige uma migração de sessão persistida/revogável e mudança coordenada no fluxo de login/verify/logout.
+- O caminho de geração do proprietário continua sem reserva persistente/idempotente no ledger Lumi. Não habilitar geração real do proprietário até que exista um fluxo de autorização de custo e proteção contra repetição.
+- Stems/download/WAV do proprietário continuam sem ledger e sem autorização de custo registrada. Manter desativados na operação real até implementar controle equivalente.
+- O rate limiter é agora fail-closed no código, mas a configuração implantada ainda precisa ser verificada por CI/deploy sem executar rotas pagas.
+
+A política permanece: testes de motor usam mocks; nenhuma chamada à MusicAPI é permitida durante esta fase.
