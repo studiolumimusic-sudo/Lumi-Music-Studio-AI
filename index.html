@@ -966,7 +966,6 @@ async function loadEngineCatalog(){
    input.value = "";
    document.getElementById("accessGate").remove();
    loadAccountProfile();
-   loadAccountProfile();
    loadEngineCatalog().then(()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
    syncCloudData();
   } catch (error) {
@@ -1067,6 +1066,7 @@ async function restoreLumiSession() {
   if (!response.ok) throw new Error("Sessão expirada ou inválida.");
   lumiSessionToken = savedToken;
   document.getElementById("accessGate").remove();
+  loadAccountProfile();
   loadEngineCatalog().then(()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
   syncCloudData();
  } catch (_) {
