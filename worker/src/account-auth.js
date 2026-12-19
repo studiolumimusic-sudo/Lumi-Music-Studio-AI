@@ -270,6 +270,58 @@ export async function grantAccountCredits(db, { accountId, amount, idempotencyKe
   return { ok: true, balance: await getAccountCreditBalance(db, accountId) };
 }
 
+export async function reserveOwnerGenerationRequest(db, {
+  accountId, engineId, idempotencyKey, requestHash, now = new Date()
+}) {
+  if (accountId !== "lumi-owner-v1" ||
+      typeof engineId !== "string" || !/^[a-z0-9][a-z0-9_-]{1,39}$/.test(engineId) ||
+      typeof idempotencyKey !== "string" || !/^[A-Za-z0-9:_-]{8,120}$/.test(idempotencyKey) ||
+      typeof requestHash !== "string" || !/^[a-f0-9]{64}$/.test(requestHash)) {
+    return { ok: false, code: "INVALID_OWNER_GENERATION_REQUEST" };
+  }
+  let ledger;
+  try {
+    ledger = await db.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+    ).bind("lumi_owner_generation_requests").first();
+  } catch {
+    return { ok: false, code: "OWNER_GENERATION_LEDGER_UNAVAILABLE" };
+  }
+  if (!ledger) return { ok: false, code: "OWNER_GENERATION_LEDGER_UNAVAILABLE" };
+  const requestId = crypto.randomUUID();
+  const timestamp = now.toISOString();
+  try {
+    const result = await db.prepare(`
+      INSERT INTO lumi_owner_generation_requests
+        (request_id, account_id, idempotency_key, request_hash, engine_id, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'submitting', ?, ?)
+    `).bind(requestId, accountId, idempotencyKey, requestHash, engineId, timestamp, timestamp).run();
+    if ((result?.meta?.changes || 0) !== 1) {
+      return { ok: false, code: "OWNER_GENERATION_REQUEST_NOT_RESERVED" };
+    }
+    return { ok: true, requestId };
+  } catch {
+    return { ok: false, code: "DUPLICATE_OR_UNAVAILABLE_OWNER_GENERATION_LEDGER" };
+  }
+}
+
+export async function updateOwnerGenerationRequest(db, {
+  accountId, requestId, status, taskId = null, now = new Date()
+}) {
+  if (accountId !== "lumi-owner-v1" ||
+      typeof requestId !== "string" ||
+      !["pending", "unknown", "failed"].includes(status) ||
+      (taskId !== null && (typeof taskId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(taskId)))) {
+    return false;
+  }
+  const result = await db.prepare(`
+    UPDATE lumi_owner_generation_requests
+    SET status = ?, provider_task_id = ?, updated_at = ?
+    WHERE request_id = ? AND account_id = ? AND status = 'submitting'
+  `).bind(status, taskId, now.toISOString(), requestId, accountId).run();
+  return (result?.meta?.changes || 0) === 1;
+}
+
 export async function reserveGenerationCredits(db, { accountId, engineId, credits, idempotencyKey, now = new Date() }) {
   if (!Number.isSafeInteger(credits) || credits < 1 ||
       typeof idempotencyKey !== "string" || !/^[A-Za-z0-9:_-]{8,120}$/.test(idempotencyKey)) {
@@ -418,3 +470,65 @@ export async function changeCustomerPassword(db, {
   if ((result?.meta?.changes || 0) !== 1) return { ok: false, code: "ACCOUNT_NOT_ACTIVE" };
   return { ok: true };
 }
+
+/**
+ * Owner sessions use the same opaque, hashed, revocable session store as
+ * customer sessions. The owner account is seeded by migration 0002.
+ */
+function normalizeOwnerAuthVersion(value) {
+  const version = Number(value);
+  return Number.isSafeInteger(version) && version >= 1 && version <= 2147483647 ? version : null;
+}
+
+export async function createOwnerSession(db, now = new Date(), configuredAuthVersion = 1) {
+  const authVersion = normalizeOwnerAuthVersion(configuredAuthVersion);
+  if (!db || authVersion === null) throw new Error("OWNER_AUTH_VERSION_INVALID");
+  const owner = await db.prepare(
+    "SELECT account_id FROM lumi_accounts WHERE account_id = ? AND role = 'owner' AND status = 'active' LIMIT 1"
+  ).bind("lumi-owner-v1").first();
+  if (!owner) throw new Error("OWNER_ACCOUNT_NOT_READY");
+  const token = createOpaqueToken();
+  const tokenHash = await hashToken(token);
+  const createdAt = now.toISOString();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  await db.prepare(
+    "INSERT INTO lumi_account_sessions (token_hash, account_id, expires_at, created_at, auth_version) VALUES (?, ?, ?, ?, ?)"
+  ).bind(tokenHash, owner.account_id, expiresAt, createdAt, authVersion).run();
+  return { token, expiresAt, authVersion };
+}
+
+export async function resolveOwnerSession(db, token, now = new Date(), configuredAuthVersion = 1) {
+  const authVersion = normalizeOwnerAuthVersion(configuredAuthVersion);
+  if (!db || authVersion === null) return null;
+  const tokenHash = await hashToken(token);
+  if (!tokenHash) return null;
+  try {
+    const row = await db.prepare(`
+      SELECT a.account_id, a.display_name, a.email_normalized, a.role, a.status, a.plan_id,
+             p.owner_unlimited,
+             COALESCE((SELECT SUM(delta) FROM lumi_credit_ledger WHERE account_id = a.account_id), 0) AS credit_balance
+      FROM lumi_account_sessions s
+      JOIN lumi_accounts a ON a.account_id = s.account_id
+      JOIN lumi_plans p ON p.plan_id = a.plan_id
+      WHERE s.token_hash = ? AND s.auth_version = ? AND s.revoked_at IS NULL
+        AND s.expires_at > ? AND a.status = 'active' AND a.role = 'owner'
+        AND a.account_id = 'lumi-owner-v1'
+      LIMIT 1
+    `).bind(tokenHash, authVersion, now.toISOString()).first();
+    if (!row) return null;
+    return {
+      id: row.account_id, displayName: row.display_name, email: row.email_normalized,
+      role: row.role, status: row.status, plan: row.plan_id,
+      internalCreditsUnlimited: row.owner_unlimited === 1,
+      creditBalance: Number(row.credit_balance) || 0
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function revokeOwnerSession(db, token, now = new Date()) {
+  if (!db) return false;
+  return revokeAccountSession(db, token, now);
+}
+

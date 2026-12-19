@@ -8,7 +8,12 @@ import {
   loginCustomer,
   registerCustomer,
   resolveAccountSession,
+  createOwnerSession,
+  resolveOwnerSession,
+  revokeOwnerSession,
   reserveGenerationCredits,
+  reserveOwnerGenerationRequest,
+  updateOwnerGenerationRequest,
   attachGenerationTask,
   settleGenerationTask,
   refundReservedGeneration,
@@ -55,66 +60,41 @@ function allowedOrigin(request, env) {
   return origin && allowed && origin === allowed ? origin : "";
 }
  
-function base64UrlEncode(bytes) {
- let binary = "";
- for (const byte of bytes) binary += String.fromCharCode(byte);
- return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-}
-function base64UrlDecode(value) {
- const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
- const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
- return Uint8Array.from(binary, char => char.charCodeAt(0));
-}
-async function signSessionPayload(payload, password) {
- const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
- return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
-}
-async function createSessionToken(password) {
- const expiresAt = Math.floor(Date.now()/1000) + 8*60*60;
- const payload = "v1." + expiresAt + "." + crypto.randomUUID();
- return {token:payload+"."+base64UrlEncode(await signSessionPayload(payload,password)),expiresAt};
-}
-async function verifySessionToken(token,password) {
- if(!password||typeof token!=="string") return false;
- const parts=token.split(".");
- if(parts.length!==4||parts[0]!=="v1") return false;
- const exp=Number(parts[1]);
- if(!Number.isSafeInteger(exp)||exp<=Math.floor(Date.now()/1000)||! /^[0-9a-f-]{36}$/i.test(parts[2])) return false;
- try {
-  const supplied=base64UrlDecode(parts[3]);
-  const expected=await signSessionPayload(parts.slice(0,3).join("."),password);
-  if(supplied.length!==expected.length)return false;
-  let difference=0;
-  for(let i=0;i<expected.length;i++)difference|=supplied[i]^expected[i];
-  return difference===0;
- } catch { return false; }
-}
-
 async function resolveRequestAccount(token, env) {
-  if (await verifySessionToken(token, env.LUMI_ACCESS_PASSWORD || "")) {
-    return {
-      id: "lumi-owner-v1",
-      displayName: "Lumi Owner",
-      email: null,
-      role: "owner",
-      status: "active",
-      plan: "owner",
-      internalCreditsUnlimited: true,
-      creditBalance: null
-    };
-  }
   if (!env.LUMI_DB) return null;
   try {
-    return await resolveAccountSession(env.LUMI_DB, token);
+    const customerOrOwner = await resolveAccountSession(env.LUMI_DB, token);
+    if (!customerOrOwner) return null;
+    if (customerOrOwner.role === "owner") {
+      return await resolveOwnerSession(env.LUMI_DB, token, new Date(), env.LUMI_OWNER_AUTH_VERSION || 1);
+    }
+    return customerOrOwner;
   } catch {
     return null;
   }
 }
 
-async function allowRateLimit(env, key) {
-  if (!env.CREATE_RATE_LIMITER) return true;
-  const result = await env.CREATE_RATE_LIMITER.limit({ key });
-  return result.success === true;
+export async function allowRateLimit(env, key) {
+  // Fail closed: never run a sensitive action without the configured limiter.
+  if (!env.CREATE_RATE_LIMITER || typeof env.CREATE_RATE_LIMITER.limit !== "function") return false;
+  try {
+    const result = await env.CREATE_RATE_LIMITER.limit({ key });
+    return result?.success === true;
+  } catch {
+    return false;
+  }
+}
+
+async function ownerSessionSchemaReady(env) {
+  if (!env.LUMI_DB) return false;
+  try {
+    const row = await env.LUMI_DB.prepare(
+      "SELECT 1 AS ready FROM lumi_schema_migrations WHERE version = ? LIMIT 1"
+    ).bind("0003_owner_session_auth_version").first();
+    return !!row;
+  } catch {
+    return false;
+  }
 }
 
 async function accountSchemaReady(env) {
@@ -208,13 +188,19 @@ export default {
       // gives login attempts their own counter without changing generation quotas
       // or requiring a new Cloudflare binding/namespace.
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: "auth:" + clientIp });
-      if (!success) {
+      if (!(await allowRateLimit(env, "auth:" + clientIp))) {
         return json({ error: "Muitas tentativas de acesso. Aguarde um minuto e tente novamente." }, 429, origin);
       }
       if (!passwordAuthenticated) return json({ error: "Senha incorreta." }, 401, origin);
-      const session = await createSessionToken(configuredPassword);
-      return json({ok:true,token:session.token,expiresAt:session.expiresAt},200,origin);
+      if (!(await accountSchemaReady(env)) || !(await ownerSessionSchemaReady(env))) {
+        return json({error:"A sessão segura do proprietário ainda não está disponível. A migração de versão de sessão é necessária."},503,origin);
+      }
+      try {
+        const session = await createOwnerSession(env.LUMI_DB, new Date(), env.LUMI_OWNER_AUTH_VERSION || 1);
+        return json({ok:true,token:session.token,expiresAt:Math.floor(new Date(session.expiresAt).getTime()/1000)},200,origin);
+      } catch {
+        return json({error:"Não foi possível criar uma sessão segura do proprietário."},503,origin);
+      }
     }
     if (url.pathname === "/api/auth/verify" && request.method === "POST") {
       const account = await resolveRequestAccount(suppliedCredential, env);
@@ -223,8 +209,9 @@ export default {
     if (url.pathname === "/api/auth/logout" && request.method === "POST") {
       const account = await resolveRequestAccount(suppliedCredential, env);
       if (!account) return json({error:"Sessão inválida ou expirada."},401,origin);
-      if (account.role === "customer" && env.LUMI_DB) {
-        await revokeAccountSession(env.LUMI_DB, suppliedCredential);
+      if (env.LUMI_DB) {
+        if (account.role === "owner") await revokeOwnerSession(env.LUMI_DB, suppliedCredential);
+        else await revokeAccountSession(env.LUMI_DB, suppliedCredential);
       }
       return json({ok:true},200,origin);
     }
@@ -352,6 +339,18 @@ export default {
       }, 200, origin);
     }
 
+    // Hard stop: paid/provider operations remain disabled until the separately authorized final stage.
+    if (url.pathname === "/api/music/credits" && request.method === "GET") {
+      return json({error:"A consulta de créditos está reservada para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
+    }
+    if (url.pathname === "/api/music/create" && request.method === "POST" && accountSession.role !== "owner") {
+      return json({error:"A geração para contas de cliente será habilitada numa etapa posterior.",code:"CUSTOMER_GENERATION_PAUSED"},423,origin);
+    }
+    const pausedAudioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
+    if (pausedAudioAction && request.method === "POST") {
+      return json({error:"O processamento pago está reservado para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
+    }
+
     const engines = createEngineRegistry([
       createMusicApiAdapter({ apiKey: env.MUSICAPI_KEY })
     ]);
@@ -360,7 +359,7 @@ export default {
       return json({ ok: true, engines: engines.list() }, 200, origin);
     }
 
-    // Read-only balance check. This endpoint never starts a paid task.
+    // Provider balance checks are disabled unless the final cost-review gate is explicitly enabled.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
       const engineId = url.searchParams.get("engine_id") || "musicapi";
       const engine = engines.get(engineId);
@@ -386,8 +385,7 @@ export default {
       const generationLimitKey = accountSession.role === "customer"
         ? "customer:" + accountSession.id
         : "owner:" + clientIp;
-      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: generationLimitKey });
-      if (!success) {
+      if (!(await allowRateLimit(env, generationLimitKey))) {
         return json({ error: "Limite de gerações atingido. Aguarde um minuto e tente novamente." }, 429, origin);
       }
       const rawBody = await request.text();
@@ -475,15 +473,69 @@ export default {
           return json({error:message,code:reservation.code},status,origin);
         }
       }
+      let ownerRequestReservation = null;
+      // Owner generation requires explicit per-request cost consent and a durable
+      // D1 idempotency reservation before the provider can be called.
+      if (accountSession.role === "owner") {
+        const providerCostConsent = body.provider_cost_consent === true;
+        const idempotencyKey = request.headers.get("Idempotency-Key") || body.idempotency_key || "";
+        if (!providerCostConsent) {
+          return json({
+            error: "Confirme explicitamente o custo do fornecedor antes de gerar.",
+            code: "OWNER_COST_APPROVAL_REQUIRED"
+          }, 403, origin);
+        }
+        if (!/^[A-Za-z0-9:_-]{8,120}$/.test(idempotencyKey)) {
+          return json({
+            error: "Chave de pedido inválida. Atualize o estúdio e confirme novamente.",
+            code: "IDEMPOTENCY_KEY_REQUIRED"
+          }, 400, origin);
+        }
+        if (!env.LUMI_DB) {
+          return json({error:"O registo seguro de pedidos ainda não está configurado.",code:"OWNER_GENERATION_LEDGER_UNAVAILABLE"},503,origin);
+        }
+        const requestBytes = new TextEncoder().encode(JSON.stringify(payload));
+        const requestDigest = await crypto.subtle.digest("SHA-256", requestBytes);
+        const requestHash = Array.from(new Uint8Array(requestDigest), byte => byte.toString(16).padStart(2,"0")).join("");
+        ownerRequestReservation = await reserveOwnerGenerationRequest(env.LUMI_DB, {
+          accountId: accountSession.id, engineId, idempotencyKey, requestHash
+        });
+        if (!ownerRequestReservation.ok) {
+          const ledgerUnavailable = ownerRequestReservation.code === "OWNER_GENERATION_LEDGER_UNAVAILABLE";
+          return json({
+            error: ledgerUnavailable
+              ? "O registo seguro de geração ainda não foi instalado. Nenhuma música foi enviada."
+              : "Este pedido já foi registado. Não repita a geração; verifique o histórico primeiro.",
+            code: ownerRequestReservation.code
+          }, ledgerUnavailable ? 503 : 409, origin);
+        }
+      }
       const result = await engines.generate(engineId, payload);
       if (!result.ok) {
         if (reservation) await refundReservedGeneration(env.LUMI_DB,{accountId:accountSession.id,chargeId:reservation.chargeId});
+        if (ownerRequestReservation) {
+          await updateOwnerGenerationRequest(env.LUMI_DB, {
+            accountId: accountSession.id, requestId: ownerRequestReservation.requestId, status: "unknown"
+          });
+        }
         const message = result.code === "PROVIDER_RATE_LIMITED"
           ? "O motor musical está temporariamente limitado. Os créditos Lumi reservados foram devolvidos."
           : result.code === "PROVIDER_AUTH_FAILED"
             ? "A autenticação do motor musical falhou. O administrador precisa verificar a configuração."
-            : "Não foi possível iniciar a geração musical. Os créditos Lumi reservados foram devolvidos.";
+            : "Não foi possível confirmar o resultado no motor musical. Verifique o histórico antes de tentar novamente.";
         return json({ error: message, code: result.code }, result.httpStatus || 502, origin);
+      }
+      if (ownerRequestReservation) {
+        const ownerTaskId = result.data?.task_id || result.data?.id || result.data?.data?.task_id;
+        if (!ownerTaskId || !(await updateOwnerGenerationRequest(env.LUMI_DB, {
+          accountId: accountSession.id, requestId: ownerRequestReservation.requestId,
+          status: "pending", taskId: String(ownerTaskId)
+        }))) {
+          await updateOwnerGenerationRequest(env.LUMI_DB, {
+            accountId: accountSession.id, requestId: ownerRequestReservation.requestId, status: "unknown"
+          });
+          return json({error:"O motor recebeu o pedido, mas o Lumi não conseguiu registar a tarefa com segurança. Não repita a geração até verificar o histórico.",code:"OWNER_TASK_ASSOCIATION_UNKNOWN"},502,origin);
+        }
       }
       if (reservation) {
         const taskId = result.data?.task_id || result.data?.id || result.data?.data?.task_id;
@@ -497,45 +549,17 @@ export default {
       return json(result.data, result.httpStatus || 200, origin);
     }
 
-    // Paid audio post-processing endpoints. Each action is explicit and requires a clip_id.
+    // Paid audio post-processing is disabled until cost consent, idempotency,
+    // and reconciliation are implemented for provider-billed operations.
     const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (audioAction && request.method === "POST") {
-      if (accountSession.role !== "owner") return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
-      if (!env.MUSICAPI_KEY) return json({ error: "O motor de áudio não está configurado." }, 503, origin);
-      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
-      if (!success) {
-        return json({ error: "Limite de processamento atingido. Aguarde um minuto e tente novamente." }, 429, origin);
+      if (accountSession.role !== "owner") {
+        return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
       }
-      const rawBody = await request.text();
-      if (rawBody.length > 2000) return json({ error: "Pedido muito grande." }, 413, origin);
-      let body;
-      try { body = JSON.parse(rawBody); }
-      catch { return json({ error: "Envie um JSON válido." }, 400, origin); }
-      const clipId = typeof body?.clip_id === "string" ? body.clip_id.trim() : "";
-      if (!/^[A-Za-z0-9-]{8,100}$/.test(clipId)) {
-        return json({ error: "clip_id inválido. Selecione uma música gerada no Lumi." }, 400, origin);
-      }
-      const upstreamPath = (audioAction[1] === "wav" || audioAction[1] === "download") ? "/sonic/download" : "/sonic/" + audioAction[1];
-      try {
-        const requestedFormats = audioAction[1] === "wav" ? ["wav"] : audioAction[1] === "download" ? (Array.isArray(body.formats) ? body.formats : ["mp3"]) : null;
-        if (requestedFormats && (!requestedFormats.length || requestedFormats.length > 3 || requestedFormats.some(format => !["mp3", "m4a", "wav"].includes(format)))) {
-          return json({ error: "Formato inválido. Use mp3, m4a e/ou wav." }, 400, origin);
-        }
-        const upstreamBody = requestedFormats ? { clip_id: clipId, formats: requestedFormats } : { clip_id: clipId };
-        const upstream = await fetch(MUSICAPI_BASE + upstreamPath, {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + env.MUSICAPI_KEY,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(upstreamBody)
-        });
-        const data = await upstream.json().catch(() => ({}));
-        return json(data, upstream.status, origin);
-      } catch {
-        return json({ error: "Não foi possível comunicar com o serviço de processamento de áudio." }, 502, origin);
-      }
+      return json({
+        error: "O pós-processamento está temporariamente bloqueado até existir confirmação explícita de custo e proteção contra repetição.",
+        code: "OWNER_COST_APPROVAL_REQUIRED"
+      }, 403, origin);
     }
 
     const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9_-]+)$/);

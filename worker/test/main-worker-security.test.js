@@ -43,7 +43,7 @@ test("requires authentication for allowed-origin music routes", async () => {
     new Request("https://lumi.example/api/music/credits", {
       headers: { Origin: ORIGIN }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_OWNER_AUTH_VERSION: "1", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 401);
 });
@@ -70,26 +70,123 @@ test("preflight is restricted to the configured frontend origin", async () => {
 
 import { webcrypto } from "node:crypto";
 
-async function makeSessionToken(password) {
-  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
-  const payload = "v1." + expiresAt + "." + webcrypto.randomUUID();
-  const key = await webcrypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signature = await webcrypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
-  return payload + "." + Buffer.from(signature).toString("base64url");
+const ownerSessions = new Map();
+const ownerGenerationRequests = new Map();
+const ownerTestDb = {
+  prepare(sql) {
+    return {
+      bind(...values) {
+        return {
+          async first() {
+            if (sql.includes("sqlite_master") && values[0] === "lumi_owner_generation_requests") return { name: "lumi_owner_generation_requests" };
+            if (sql.includes("lumi_schema_migrations")) return { ready: 1 };
+            if (sql.includes("FROM lumi_accounts")) return { account_id: "lumi-owner-v1" };
+            if (sql.includes("FROM lumi_account_sessions")) {
+              const versioned = sql.includes("s.auth_version = ?");
+              const [hash, versionOrNow, maybeNow] = values;
+              const version = versioned ? versionOrNow : null;
+              const now = versioned ? maybeNow : versionOrNow;
+              const row = ownerSessions.get(hash);
+              if (!row || (versioned && row.auth_version !== version) || row.revoked_at || row.expires_at <= now) return null;
+              return {
+                account_id: "lumi-owner-v1",
+                display_name: "Lumi Owner",
+                email_normalized: null,
+                role: "owner",
+                status: "active",
+                plan_id: "owner",
+                owner_unlimited: 1,
+                credit_balance: 0
+              };
+            }
+            return null;
+          },
+          async run() {
+            if (sql.includes("INSERT INTO lumi_owner_generation_requests")) {
+              const [requestId, accountId, idempotencyKey, requestHash, engineId, createdAt, updatedAt] = values;
+              if ([...ownerGenerationRequests.values()].some(row => row.account_id === accountId && row.idempotency_key === idempotencyKey)) {
+                return { meta: { changes: 0 } };
+              }
+              ownerGenerationRequests.set(requestId, { request_id: requestId, account_id: accountId, idempotency_key: idempotencyKey, request_hash: requestHash, engine_id: engineId, status: "submitting", created_at: createdAt, updated_at: updatedAt });
+              return { meta: { changes: 1 } };
+            }
+            if (sql.includes("UPDATE lumi_owner_generation_requests")) {
+              const [status, taskId, updatedAt, requestId, accountId] = values;
+              const row = ownerGenerationRequests.get(requestId);
+              if (row && row.account_id === accountId && row.status === "submitting") {
+                row.status = status;
+                row.provider_task_id = taskId;
+                row.updated_at = updatedAt;
+                return { meta: { changes: 1 } };
+              }
+              return { meta: { changes: 0 } };
+            }
+            if (sql.includes("INSERT INTO lumi_account_sessions")) {
+              const [hash, accountId, expiresAt, createdAt, authVersion] = values;
+              ownerSessions.set(hash, { account_id: accountId, expires_at: expiresAt, created_at: createdAt, auth_version: authVersion, revoked_at: null });
+              return { meta: { changes: 1 } };
+            }
+            if (sql.includes("UPDATE lumi_account_sessions")) {
+              const [revokedAt, hash] = values;
+              const row = ownerSessions.get(hash);
+              if (row && !row.revoked_at) {
+                row.revoked_at = revokedAt;
+                return { meta: { changes: 1 } };
+              }
+            }
+            return { meta: { changes: 0 } };
+          }
+        };
+      }
+    };
+  }
+};
+
+async function makeSessionToken() {
+  const { createOwnerSession } = await import("../src/account-auth.js");
+  return (await createOwnerSession(ownerTestDb)).token;
 }
+
+test("owner login creates a revocable D1 session and logout invalidates it", async () => {
+  const env = {
+    ALLOWED_ORIGIN: ORIGIN,
+    LUMI_ACCESS_PASSWORD: "test-password",
+    LUMI_DB: ownerTestDb,
+    LUMI_OWNER_AUTH_VERSION: "1",
+    CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
+  };
+  const login = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/check", {
+      method: "POST",
+      headers: { Origin: ORIGIN, Authorization: "Bearer test-password" }
+    }),
+    env
+  );
+  assert.equal(login.status, 200);
+  const { token } = await login.json();
+  assert.ok(token);
+  const headers = { Origin: ORIGIN, Authorization: "Bearer " + token };
+  const verifyBefore = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/verify", { method: "POST", headers }), env
+  );
+  assert.equal(verifyBefore.status, 200);
+  assert.equal((await verifyBefore.json()).account.role, "owner");
+  const logout = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/logout", { method: "POST", headers }), env
+  );
+  assert.equal(logout.status, 200);
+  const verifyAfter = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/verify", { method: "POST", headers }), env
+  );
+  assert.equal(verifyAfter.status, 401);
+});
 
 test("shared password cannot be reused directly on music endpoints", async () => {
   const response = await musicWorker.fetch(
     new Request("https://lumi.example/api/music/credits", {
       headers: { Origin: ORIGIN, Authorization: "Bearer test-password" }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 401);
 });
@@ -100,7 +197,7 @@ test("read-only engine catalog requires a valid session and exposes safe metadat
     new Request("https://lumi.example/api/music/engines", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
@@ -122,7 +219,7 @@ test("auth verification returns the stable Owner identity for cloud service bind
       method: "POST",
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_OWNER_AUTH_VERSION: "1", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   const data = await response.json();
@@ -138,7 +235,7 @@ test("customer accounts cannot access Owner administration endpoints", async () 
     }),
     {
       ALLOWED_ORIGIN: ORIGIN,
-      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
       LUMI_DB: mockCustomerDb()
     }
   );
@@ -151,7 +248,7 @@ test("owner account profile is available only to a valid signed session", async 
     new Request("https://lumi.example/api/account/me", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
@@ -165,12 +262,12 @@ test("owner account profile is available only to a valid signed session", async 
       internalCreditsUnlimited: true,
       creditBalance: null,
       providerCreditsRequired: true,
-      individualCustomerAccountsEnabled: false
+      individualCustomerAccountsEnabled: true
     }
   });
 });
 
-test("Owner profile enables customer accounts only after the D1 migration marker exists", async () => {
+test("Owner profile reports customer accounts enabled when the D1 schema marker exists", async () => {
   const token = await makeSessionToken("test-password");
   const db = {
     prepare(sql) {
@@ -187,7 +284,7 @@ test("Owner profile enables customer accounts only after the D1 migration marker
     new Request("https://lumi.example/api/account/me", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: db }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   const data = await response.json();
   assert.equal(response.status, 200);
@@ -199,7 +296,7 @@ test("owner account profile rejects an unauthenticated request", async () => {
     new Request("https://lumi.example/api/account/me", {
       headers: { Origin: ORIGIN }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 401);
 });
@@ -210,7 +307,7 @@ test("engine catalog remains available but marks the provider planned when its k
     new Request("https://lumi.example/api/music/engines", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
@@ -251,22 +348,19 @@ test("unknown engine selection is rejected before any provider request", async (
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
     assert.equal(response.status, 400);
-    assert.deepEqual(await response.json(), {
-      error: "O motor selecionado não está disponível.",
-      code: "ENGINE_NOT_AVAILABLE"
-    });
+    assert.equal((await response.json()).code, "ENGINE_NOT_AVAILABLE");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("read-only credit lookup delegates to the selected engine adapter", async () => {
+test("provider credit lookup is blocked without making an upstream request", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
   let upstreamUrl = "";
@@ -279,11 +373,11 @@ test("read-only credit lookup delegates to the selected engine adapter", async (
       new Request("https://lumi.example/api/music/credits?engine_id=musicapi", {
         headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
       }),
-      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
     );
-    assert.equal(response.status, 200);
-    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/get-credits");
-    assert.deepEqual(await response.json(), { credits: 35, extra_credits: 5, source: "provider", generationCost: 20 });
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
+    assert.equal(upstreamUrl, "");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -305,7 +399,7 @@ test("valid signed session token can access read-only music task route", async (
       new Request("https://lumi.example/api/music/task/task-123", {
         headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
       }),
-      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
     );
     assert.equal(response.status, 200);
     assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/task/task-123");
@@ -315,7 +409,7 @@ test("valid signed session token can access read-only music task route", async (
   }
 });
 
-test("music generation uses the registered MusicAPI adapter without exposing its key", async () => {
+test("owner generation is blocked before calling the MusicAPI adapter", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
   let upstreamUrl = "";
@@ -350,15 +444,14 @@ test("music generation uses the registered MusicAPI adapter without exposing its
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { task_id: "task-created-1" });
-    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/create");
-    assert.equal(upstreamBody.prompt, "Letra original de teste");
-    assert.equal(upstreamBody.title, "Teste Lumi");
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(upstreamUrl, "");
+    assert.equal(upstreamBody, null);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -402,7 +495,33 @@ function mockCustomerDb({ balance = 100, reservationChanges = 1 } = {}) {
   };
 }
 
-test("customer credit balance is private to the account and never exposes provider balance", async () => {
+test("owner audio post-processing is blocked before any provider request", async () => {
+  const token = await makeSessionToken();
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("provider must not be called"); };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/stems/basic", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ clip_id: "clip-12345678" })
+      }),
+      { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb, MUSICAPI_KEY: "test-only-key" }
+    );
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("customer credit balance is paused without reading the account or provider balance", async () => {
   const token = createOpaqueToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -414,25 +533,20 @@ test("customer credit balance is private to the account and never exposes provid
       }),
       {
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         MUSICAPI_KEY: "test-only-key",
         LUMI_DB: mockCustomerDb({ balance: 37 })
       }
     );
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      credits: 37,
-      extra_credits: 0,
-      source: "lumi",
-      generationCost: 20
-    });
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("customer generation is blocked before any provider call when Lumi credits are insufficient", async () => {
+test("customer generation is paused before any credit reservation or provider call", async () => {
   const token = createOpaqueToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -459,19 +573,100 @@ test("customer generation is blocked before any provider call when Lumi credits 
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
         LUMI_DB: mockCustomerDb({ balance: 10, reservationChanges: 0 })
       }
     );
-    assert.equal(response.status, 402);
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "CUSTOMER_GENERATION_PAUSED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("Owner generation bypasses Lumi internal credits but still uses the provider", async () => {
+test("Owner generation reaches the provider only after explicit cost consent", async () => {
+  const token = await makeSessionToken("test-password");
+  const originalFetch = globalThis.fetch;
+  let upstreamUrl = "";
+  let upstreamBody = null;
+  globalThis.fetch = async (url, options) => {
+    upstreamUrl = String(url);
+    upstreamBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({ task_id: "owner-task-consented" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/create", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "owner-generation-0001"
+        },
+        body: JSON.stringify({
+          engine_id: "musicapi",
+          title: "Teste com consentimento",
+          custom_mode: true,
+          mv: "sonic-v6-1",
+          prompt: "Letra original de teste",
+          tags: "Kizomba",
+          provider_cost_consent: true
+        })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_DB: ownerTestDb,
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { task_id: "owner-task-consented" });
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/create");
+    assert.equal(upstreamBody.title, "Teste com consentimento");
+    assert.equal(upstreamBody.provider_cost_consent, undefined);
+    const duplicate = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/create", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "owner-generation-0001"
+        },
+        body: JSON.stringify({
+          engine_id: "musicapi",
+          title: "Teste com consentimento",
+          custom_mode: true,
+          mv: "sonic-v6-1",
+          prompt: "Letra original de teste",
+          tags: "Kizomba",
+          provider_cost_consent: true
+        })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_DB: ownerTestDb,
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
+      }
+    );
+    assert.equal(duplicate.status, 409);
+    assert.equal((await duplicate.json()).code, "OWNER_GENERATION_REQUEST_NOT_RESERVED");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Owner generation is blocked without explicit per-request provider-cost consent", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -500,12 +695,13 @@ test("Owner generation bypasses Lumi internal credits but still uses the provide
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 200);
-    assert.equal(providerCalled, true);
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -519,15 +715,13 @@ test("Owner remains usable while customer accounts stay disabled until the D1 sc
     }),
     {
       ALLOWED_ORIGIN: ORIGIN,
-      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
       LUMI_DB: { prepare() { throw new Error("account schema not applied"); } }
     }
   );
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 401);
   const data = await response.json();
-  assert.equal(data.account.role, "owner");
-  assert.equal(data.account.internalCreditsUnlimited, true);
-  assert.equal(data.account.individualCustomerAccountsEnabled, false);
+  assert.equal(data.error, "Acesso protegido. Entre novamente no Lumi.");
 });
 
 test("invalid customer tokens fail closed when the account schema is unavailable", async () => {
@@ -538,7 +732,7 @@ test("invalid customer tokens fail closed when the account schema is unavailable
     }),
     {
       ALLOWED_ORIGIN: ORIGIN,
-      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
       LUMI_DB: { prepare() { throw new Error("account schema not applied"); } }
     }
   );
@@ -560,7 +754,7 @@ test("Owner cannot use the customer password-change endpoint", async () => {
         new_password: "another password not used here"
       })
     }),
-    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 403);
 });
