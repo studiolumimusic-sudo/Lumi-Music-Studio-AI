@@ -114,6 +114,36 @@ test("read-only engine catalog requires a valid session and exposes safe metadat
   });
 });
 
+test("auth verification returns the stable Owner identity for cloud service binding", async () => {
+  const token = await makeSessionToken("test-password");
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/auth/verify", {
+      method: "POST",
+      headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+    }),
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+  );
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.account.id, "lumi-owner-v1");
+  assert.equal(data.account.role, "owner");
+});
+
+test("customer accounts cannot access Owner administration endpoints", async () => {
+  const token = createOpaqueToken();
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/admin/accounts", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+    }),
+    {
+      ALLOWED_ORIGIN: ORIGIN,
+      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_DB: mockCustomerDb()
+    }
+  );
+  assert.equal(response.status, 403);
+});
+
 test("owner account profile is available only to a valid signed session", async () => {
   const token = await makeSessionToken("test-password");
   const response = await musicWorker.fetch(
