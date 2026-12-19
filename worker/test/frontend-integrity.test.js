@@ -90,6 +90,8 @@ test("Owner profile loads once after login and also after session restoration", 
   const restoreSection = html.slice(restoreStart, profileStart);
   assert.equal((loginSection.match(/loadAccountProfile\(\);/g) || []).length, 1);
   assert.match(restoreSection, /loadAccountProfile\(\);/);
+  assert.match(html, /individualCustomerAccountsEnabled===true/);
+  assert.match(html, /Contas individuais de clientes ainda não estão ativas/);
 });
 
 test("PWA shell does not cache API, cross-origin, or write requests", async () => {
