@@ -1136,7 +1136,7 @@ document.getElementById("accessForm").addEventListener("submit", async (event) =
    lumiSessionToken = data.token;
    lumiAccountRole = "owner";
    lumiAccountId = "lumi-owner-v1";
-   try { sessionStorage.setItem("lumiSessionToken", data.token); } catch (_) {}
+   try { localStorage.setItem("lumiSessionToken", data.token); sessionStorage.removeItem("lumiSessionToken"); } catch (_) {}
    input.value = "";
    await switchLumiAccountWorkspace();
    document.getElementById("accessGate").remove();
@@ -1211,7 +1211,7 @@ document.getElementById("customerLoginForm")?.addEventListener("submit",async ev
   lumiAccountRole=data.account?.role||"customer";
   if(typeof data.account?.id!=="string"||!data.account.id){setAccessMessage("O servidor não identificou a conta. Tenta novamente.");return;}
   lumiAccountId=data.account.id;
-  try{sessionStorage.setItem("lumiSessionToken",data.token);}catch(_){}
+  try{localStorage.setItem("lumiSessionToken",data.token);sessionStorage.removeItem("lumiSessionToken");}catch(_){}
   document.getElementById("customerPassword").value="";
   await switchLumiAccountWorkspace();
   document.getElementById("accessGate").remove();
@@ -1259,7 +1259,7 @@ document.getElementById("customerRegisterForm")?.addEventListener("submit",async
 
 async function restoreLumiSession() {
  let savedToken = "";
- try { savedToken = sessionStorage.getItem("lumiSessionToken") || ""; } catch (_) {}
+ try { savedToken = localStorage.getItem("lumiSessionToken") || sessionStorage.getItem("lumiSessionToken") || ""; if(savedToken)localStorage.setItem("lumiSessionToken",savedToken); sessionStorage.removeItem("lumiSessionToken"); } catch (_) {}
  if (!savedToken) return;
  const message = document.getElementById("accessMessage");
  message.textContent = "A verificar a tua sessão...";
@@ -1282,7 +1282,7 @@ async function restoreLumiSession() {
   syncCloudData();
  } catch (_) {
   lumiSessionToken = "";
-  try { sessionStorage.removeItem("lumiSessionToken"); } catch (_) {}
+  try { localStorage.removeItem("lumiSessionToken"); sessionStorage.removeItem("lumiSessionToken"); } catch (_) {}
   message.textContent = "A sessão expirou. Introduz novamente a senha do estúdio.";
   message.style.display = "block";
  }
@@ -1296,7 +1296,7 @@ document.getElementById("logoutButton")?.addEventListener("click",async()=>{
   await fetch(LUMI_API_BASE+"/api/auth/logout",{method:"POST",headers:{"Authorization":"Bearer "+lumiSessionToken}});
  }catch(_){}
  lumiSessionToken="";
- try{sessionStorage.removeItem("lumiSessionToken");}catch(_){}
+ try{localStorage.removeItem("lumiSessionToken");sessionStorage.removeItem("lumiSessionToken");}catch(_){}
  window.location.reload();
 });
 
