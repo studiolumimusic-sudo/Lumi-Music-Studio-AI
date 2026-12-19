@@ -84,6 +84,67 @@ test("shared password cannot be reused directly on music endpoints", async () =>
   assert.equal(response.status, 401);
 });
 
+test("read-only engine catalog requires a valid session and exposes safe metadata", async () => {
+  const token = await makeSessionToken("test-password");
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/music/engines", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+    }),
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    engines: [{
+      id: "musicapi",
+      name: "MusicAPI Sonic",
+      status: "active",
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental"]
+    }]
+  });
+});
+
+test("unknown engine selection is rejected before any provider request", async () => {
+  const token = await makeSessionToken("test-password");
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("unexpected provider request"); };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/create", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          engine_id: "not-registered",
+          title: "No paid call",
+          custom_mode: true,
+          mv: "sonic-v6-1",
+          prompt: "Test prompt",
+          tags: ""
+        })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
+      }
+    );
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      error: "O motor selecionado não está disponível.",
+      code: "ENGINE_NOT_AVAILABLE"
+    });
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("valid signed session token can access read-only music task route", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
