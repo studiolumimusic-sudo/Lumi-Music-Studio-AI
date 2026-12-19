@@ -1,12 +1,13 @@
 const ORIGIN = "https://studiolumimusic-sudo.github.io";
-const OWNER_ID = "lumi-owner-v1";
-
 async function authorized(request, env) {
  const token=request.headers.get("Authorization")||"";
  if(!token.startsWith("Bearer ")||token.length<8)return {ok:false,reason:"TOKEN_MISSING_OR_INVALID"};
  try{
   const response=await env.MAIN_AUTH.fetch(new Request("https://lumi-auth.internal/api/auth/verify",{method:"POST",headers:{"Authorization":token,"Origin":ORIGIN}}));
-  return response.ok?{ok:true}:{ok:false,reason:"AUTH_UPSTREAM_HTTP_"+response.status};
+  if(!response.ok)return {ok:false,reason:"AUTH_UPSTREAM_HTTP_"+response.status};
+  const data=await response.json().catch(()=>({}));
+  const accountId=typeof data.account?.id==="string"?data.account.id:"";
+  return accountId?{ok:true,accountId}:{ok:false,reason:"AUTH_ACCOUNT_ID_MISSING"};
  }catch{return {ok:false,reason:"AUTH_SERVICE_BINDING_FAILED"};}
 }
 function json(data,status=200){
@@ -25,13 +26,13 @@ export default {
   if(!auth.ok)return json({error:"Acesso protegido. Entre novamente no Lumi."},401);
   try{
    if(deletionList){
-    const result=await env.LUMI_DB.prepare("SELECT kind, record_id, deleted_at FROM lumi_deletions WHERE owner_id = ? ORDER BY deleted_at DESC").bind(OWNER_ID).all();
+    const result=await env.LUMI_DB.prepare("SELECT kind, record_id, deleted_at FROM lumi_deletions WHERE owner_id = ? ORDER BY deleted_at DESC").bind(auth.accountId).all();
     return json({ok:true,items:(result.results||[]).map(row=>({kind:row.kind,id:row.record_id,deletedAt:row.deleted_at}))});
    }
    const kind=parts[2]==="projects"?"project":"idea";
    const recordId=parts[3]||"";
    if(request.method==="GET"){
-    const result=await env.LUMI_DB.prepare("SELECT id, payload, updated_at FROM lumi_documents WHERE owner_id = ? AND kind = ? ORDER BY updated_at DESC LIMIT 200").bind(OWNER_ID,kind).all();
+    const result=await env.LUMI_DB.prepare("SELECT id, payload, updated_at FROM lumi_documents WHERE owner_id = ? AND kind = ? ORDER BY updated_at DESC LIMIT 200").bind(auth.accountId,kind).all();
     return json({ok:true,items:(result.results||[]).map(row=>({id:row.id,payload:JSON.parse(row.payload),updatedAt:row.updated_at}))});
    }
    if(request.method==="POST"){
@@ -43,8 +44,8 @@ export default {
     const payload=JSON.stringify(body.payload);
     if(payload.length>140000)return json({error:"O conteúdo ultrapassa o limite permitido."},413);
     const updatedAt=new Date().toISOString();
-    const write=await env.LUMI_DB.prepare("INSERT INTO lumi_documents (id, owner_id, kind, payload, updated_at) SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM lumi_deletions WHERE owner_id = ? AND kind = ? AND record_id = ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at WHERE lumi_documents.owner_id = excluded.owner_id AND lumi_documents.kind = excluded.kind AND NOT EXISTS (SELECT 1 FROM lumi_deletions WHERE owner_id = ? AND kind = ? AND record_id = ?)").bind(id,OWNER_ID,kind,payload,updatedAt,OWNER_ID,kind,id,OWNER_ID,kind,id).run();
-    const tombstone=await env.LUMI_DB.prepare("SELECT 1 AS deleted FROM lumi_deletions WHERE owner_id = ? AND kind = ? AND record_id = ? LIMIT 1").bind(OWNER_ID,kind,id).first();
+    const write=await env.LUMI_DB.prepare("INSERT INTO lumi_documents (id, owner_id, kind, payload, updated_at) SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM lumi_deletions WHERE owner_id = ? AND kind = ? AND record_id = ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at WHERE lumi_documents.owner_id = excluded.owner_id AND lumi_documents.kind = excluded.kind AND NOT EXISTS (SELECT 1 FROM lumi_deletions WHERE owner_id = ? AND kind = ? AND record_id = ?)").bind(id,auth.accountId,kind,payload,updatedAt,auth.accountId,kind,id,auth.accountId,kind,id).run();
+    const tombstone=await env.LUMI_DB.prepare("SELECT 1 AS deleted FROM lumi_deletions WHERE owner_id = ? AND kind = ? AND record_id = ? LIMIT 1").bind(auth.accountId,kind,id).first();
     if(tombstone)return json({error:"Este registro foi excluído e não pode ser restaurado por uma sincronização antiga.",code:"RECORD_DELETED"},409);
     if(!write.meta||write.meta.changes===0)return json({error:"Conflito ao guardar o registro."},409);
     return json({ok:true,id,updatedAt});
@@ -53,8 +54,8 @@ export default {
     if(!recordId)return json({error:"Informe o identificador do registro."},400);
     const deletedAt=new Date().toISOString();
     await env.LUMI_DB.batch([
-     env.LUMI_DB.prepare("INSERT INTO lumi_deletions (owner_id, kind, record_id, deleted_at) VALUES (?, ?, ?, ?) ON CONFLICT(owner_id, kind, record_id) DO UPDATE SET deleted_at = excluded.deleted_at").bind(OWNER_ID,kind,recordId,deletedAt),
-     env.LUMI_DB.prepare("DELETE FROM lumi_documents WHERE id = ? AND owner_id = ? AND kind = ?").bind(recordId,OWNER_ID,kind)
+     env.LUMI_DB.prepare("INSERT INTO lumi_deletions (owner_id, kind, record_id, deleted_at) VALUES (?, ?, ?, ?) ON CONFLICT(owner_id, kind, record_id) DO UPDATE SET deleted_at = excluded.deleted_at").bind(auth.accountId,kind,recordId,deletedAt),
+     env.LUMI_DB.prepare("DELETE FROM lumi_documents WHERE id = ? AND owner_id = ? AND kind = ?").bind(recordId,auth.accountId,kind)
     ]);
     return json({ok:true,id:recordId,deletedAt});
    }
