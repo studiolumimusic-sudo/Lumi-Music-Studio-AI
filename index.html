@@ -153,7 +153,7 @@ window.scrollTo(0,0);
 }
 const LUMI_API_BASE = "https://lumi-music-api.studiolumimusic.workers.dev";
 const LUMI_CLOUD_API_BASE = "https://lumi-music-cloud-api.studiolumimusic.workers.dev";
-let lumiAccessPassword = "";
+let lumiSessionToken = "";
 
  document.getElementById("accessForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -182,7 +182,12 @@ let lumiAccessPassword = "";
     input.focus();
     return;
    }
-   lumiAccessPassword = input.value;
+   if (typeof data.token !== "string" || !data.token) {
+    showAccessMessage("O servidor aceitou a senha, mas não enviou a sessão segura. Tenta novamente.");
+    return;
+   }
+   lumiSessionToken = data.token;
+   try { sessionStorage.setItem("lumiSessionToken", data.token); } catch (_) {}
    input.value = "";
    document.getElementById("accessGate").remove();
    loadCredits();
@@ -195,12 +200,38 @@ let lumiAccessPassword = "";
   }
  });
 
+async function restoreLumiSession() {
+ let savedToken = "";
+ try { savedToken = sessionStorage.getItem("lumiSessionToken") || ""; } catch (_) {}
+ if (!savedToken) return;
+ const message = document.getElementById("accessMessage");
+ message.textContent = "A verificar a tua sessão...";
+ message.style.display = "block";
+ try {
+  const response = await fetch(LUMI_API_BASE + "/api/auth/verify", {
+   method: "POST",
+   headers: { "Authorization": "Bearer " + savedToken }
+  });
+  if (!response.ok) throw new Error("Sessão expirada ou inválida.");
+  lumiSessionToken = savedToken;
+  document.getElementById("accessGate").remove();
+  loadCredits();
+  syncCloudData();
+ } catch (_) {
+  lumiSessionToken = "";
+  try { sessionStorage.removeItem("lumiSessionToken"); } catch (_) {}
+  message.textContent = "A sessão expirou. Introduz novamente a senha do estúdio.";
+  message.style.display = "block";
+ }
+}
+restoreLumiSession();
+
 async function loadCredits(){
  const display=document.getElementById('creditBalance');
- if(!display||!lumiAccessPassword)return null;
+ if(!display||!lumiSessionToken)return null;
  display.textContent='Consultando saldo de créditos...';
  try{
-  const response=await fetch(LUMI_API_BASE+'/api/music/credits',{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
+  const response=await fetch(LUMI_API_BASE+'/api/music/credits',{headers:{'Authorization':'Bearer '+lumiSessionToken}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||data.message||'Saldo indisponível');
   const credits=Number(data.credits??data.data?.credits??0);
@@ -252,7 +283,7 @@ async function processAudio(action,clipId,title,format='wav'){
  if(output)output.textContent='Solicitando '+label+' para '+title+'...';
  try{
   const requestedFormats=format==='mp3+wav'?['mp3','wav']:[format];
-  const requestOptions={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},body:JSON.stringify(isDownload?{clip_id:clipId,formats:requestedFormats}:{clip_id:clipId})};
+  const requestOptions={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken},body:JSON.stringify(isDownload?{clip_id:clipId,formats:requestedFormats}:{clip_id:clipId})};
   let response=await fetch(LUMI_API_BASE+'/api/music/'+(action==='wav'?'wav':action),requestOptions);
   let data=await response.json().catch(()=>({}));
   // O endpoint oficial /download devolve 202 enquanto prepara o ficheiro.
@@ -292,7 +323,7 @@ async function processAudio(action,clipId,title,format='wav'){
    const deadline=Date.now()+8*60*1000;let completed=false;
    while(Date.now()<deadline){
     await new Promise(resolve=>setTimeout(resolve,5000));
-    const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
+    const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiSessionToken}});
     const task=await check.json().catch(()=>({}));
     if(!check.ok&&check.status!==202&&check.status!==102)throw new Error(task.error||task.message||'Falha ao consultar o processamento.');
     data=task;const nestedStates=Array.isArray(task.data)?task.data.map(item=>String(item&&item.state||'').toLowerCase()):[];const state=String(task.state||task.status||(nestedStates.includes('failed')?'failed':nestedStates.includes('succeeded')?'succeeded':'')).toLowerCase();
@@ -378,7 +409,7 @@ try{
  }
  const response=await fetch(LUMI_API_BASE+'/api/music/create',{
   method:'POST',
-  headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiAccessPassword},
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken},
   body:JSON.stringify(payload)
  });
  const data=await response.json().catch(()=>({error:'O servidor devolveu uma resposta que não é JSON.'}));
@@ -402,7 +433,7 @@ try{
 
  while(Date.now()<deadline){
   await wait(20000);
-  const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiAccessPassword}});
+  const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiSessionToken}});
   const task=await check.json().catch(()=>({error:'Resposta inválida ao consultar a tarefa.'}));
   showDetails(task);
 
@@ -488,9 +519,9 @@ try{
 
 // ===== LUMI CLOUD LIBRARY =====
 async function cloudRequest(kind, method="GET", item=null, id=""){
- if(!lumiAccessPassword) throw new Error("Entre no estúdio para sincronizar.");
+ if(!lumiSessionToken) throw new Error("Entre no estúdio para sincronizar.");
  const url=LUMI_CLOUD_API_BASE+"/api/cloud/"+kind+(id?"/"+encodeURIComponent(String(id)):"");
- const options={method,headers:{"Authorization":"Bearer "+lumiAccessPassword}};
+ const options={method,headers:{"Authorization":"Bearer "+lumiSessionToken}};
  if(item){options.headers["Content-Type"]="application/json";options.body=JSON.stringify({id:String(item.id),payload:item});}
  const response=await fetch(url,options);
  const data=await response.json().catch(()=>({}));
@@ -504,7 +535,7 @@ async function cloudDelete(kind,id){
  try{await cloudRequest(kind,"DELETE",null,id);return true}catch(error){console.warn("Lumi cloud delete:",error);return false}
 }
 async function syncCloudData(){
- if(!lumiAccessPassword)return;
+ if(!lumiSessionToken)return;
  const status=document.getElementById("cloudSyncStatus");
  if(status)status.textContent="Sincronizando projetos e ideias com a nuvem...";
  try{
