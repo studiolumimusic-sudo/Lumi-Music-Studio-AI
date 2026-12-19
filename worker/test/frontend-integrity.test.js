@@ -84,3 +84,14 @@ test("PWA icon files are valid 192 by 192 PNGs and are precached", async () => {
   assert.match(sw, /\.\/icons\/apple-touch-icon\.png/);
   assert.match(sw, /\.\/icons\/lumi-icon-192\.png/);
 });
+
+
+test("Voice Lab releases microphone tracks on startup failure and prevents overlapping recordings", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /let lumiRecorder=null,lumiChunks=\[\],lumiRecordingStream=null/);
+  assert.match(html, /const startButton=document\.getElementById\('recordStart'\);[\s\S]*?startButton\.disabled=true/);
+  assert.match(html, /if\(lumiRecordingStream\)\{lumiRecordingStream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\);lumiRecordingStream=null;\}/);
+  assert.match(html, /lumiRecorder\.onstop=\(\)=>\{[\s\S]*?lumiRecordingStream=null;[\s\S]*?recordStart'\)\.disabled=false/);
+  assert.match(html, /if\(lumiRecorder&&lumiRecorder\.state!=='inactive'\)\{\s*stopButton\.disabled=true;\s*lumiRecorder\.stop\(\);/);
+  assert.match(html, /Não foi possível iniciar a gravação/);
+});
