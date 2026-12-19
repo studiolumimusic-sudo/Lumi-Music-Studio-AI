@@ -360,7 +360,7 @@ test("unknown engine selection is rejected before any provider request", async (
   }
 });
 
-test("provider credit lookup is blocked without making an upstream request", async () => {
+test("Owner can read the provider credit balance without starting a paid operation", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
   let upstreamUrl = "";
@@ -375,9 +375,11 @@ test("provider credit lookup is blocked without making an upstream request", asy
       }),
       { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
-    assert.equal(upstreamUrl, "");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      credits: 35, extra_credits: 5, source: "provider", generationCost: 20
+    });
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/get-credits");
   } finally {
     globalThis.fetch = originalFetch;
   }
