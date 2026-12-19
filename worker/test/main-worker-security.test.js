@@ -331,8 +331,8 @@ test("unknown engine selection is rejected before any provider request", async (
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).code, "ENGINE_NOT_AVAILABLE");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
@@ -427,8 +427,8 @@ test("owner generation is blocked before calling the MusicAPI adapter", async ()
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
     assert.equal(upstreamUrl, "");
     assert.equal(upstreamBody, null);
   } finally {
@@ -557,8 +557,8 @@ test("customer generation is paused before any credit reservation or provider ca
         LUMI_DB: mockCustomerDb({ balance: 10, reservationChanges: 0 })
       }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
@@ -599,7 +599,7 @@ test("Owner generation is blocked until explicit provider-cost consent is implem
       }
     );
     assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
+    assert.equal((await response.json()).code, "CUSTOMER_GENERATION_PAUSED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
