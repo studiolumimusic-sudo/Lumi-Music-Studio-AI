@@ -52,15 +52,19 @@ function normalizeJob(data) {
 
 export function createSoundzaInstrumentalAdapter({
   apiKey,
-  fetchImpl = fetch
+  fetchImpl = fetch,
+  enabled = false
 } = {}) {
   return Object.freeze({
     id: "soundza",
     name: "Soundza — instrumentais",
-    status: "planned",
+    status: enabled === true ? "active" : "planned",
     capabilities: ["instrumental"],
 
     async generate(input) {
+      if (enabled !== true) {
+        return { ok: false, code: "ENGINE_NOT_AVAILABLE" };
+      }
       if (!apiKey || typeof apiKey !== "string") {
         return { ok: false, code: "ENGINE_NOT_CONFIGURED" };
       }
@@ -92,7 +96,7 @@ export function createSoundzaInstrumentalAdapter({
       }
       for (const key of ["scene", "mood"]) {
         if (input[key] !== undefined &&
-            (typeof input[key] !== "string" || input[key].length > 200)) {
+            (typeof input[key] !== "string" || input[key].length > (key === "mood" ? 120 : 200))) {
           return { ok: false, code: "INVALID_" + key.toUpperCase() };
         }
       }
@@ -137,6 +141,9 @@ export function createSoundzaInstrumentalAdapter({
     },
 
     async getJob(jobId) {
+      if (enabled !== true) {
+        return { ok: false, code: "ENGINE_NOT_AVAILABLE" };
+      }
       if (!apiKey || typeof apiKey !== "string") {
         return { ok: false, code: "ENGINE_NOT_CONFIGURED" };
       }
