@@ -1722,8 +1722,8 @@ async function processAudio(action,clipId,title,format='wav'){
 }
 async function generateMusic(){
 const button=document.getElementById('generateButton');
-const status=document.getElementById('studioWorkspaceStatus');
-const result=document.getElementById('studioGenerationDetails');
+let status=document.getElementById('generationStatus');
+let result=document.getElementById('generationResult');
 const title=document.getElementById('name').value.trim();
 const engineId=document.getElementById('engineSelect')?.value||'';
 const engineMeta=getLumiEngineMeta(engineId);
@@ -1746,6 +1746,8 @@ if(lyrics.length>5000){status.textContent='A letra deve ter no máximo 5.000 car
 if(description.length>400){document.getElementById('generationStatus').textContent='A descrição deve ter no máximo 400 caracteres.';return;}
 
 show('playerStudio');
+status=document.getElementById('studioWorkspaceStatus');
+result=document.getElementById('studioGenerationDetails');
 document.getElementById('studioPlayerTitle').textContent=title;
 document.getElementById('studioPlayerMeta').textContent=[style,voice,language].filter(Boolean).join(' · ');
 document.getElementById('studioMainAudio').removeAttribute('src');
