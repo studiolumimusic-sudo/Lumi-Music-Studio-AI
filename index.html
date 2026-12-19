@@ -160,17 +160,39 @@ let lumiAccessPassword = "";
   const input = document.getElementById("accessPassword");
   const button = document.getElementById("accessButton");
   const message = document.getElementById("accessMessage");
-  button.disabled = true; message.textContent = "Verificando senha...";
+  const showAccessMessage = (text) => {
+   message.textContent = text;
+   message.style.display = "block";
+   message.style.visibility = "visible";
+   message.style.color = "#f0c36d";
+   message.setAttribute("role", "alert");
+  };
+  button.disabled = true;
+  button.textContent = "Verificando...";
+  showAccessMessage("Verificando senha no servidor...");
   try {
-   const response = await fetch(LUMI_API_BASE + "/api/auth/check", { method: "POST", headers: { "Authorization": "Bearer " + input.value } });
+   const response = await fetch(LUMI_API_BASE + "/api/auth/check", {
+    method: "POST",
+    headers: { "Authorization": "Bearer " + input.value }
+   });
    const data = await response.json().catch(() => ({}));
-   if (!response.ok) { message.textContent = data.error || "Não foi possível validar a senha."; input.value = ""; input.focus(); return; }
-   lumiAccessPassword = input.value; input.value = "";
+   if (!response.ok) {
+    const detail = data.error || data.message || ("O servidor respondeu com erro HTTP " + response.status + ".");
+    showAccessMessage("Não foi possível entrar: " + detail + " (HTTP " + response.status + "). A senha foi mantida no campo; podes tentar novamente.");
+    input.focus();
+    return;
+   }
+   lumiAccessPassword = input.value;
+   input.value = "";
    document.getElementById("accessGate").remove();
    loadCredits();
    syncCloudData();
-  } catch (_) { message.textContent = "Falha de conexão. Verifique a internet e tente novamente."; }
-  finally { button.disabled = false; }
+  } catch (error) {
+   showAccessMessage("Falha de conexão com o servidor. Verifica a internet e tenta novamente. A senha foi mantida no campo.");
+  } finally {
+   button.disabled = false;
+   button.textContent = "Entrar no estúdio";
+  }
  });
 
 async function loadCredits(){
