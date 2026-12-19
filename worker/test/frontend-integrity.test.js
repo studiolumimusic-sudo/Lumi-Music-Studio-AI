@@ -78,6 +78,18 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /const scale=0\.98\/peak/);
 });
 
+test("Owner profile loads once after login and also after session restoration", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  const loginStart = html.indexOf('document.getElementById("accessForm")');
+  const restoreStart = html.indexOf("async function restoreLumiSession()");
+  const profileStart = html.indexOf("async function loadAccountProfile()");
+  assert.ok(loginStart >= 0 && restoreStart > loginStart && profileStart > restoreStart);
+  const loginSection = html.slice(loginStart, restoreStart);
+  const restoreSection = html.slice(restoreStart, profileStart);
+  assert.equal((loginSection.match(/loadAccountProfile\(\);/g) || []).length, 1);
+  assert.match(restoreSection, /loadAccountProfile\(\);/);
+});
+
 test("PWA shell does not cache API, cross-origin, or write requests", async () => {
   const worker = await readFile(new URL("../../sw.js", import.meta.url), "utf8");
   const manifest = JSON.parse(await readFile(new URL("../../manifest.webmanifest", import.meta.url), "utf8"));
