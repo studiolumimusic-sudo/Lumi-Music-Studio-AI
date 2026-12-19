@@ -8,8 +8,10 @@ import {
 
 function ownerSessionDb() {
   const sessions = new Map();
+  let activeAuthVersion = 1;
   return {
     sessions,
+    setAuthVersion(value) { activeAuthVersion = value; },
     prepare(sql) {
       return {
         bind(...values) {
@@ -21,9 +23,9 @@ function ownerSessionDb() {
                   : null;
               }
               if (sql.includes("FROM lumi_account_sessions")) {
-                const [hash, now] = values;
+                const [hash, version, now] = values;
                 const row = sessions.get(hash);
-                if (!row || row.revoked_at || row.expires_at <= now) return null;
+                if (!row || row.auth_version !== version || row.revoked_at || row.expires_at <= now) return null;
                 return {
                   account_id: "lumi-owner-v1",
                   display_name: "Lumi Owner",
@@ -39,8 +41,8 @@ function ownerSessionDb() {
             },
             async run() {
               if (sql.includes("INSERT INTO lumi_account_sessions")) {
-                const [token_hash, account_id, expires_at, created_at] = values;
-                sessions.set(token_hash, { account_id, expires_at, created_at, revoked_at: null });
+                const [token_hash, account_id, expires_at, created_at, auth_version] = values;
+                sessions.set(token_hash, { account_id, expires_at, created_at, auth_version, revoked_at: null });
                 return { meta: { changes: 1 } };
               }
               if (sql.includes("UPDATE lumi_account_sessions")) {
@@ -63,10 +65,10 @@ function ownerSessionDb() {
 
 test("owner session is opaque and resolves only as the seeded owner", async () => {
   const db = ownerSessionDb();
-  const session = await createOwnerSession(db);
+  const session = await createOwnerSession(db, new Date(), 1);
   assert.equal(typeof session.token, "string");
   assert.ok(session.token.length >= 40);
-  const account = await resolveOwnerSession(db, session.token);
+  const account = await resolveOwnerSession(db, session.token, new Date(), 1);
   assert.equal(account?.id, "lumi-owner-v1");
   assert.equal(account?.role, "owner");
   assert.equal(account?.internalCreditsUnlimited, true);
@@ -75,9 +77,9 @@ test("owner session is opaque and resolves only as the seeded owner", async () =
 test("owner logout revokes the current session immediately", async () => {
   const db = ownerSessionDb();
   const session = await createOwnerSession(db);
-  assert.ok(await resolveOwnerSession(db, session.token));
+  assert.ok(await resolveOwnerSession(db, session.token, new Date(), 1));
   assert.equal(await revokeOwnerSession(db, session.token), true);
-  assert.equal(await resolveOwnerSession(db, session.token), null);
+  assert.equal(await resolveOwnerSession(db, session.token, new Date(), 1), null);
 });
 
 test("owner session creation fails closed if the seeded owner account is unavailable", async () => {
@@ -87,4 +89,14 @@ test("owner session creation fails closed if the seeded owner account is unavail
     }
   };
   await assert.rejects(() => createOwnerSession(db), /OWNER_ACCOUNT_NOT_READY/);
+});
+
+test("Owner password rotation version invalidates every older Owner session", async () => {
+  const db = ownerSessionDb();
+  const first = await createOwnerSession(db, new Date(), 1);
+  assert.ok(await resolveOwnerSession(db, first.token, new Date(), 1));
+  assert.equal(await resolveOwnerSession(db, first.token, new Date(), 2), null);
+  const second = await createOwnerSession(db, new Date(), 2);
+  assert.ok(await resolveOwnerSession(db, second.token, new Date(), 2));
+  assert.equal(await resolveOwnerSession(db, second.token, new Date(), 1), null);
 });
