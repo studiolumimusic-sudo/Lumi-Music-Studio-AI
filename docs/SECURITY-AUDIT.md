@@ -254,3 +254,9 @@ A revisão do importador encontrou um caso funcional: músicas guardadas apenas 
 - O frontend não consulta automaticamente o saldo ao entrar, trocar de motor ou abrir a biblioteca; os fluxos de geração e pós-processamento permanecem inativos porque a consulta de saldo devolve `null` sem rede.
 - A barreira só deve ser removida durante a etapa final, após revisão de custos e autorização explícita.
 - Os testes verificam que as rotas bloqueadas não chamam o fornecedor.
+
+## Isolamento da biblioteca em nuvem — validação automatizada
+
+- Foram acrescentados testes para confirmar que GET só devolve documentos do proprietário autenticado, colisões de IDs não permitem sobrescrever documentos de outra conta e uma conta não consegue apagar o documento de outra.
+- Também se verifica a normalização de IDs inválidos e a rejeição de payloads acima do limite.
+- GitHub Actions run #201 passou no head `7ea96df`: sintaxe e os 80 testes automatizados passaram; smoke test de produção foi ignorado por ser pull_request.
