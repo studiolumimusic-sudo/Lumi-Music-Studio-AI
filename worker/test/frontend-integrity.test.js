@@ -20,6 +20,12 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.doesNotMatch(html, /api\.soundza\.com/i);
   assert.doesNotMatch(html, /innerHTML\s*=/i, "user content must be rendered with textContent or DOM nodes");
   assert.match(html, /lumiGeneratedSongs/);
+  assert.match(html, /id="engineSelect"/);
+  assert.match(html, /loadEngineCatalog/);
+  assert.match(html, /engine_id:engineId/);
+  assert.match(html, /api\/music\/credits\?engine_id=/);
+  assert.match(html, /api\/music\/task\/.*engine_id=/);
+  assert.match(html, /generationCost/);
   assert.match(html, /Privacidade e direitos/);
   assert.match(html, /Créditos e direitos/);
   assert.match(html, /rightsNotes/);
