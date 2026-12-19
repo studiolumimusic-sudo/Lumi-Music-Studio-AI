@@ -233,6 +233,24 @@ test("Voice Lab releases microphone tracks on startup failure and prevents overl
   assert.match(html, /Não foi possível iniciar a gravação/);
 });
 
+test("English-first experience settings and Music cover library are present", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  const experience = await readFile(new URL("../../lumi-experience.js", import.meta.url), "utf8");
+  assert.match(html, /card\.dataset\.songId=String\(song\.id\|\|""\)/);
+  assert.match(html, /id="lumiWorkspaceTracks"/);
+  assert.match(experience, /const languageKey="lumiLanguage"/);
+  assert.match(experience, /\["en","English"\],\["pt","Português"\]/);
+  assert.match(experience, /lumi-home-menu/);
+  assert.match(experience, /lumi-settings-panel/);
+  assert.match(experience, /function decorateMusicCards\(\)/);
+  assert.match(experience, /lumiTrackCover::/);
+  assert.match(experience, /lumi-cover-play/);
+  assert.match(experience, /Upload cover/);
+  assert.match(experience, /Change cover/);
+  assert.match(experience, /MutationObserver/);
+  assert.match(experience, /Your account, music, subscription and credits are not changed/);
+});
+
 test("home player exposes playlist controls, media session and accessible motion states", async () => {
   const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
   assert.match(html, /class="lumi-home-player"/);
