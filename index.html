@@ -1458,12 +1458,19 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
   return;
  }
  if(lumiAccountRole==="owner")payload.provider_cost_consent=true;
+ const generationIdempotencyKey=lumiAccountRole==="owner"
+  ?(sessionStorage.getItem('lumiPendingGenerationKey')||lumiUUID())
+  :lumiUUID();
+ if(lumiAccountRole==="owner")sessionStorage.setItem('lumiPendingGenerationKey',generationIdempotencyKey);
  const response=await fetch(LUMI_API_BASE+'/api/music/create',{
   method:'POST',
-  headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken,'Idempotency-Key':lumiUUID()},
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken,'Idempotency-Key':generationIdempotencyKey},
   body:JSON.stringify(payload)
  });
  const data=await response.json().catch(()=>({error:'O servidor devolveu uma resposta que não é JSON.'}));
+ if(lumiAccountRole==="owner" && !response.ok && [400,401,403,423,429,503].includes(response.status) && data.code!=="OWNER_TASK_ASSOCIATION_UNKNOWN"){
+  sessionStorage.removeItem('lumiPendingGenerationKey');
+ }
  loadCredits(engineId);
  if(!response.ok){
   status.textContent=(data.error||data.message||'Não foi possível iniciar a geração.')+' (HTTP '+response.status+').';
@@ -1472,6 +1479,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
  }
 
  const taskId=data.task_id||data.id||(data.data&&data.data.task_id);
+ if(lumiAccountRole==="owner" && taskId)sessionStorage.removeItem('lumiPendingGenerationKey');
  if(!taskId){
   status.textContent='O motor '+engineName+' respondeu, mas não enviou o identificador da tarefa.';
   showDetails(data);
