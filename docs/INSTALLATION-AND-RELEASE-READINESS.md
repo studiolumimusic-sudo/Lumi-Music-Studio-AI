@@ -70,3 +70,11 @@ Este documento é um plano de instalação e critérios de aceitação, não uma
 ## Interface de instalação adicionada
 
 A tela inicial de acesso agora apresenta uma secção “Instalar o aplicativo”. Em navegadores compatíveis com o evento de instalação, o botão chama o fluxo nativo de instalação; no iPhone, apresenta as instruções de Safari/Partilhar/Adicionar à Tela de Início. A interface não tenta criar um IPA nem promete instalação local antes de existir uma origem HTTPS publicada. A alteração aguarda a execução de CI no commit atual.
+
+
+## Versão de sessão Owner
+
+- A migração aditiva `cloud-worker/migrations/0003_owner_session_auth_version.sql` adiciona `auth_version` às sessões existentes com valor inicial 1.
+- O Worker exige o marcador da migração 0003 para criar sessão Owner e compara a versão persistida com `LUMI_OWNER_AUTH_VERSION` em cada autenticação.
+- Ao rodar a senha Owner, incrementar a variável de versão no mesmo release invalida as sessões Owner antigas sem tocar nas sessões de clientes.
+- A migração ainda não foi aplicada ao D1 de produção; não fazer deploy do código antes de aplicar e verificar a migração.
