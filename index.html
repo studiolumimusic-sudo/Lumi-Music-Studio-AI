@@ -98,7 +98,7 @@ main{padding-bottom:100px}
 </section>
 <section id="voice" class="tab">
 <h2>Voice Lab</h2>
-<div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><button type="button" id="voiceDownload" hidden style="width:100%;margin:8px 0">Guardar áudio no iPhone</button><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
+<div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept=".mp3,.m4a,.wav,.webm,.ogg,.aac,.flac"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><button type="button" id="voiceDownload" hidden style="width:100%;margin:8px 0">Guardar áudio no iPhone</button><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
 </section>
 <section id="mixer" class="tab">
 <h2>Studio Mixer</h2>
@@ -775,7 +775,7 @@ function addMixerTrack(savedRecord=null){
  if(mixerCount>=4){document.getElementById('mixerStatus').textContent='O mixer básico permite até quatro faixas.';return;}
  const trackNumber=++mixerCount,wrap=document.createElement('div');wrap.className='module';
  const label=document.createElement('label');label.textContent='Faixa '+trackNumber+' — arquivo de áudio';
- const file=document.createElement('input');file.type='file';file.accept='audio/*';
+ const file=document.createElement('input');file.type='file';file.accept='.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac';
  const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.style.width='100%';
  const volumeLabel=document.createElement('label');volumeLabel.textContent='Volume: 100%';
  const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='1';volume.step='0.01';volume.value='1';
