@@ -340,6 +340,26 @@ export default {
       }, 200, origin);
     }
 
+    if (url.pathname === "/api/account/credits/history" && request.method === "GET") {
+      if (accountSession.role !== "customer") {
+        return json({error:"O histórico de créditos Lumi está disponível nas contas de clientes."},403,origin);
+      }
+      if (!(await accountSchemaReady(env)) || !env.LUMI_DB) {
+        return json({error:"O histórico de créditos ainda não está configurado."},503,origin);
+      }
+      try {
+        const [balance, ledger] = await Promise.all([
+          getAccountCreditBalance(env.LUMI_DB, accountSession.id),
+          env.LUMI_DB.prepare(
+            "SELECT entry_id, delta, reason, reference_id, created_at FROM lumi_credit_ledger WHERE account_id = ? ORDER BY created_at DESC LIMIT 50"
+          ).bind(accountSession.id).all()
+        ]);
+        return json({ok:true,balance,entries:ledger.results||[]},200,origin);
+      } catch {
+        return json({error:"Não foi possível consultar o histórico de créditos."},503,origin);
+      }
+    }
+
     // Customers read only their own Lumi ledger; Owner may perform a read-only
     // provider balance lookup. This endpoint never starts a paid operation.
     const pausedAudioAction = url.pathname.match(/^\/api\/music\/(download|wav)$/);

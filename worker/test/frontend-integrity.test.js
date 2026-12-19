@@ -191,7 +191,7 @@ test("PWA shell does not cache API, cross-origin, or write requests", async () =
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /url\.origin !== self\.location\.origin/);
   assert.match(worker, /request\.mode === "navigate"/);
-  assert.match(worker, /lumi-shell-v11/);
+  assert.match(worker, /lumi-shell-v12/);
   assert.equal(manifest.display, "standalone");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
 });
@@ -219,7 +219,7 @@ test("Lumi premium SVG brand icon is used by the PWA and precached", async () =>
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "192x192"));
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "512x512"));
   assert.match(sw, /\.\/icons\/lumi-icon\.svg/);
-  assert.match(sw, /lumi-shell-v11/);
+  assert.match(sw, /lumi-shell-v12/);
 });
 
 
@@ -291,4 +291,23 @@ test("minimal musical surfaces keep Home player cinematic and studio actions unb
   const actions = html.slice(actionStart, actionEnd);
   assert.match(actions, /add\("Descarregar MP3"/);
   assert.match(actions, /options\.removeButton\)add\("Remover da biblioteca"/);
+});
+
+
+test("free studio enhancements add local draft recovery, archive health, offline status and player modes", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  const enhancements = await readFile(new URL("../../lumi-enhancements.js", import.meta.url), "utf8");
+  assert.match(html, /lumiCreatorPresets/);
+  assert.match(html, /lumiProtectionPanel/);
+  assert.match(html, /lumiCreditHistoryPanel/);
+  assert.match(html, /lumi-enhancements\.js/);
+  assert.match(enhancements, /navigator\.onLine/);
+  assert.match(enhancements, /lumiCreatorDraft/);
+  assert.match(enhancements, /lumiPlayerModes/);
+  assert.match(enhancements, /repeatMode==="one"/);
+  assert.match(enhancements, /navigator\.storage\?\.estimate/);
+  assert.match(enhancements, /Exportar backup agora/);
+  assert.match(enhancements, /api\/account\/credits\/history/);
+  assert.match(enhancements, /não separa tecnicamente créditos comprados de bônus promocionais/);
+  assert.doesNotMatch(enhancements, /\/api\/music\/credits/);
 });
