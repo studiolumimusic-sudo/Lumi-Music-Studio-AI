@@ -1,5 +1,17 @@
 import { createEngineRegistry } from "./engines/registry.js";
 import { createMusicApiAdapter } from "./engines/musicapi.js";
+import {
+  createInvitation,
+  grantAccountCredits,
+  loginCustomer,
+  registerCustomer,
+  resolveAccountSession,
+  reserveGenerationCredits,
+  attachGenerationTask,
+  settleGenerationTask,
+  revokeAccountSession,
+  getAccountCreditBalance
+} from "./account-auth.js";
 
 /**
  * Lumi Music Studio AI — secure MusicAPI gateway
@@ -73,6 +85,29 @@ async function verifySessionToken(token,password) {
   for(let i=0;i<expected.length;i++)difference|=supplied[i]^expected[i];
   return difference===0;
  } catch { return false; }
+}
+
+async function resolveRequestAccount(token, env) {
+  if (await verifySessionToken(token, env.LUMI_ACCESS_PASSWORD || "")) {
+    return {
+      id: "lumi-owner-v1",
+      displayName: "Lumi Owner",
+      email: null,
+      role: "owner",
+      status: "active",
+      plan: "owner",
+      internalCreditsUnlimited: true,
+      creditBalance: null
+    };
+  }
+  if (!env.LUMI_DB) return null;
+  return resolveAccountSession(env.LUMI_DB, token);
+}
+
+async function allowRateLimit(env, key) {
+  if (!env.CREATE_RATE_LIMITER) return true;
+  const result = await env.CREATE_RATE_LIMITER.limit({ key });
+  return result.success === true;
 }
 
 export default {
