@@ -722,6 +722,7 @@ async function save(){
   alert(synced?"Projeto salvo neste dispositivo e na nuvem!":"Projeto salvo neste dispositivo. A nuvem será sincronizada quando a ligação voltar.");
  }catch(_){alert("Não foi possível salvar localmente. Verifique o espaço disponível no navegador.");}
 }
+document.getElementById('voicePlayer')?.addEventListener('error',()=>{const p=document.getElementById('voicePlayer');const code=p.error?.code||0;document.getElementById('voiceStatus').textContent='O Safari não conseguiu descodificar este áudio (erro de mídia '+code+'). O ficheiro foi selecionado, mas este formato/codec não é reproduzível neste navegador. Use MP3 ou M4A compatível.';});
 document.getElementById('voiceFile')?.addEventListener('change',async e=>{
  const file=e.target.files&&e.target.files[0];if(!file)return;
  const player=document.getElementById('voicePlayer');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
@@ -739,7 +740,7 @@ document.getElementById('recordStart')?.addEventListener('click',async()=>{
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='Este navegador não oferece gravação de áudio compatível. Você ainda pode importar um arquivo.';return;}
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-  lumiChunks=[];lumiRecorder=new MediaRecorder(stream);
+  lumiChunks=[];const preferredMimeTypes=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'];const selectedMimeType=preferredMimeTypes.find(type=>MediaRecorder.isTypeSupported?.(type));lumiRecorder=selectedMimeType?new MediaRecorder(stream,{mimeType:selectedMimeType}):new MediaRecorder(stream);
   lumiRecorder.ondataavailable=e=>{if(e.data.size)lumiChunks.push(e.data)};
   lumiRecorder.onstop=()=>{
    const blob=new Blob(lumiChunks,{type:lumiRecorder.mimeType||'audio/webm'});const url=URL.createObjectURL(blob);
@@ -747,9 +748,9 @@ document.getElementById('recordStart')?.addEventListener('click',async()=>{
    player.src=url;player.dataset.url=url;
    const link=document.getElementById('voiceDownload');lumiLatestVoiceBlob=blob;link.hidden=false;
    stream.getTracks().forEach(t=>t.stop());
-   const recordingName='lumi-voice-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';
+   const recordingExtension=(blob.type||'').includes('mp4')?'m4a':'webm';const recordingName='lumi-voice-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+recordingExtension;lumiLatestVoiceName=recordingName;
    saveLumiAudioRecord({id:'voice-'+crypto.randomUUID(),module:'voice',name:recordingName,type:blob.type||'audio/webm',size:blob.size,blob,savedAt:new Date().toISOString()})
-    .then(()=>status.textContent='Gravação concluída e guardada neste dispositivo. Será incluída no próximo backup.')
+    .then(()=>status.textContent='Gravação concluída em '+(blob.type||'formato do navegador')+' e guardada neste dispositivo. Será incluída no próximo backup.')
     .catch(error=>status.textContent='Gravação concluída, mas não foi possível guardá-la para backup: '+error.message);
   };
   lumiRecorder.start();document.getElementById('recordStart').disabled=true;document.getElementById('recordStop').disabled=false;status.textContent='Gravando... fale próximo ao microfone.';
@@ -786,7 +787,7 @@ function addMixerTrack(savedRecord=null){
  file.addEventListener('change',async()=>{
   const f=file.files&&file.files[0];if(!f)return;
   if(audio.dataset.url)URL.revokeObjectURL(audio.dataset.url);
-  const url=URL.createObjectURL(f);audio.src=url;audio.dataset.url=url;
+  const url=URL.createObjectURL(f);audio.src=url;audio.dataset.url=url;audio.onerror=()=>{document.getElementById('mixerStatus').textContent='O Safari não conseguiu descodificar esta faixa ('+(audio.error?.code||0)+'). Tente MP3 ou M4A compatível.';};
   label.textContent='Faixa '+trackNumber+' — '+f.name;
   try{
    await saveLumiAudioRecord({id:trackId,module:'mixer',name:f.name,type:f.type||'application/octet-stream',size:f.size,blob:f,savedAt:new Date().toISOString()});
