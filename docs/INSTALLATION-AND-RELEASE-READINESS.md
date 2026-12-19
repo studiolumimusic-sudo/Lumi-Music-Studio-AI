@@ -80,3 +80,12 @@ Até essa etapa, usar apenas mocks, dados fictícios e verificações locais. N�
 - [ ] Operações financeiras, geração e documentos só ativadas na etapa final, com autorização explícita.
 
 **Estado operacional:** PR #57 continua draft, aberto e não mesclado. Não houve deploy, alteração D1, alteração de secrets ou chamada à MusicAPI.
+
+## Proteção temporária dos builds de Preview — 2026-12-19
+
+A inspeção read-only da configuração Cloudflare confirmou que o Worker principal estava com Preview builds habilitados, mas a configuração de build da branch de segurança apontava para a raiz \`/\`, enquanto a configuração de produção usa \`worker\`. A configuração do Cloud Worker não tem Workers Builds próprios e os dois serviços usam bindings de produção no ambiente principal. O Cloudflare API também mostrou que os últimos builds da branch falharam antes de gerar um Preview novo.
+
+Para impedir novas tentativas de build/deploy com a configuração incompleta, os Preview builds do Worker principal foram temporariamente desabilitados na configuração de Workers Builds e o auto-build da Preview da branch \`security/audit-accounts-files-engines\` foi desligado. A configuração de produção, o Worker ativo, os bindings de produção e o D1 não foram alterados. O Cloud Worker já estava com Preview builds desabilitados.
+
+Esta é uma pausa de segurança, não a solução final de staging. Antes de reativar Preview, criar e verificar um D1 separado, disponibilizar um Worker de autenticação de staging dedicado, apontar os dois Workers de Preview para recursos exclusivamente de staging e validar que nenhuma chamada ou credencial alcança produção. O Preview antigo não deve ser usado para testes com dados reais enquanto essa verificação não estiver concluída.
+
