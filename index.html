@@ -500,7 +500,7 @@ try{
        aiGenerated:true,
        generatedAt:new Date().toISOString()
       });
-      if(output)output.textContent=saved?'Música guardada na Minha Música deste dispositivo. Faça também o download do áudio: o link do serviço pode expirar.':'Não foi possível guardar esta música. Verifique o espaço disponível.';
+      status.textContent=saved?'Música guardada na Minha Música deste dispositivo. Faça também o download do áudio: o link do serviço pode expirar.':'Não foi possível guardar esta música. Verifique o espaço disponível.';
      });
      const controls=document.createElement('div');
      controls.style.display='flex';
@@ -707,8 +707,8 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
    const map=new Map(current.map(item=>[String(item.id),item]));
    for(const item of incoming){
     const old=map.get(String(item.id));
-    const oldTime=new Date(old?.savedAt||old?.updatedAt||0).getTime()||0;
-    const newTime=new Date(item.savedAt||item.updatedAt||0).getTime()||0;
+    const oldTime=new Date(old?.savedAt||old?.updatedAt||old?.generatedAt||0).getTime()||0;
+    const newTime=new Date(item.savedAt||item.updatedAt||item.generatedAt||0).getTime()||0;
     if(!old||newTime>=oldTime)map.set(String(item.id),item);
    }
    return [...map.values()].sort((a,b)=>(new Date(b.savedAt||b.updatedAt||0).getTime()||0)-(new Date(a.savedAt||a.updatedAt||0).getTime()||0));
