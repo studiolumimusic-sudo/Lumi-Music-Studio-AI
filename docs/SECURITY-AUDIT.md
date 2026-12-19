@@ -228,3 +228,13 @@ Enquanto não existir autorização explícita e persistida do custo do forneced
 Os testes foram ajustados para provar que as rotas owner de geração e pós-processamento retornam 403 e não chamam fetch externo. Os testes usam tokens/sessões e fetch simulados; não houve qualquer chamada real à MusicAPI nem consulta de saldo.
 
 Este bloqueio é deliberado e temporário: não representa a implementação final do fluxo de consentimento/custo, mas impede consumo acidental de créditos do fornecedor enquanto o Lumi não tem mecanismo financeiro adequado. Não remover o bloqueio até concluir e testar esse mecanismo.
+
+## CI da proteção de operações pagas do proprietário
+
+O GitHub Actions executou o workflow Lumi quality checks, run 50452319484 (#170), no commit 86aea9c741f2e6375a120d5df4d7d9cf97013dc8.
+
+- Verificação de sintaxe JavaScript: sucesso.
+- Testes automatizados: sucesso.
+- Smoke test da API implantada: ignorado no evento pull_request.
+
+Depois desse resultado foi feita uma limpeza pequena para remover o código de pós-processamento que ficou inalcançável enquanto o bloqueio preventivo está ativo (commit 938f2aafd4e6c0df3f331e9a33d58bac7b7fd686). Essa última limpeza ainda não tem execução de CI associada; portanto, o resultado #170 valida a lógica de bloqueio e os testes, mas não o commit final exato.
