@@ -201,3 +201,20 @@ Também foi adicionado `worker/test/owner-session.test.js` com testes para cria�
 
 A próxima alteração deverá integrar o fluxo completo, atualizar os testes do Worker para sessões D1 e só então considerar S1 resolvido. Nenhuma chamada ao fornecedor, consulta de saldo ou geração foi feita nesta etapa.
 
+## Integração de sessão owner — fluxo real do Worker
+
+**Estado: integrada na branch; aguarda CI final e confirmação de configuração D1 em produção.**
+
+O Worker deixou de emitir/aceitar o token HMAC stateless do proprietário. O fluxo foi alterado para:
+- /api/auth/check: após validar a senha compartilhada, exige a migração D1 0002_lumi_accounts_and_billing e cria sessão opaca para lumi-owner-v1;
+- /api/auth/verify e rotas protegidas: resolvem a sessão pelo hash armazenado em lumi_account_sessions, verificando expiração, revogação e estado ativo da conta;
+- /api/auth/logout: revoga a sessão owner atual no D1, tal como já fazia para sessões de cliente;
+- se D1 ou o marcador de migração não estiver disponível, o login owner falha fechado e não emite token alternativo.
+
+O token em texto puro é devolvido apenas no login e o banco recebe somente o hash SHA-256. A resposta expiresAt mantém o formato Unix em segundos usado pelo frontend.
+
+Foram adaptados os testes do Worker para D1 mockado e adicionado teste de integração de rota cobrindo login, verify, logout e rejeição imediata do token revogado. Os testes isolados dos helpers cobrem também identidade owner e falha fechada quando a conta seed não existe.
+
+**Limitações que continuam:** a rotação da senha compartilhada não tem ainda uma versão de autenticação persistida que revogue automaticamente todas as sessões owner emitidas anteriormente. A sessão atual é revogável via logout, mas a mudança da senha deve ser tratada como etapa de hardening separada antes de considerar S1 totalmente encerrado. A configuração e migração D1 implantadas não foram inspecionadas nem alteradas nesta etapa.
+
+A execução de CI mais recente após esta integração ainda precisa concluir. O smoke test de produção continua fora do escopo; nenhuma rota de geração, consulta de saldo ou pós-processamento foi chamada.
