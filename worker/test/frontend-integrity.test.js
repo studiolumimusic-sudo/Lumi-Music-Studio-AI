@@ -69,7 +69,9 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Preparado · geração requer 20 créditos/);
   assert.match(html, /teste no iPhone pendente/);
   assert.match(html, /Em desenvolvimento · não integrado/);
-  assert.match(html, /apenas MusicAPI Sonic está ativo/);
+  assert.match(html, /Stable Audio 3\.0 está em avaliação para instrumentais e efeitos/);
+  assert.match(html, /não gera canto nem letras/);
+  assert.match(html, /1 motor ativo · candidato em análise/);
   assert.match(html, /sem motor de IA externo/);
   assert.match(html, /ferramentas profissionais de masterização continuam em desenvolvimento/);
   assert.match(html, /function invalidateLumiMixerExport/);
