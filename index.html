@@ -1797,7 +1797,12 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   }
   // Commit localStorage and IndexedDB as one guarded import operation.
   if(!importIsCurrent())throw new Error("A conta mudou durante a validação. A biblioteca não foi alterada.");
-  const importedGeneratedAudioIds=new Set(decodedAudio.filter(record=>record.module==="generated").map(record=>String(record.id)));
+  const existingAudioRecords=await listLumiAudioRecords(importAccountId);
+  if(!importIsCurrent())throw new Error("A conta mudou durante a validação do backup. Inicie novamente na conta correta.");
+  const importedGeneratedAudioIds=new Set([
+   ...existingAudioRecords.filter(record=>record.module==="generated").map(record=>String(record.id)),
+   ...decodedAudio.filter(record=>record.module==="generated").map(record=>String(record.id))
+  ]);
   for(const song of generatedSongs){if(song.localAudioId&&!importedGeneratedAudioIds.has(song.localAudioId))song.localAudioId="";}
   const keys=["lumiProjects","lumiIdeas","lumiGeneratedSongs"];
   const previous=Object.fromEntries(keys.map(key=>[key,lumiLocalGet(key)]));
