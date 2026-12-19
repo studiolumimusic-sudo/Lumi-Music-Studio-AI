@@ -24,7 +24,10 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /loadEngineCatalog/);
   assert.match(html, /engine_id:engineId/);
   assert.match(html, /api\/music\/credits\?engine_id=/);
-  assert.match(html, /if\(lumiAccountRole!=="customer"\|\|!lumiSessionToken\)/);
+  assert.match(html, /!lumiSessionToken\|\|!\["owner","customer"\]\.includes\(lumiAccountRole\)/);
+  assert.match(html, /data\.source!=="provider"/);
+  assert.match(html, /id="refreshCreditBalance"/);
+  assert.match(html, /Atualizar saldo de créditos/);
   assert.match(html, /data\.source!=="lumi"/);
   assert.match(html, /api\/music\/task\/.*engine_id=/);
   assert.match(html, /generationCost/);
@@ -81,7 +84,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Créditos e direitos/);
   assert.match(html, /rightsNotes/);
   assert.match(html, /lyricist:previous\.lyricist/);
-  assert.match(html, /saldo do fornecedor permanece reservado para a etapa final/);
+  assert.match(html, /Esta consulta não consome créditos/);
   assert.match(html, /Confirma o envio\?/);
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiEditingProjectId/);
