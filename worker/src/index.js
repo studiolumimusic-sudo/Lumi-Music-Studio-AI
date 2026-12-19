@@ -111,6 +111,18 @@ async function allowRateLimit(env, key) {
   return result.success === true;
 }
 
+async function accountSchemaReady(env) {
+  if (!env.LUMI_DB) return false;
+  try {
+    const row = await env.LUMI_DB.prepare(
+      "SELECT 1 AS ready FROM lumi_schema_migrations WHERE version = ? LIMIT 1"
+    ).bind("0002_lumi_accounts_and_billing").first();
+    return !!row;
+  } catch {
+    return false;
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = allowedOrigin(request, env);
@@ -138,7 +150,7 @@ export default {
       passwordAuthenticated = difference === 0;
     }
     if (url.pathname === "/api/auth/login" && request.method === "POST") {
-      if (!env.LUMI_DB) return json({ error: "Contas individuais ainda não estão configuradas." }, 503, origin);
+      if (!(await accountSchemaReady(env))) return json({ error: "Contas individuais ainda não estão configuradas." }, 503, origin);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       if (!(await allowRateLimit(env, "customer-login:" + clientIp))) {
         return json({ error: "Muitas tentativas. Aguarde um minuto e tente novamente." }, 429, origin);
@@ -159,7 +171,7 @@ export default {
     }
 
     if (url.pathname === "/api/auth/register" && request.method === "POST") {
-      if (!env.LUMI_DB) return json({ error: "Registo individual ainda não está configurado." }, 503, origin);
+      if (!(await accountSchemaReady(env))) return json({ error: "Registo individual ainda não está configurado." }, 503, origin);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       if (!(await allowRateLimit(env, "customer-register:" + clientIp))) {
         return json({ error: "Muitas tentativas de registo. Aguarde um minuto e tente novamente." }, 429, origin);
@@ -223,7 +235,7 @@ export default {
     }
 
     if (url.pathname === "/api/admin/invitations" && request.method === "POST") {
-      if (!env.LUMI_DB) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      if (!(await accountSchemaReady(env))) return json({error:"A administração de contas ainda não está configurada."},503,origin);
       const raw = await request.text();
       if (raw.length > 2000) return json({error:"Pedido muito grande."},413,origin);
       let body;
@@ -290,9 +302,10 @@ export default {
     }
 
     if (url.pathname === "/api/account/me" && request.method === "GET") {
+      const accountsEnabled = await accountSchemaReady(env);
       const balance = accountSession.internalCreditsUnlimited
         ? null
-        : (env.LUMI_DB ? await getAccountCreditBalance(env.LUMI_DB, accountSession.id) : accountSession.creditBalance);
+        : (accountsEnabled ? await getAccountCreditBalance(env.LUMI_DB, accountSession.id) : accountSession.creditBalance);
       return json({
         ok: true,
         account: {
@@ -304,7 +317,7 @@ export default {
           internalCreditsUnlimited: accountSession.internalCreditsUnlimited,
           creditBalance: balance,
           providerCreditsRequired: true,
-          individualCustomerAccountsEnabled: true
+          individualCustomerAccountsEnabled: accountsEnabled
         }
       }, 200, origin);
     }
