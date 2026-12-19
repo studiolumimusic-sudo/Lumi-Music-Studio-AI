@@ -113,6 +113,13 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /async function saveGeneratedSongLocally/);
   assert.match(html, /module:"generated"/);
   assert.match(html, /Cópia de áudio guardada neste dispositivo/);
+  assert.match(html, /function createGeneratedSongActions\(song,options=\{\}\)/);
+  assert.match(html, /Partilhar/);
+  assert.match(html, /Copiar link/);
+  assert.match(html, /Descarregar MP3/);
+  assert.match(html, /Remover da biblioteca/);
+  assert.match(html, /navigator\.share\(\{files:\[file\]/);
+  assert.match(html, /createGeneratedSongActions\(song,\{note,collectionInput,removeButton:remove\}\)/);
   assert.match(html, /30\*1024\*1024/);
   assert.match(html, /endereço fornecido pelo serviço, não uma cópia permanente do áudio/);
   assert.match(html, /updateGeneratedSong/);
