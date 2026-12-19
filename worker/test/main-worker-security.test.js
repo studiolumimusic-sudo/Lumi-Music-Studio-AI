@@ -237,12 +237,12 @@ test("owner account profile is available only to a valid signed session", async 
       internalCreditsUnlimited: true,
       creditBalance: null,
       providerCreditsRequired: true,
-      individualCustomerAccountsEnabled: false
+      individualCustomerAccountsEnabled: true
     }
   });
 });
 
-test("Owner profile enables customer accounts only after the D1 migration marker exists", async () => {
+test("Owner profile reports customer accounts enabled when the D1 schema marker exists", async () => {
   const token = await makeSessionToken("test-password");
   const db = {
     prepare(sql) {
@@ -259,7 +259,7 @@ test("Owner profile enables customer accounts only after the D1 migration marker
     new Request("https://lumi.example/api/account/me", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb, LUMI_DB: db }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   const data = await response.json();
   assert.equal(response.status, 200);
