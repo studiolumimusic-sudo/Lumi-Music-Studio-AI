@@ -1369,11 +1369,11 @@ async function processAudio(action,clipId,title,format='wav'){
  const cost=isDownload?2:action==='stems/basic'?30:75;
  const label=action==='stems/basic'?'separação básica (voz + instrumental)':action==='stems/full'?'separação completa multi-faixas':'exportação '+format.toUpperCase();
  if(!lumiAccountRole){alert('Não foi possível confirmar o perfil da conta.');return;}
- const balance=lumiAccountRole==="customer"?await loadCredits("musicapi"):null;
- if(lumiAccountRole==="customer"&&balance===null){alert('Não consegui confirmar o saldo Lumi. Por segurança, não enviei o pedido.');return;}
- if(lumiAccountRole==="customer"&&balance<cost){alert('Saldo insuficiente. Esta operação precisa de '+cost+' créditos Lumi e o saldo atual é '+balance+'.');return;}
+ const balance=await loadCredits("musicapi");
+ if(balance===null){alert('Não consegui confirmar o saldo. Por segurança, não enviei o pedido.');return;}
+ if(balance<cost){alert('Saldo insuficiente. Esta operação precisa de '+cost+' créditos e o saldo atual é '+balance+'.');return;}
  const warning=lumiAccountRole==="owner"
-  ?'A operação '+label+' consumirá '+cost+' créditos do fornecedor MusicAPI. O saldo do fornecedor não será consultado automaticamente. Confirma este custo?'
+  ?'A operação '+label+' consumirá '+cost+' créditos do fornecedor MusicAPI. Saldo atual: '+balance+'. Confirma este custo?'
   :'A operação '+label+' custa '+cost+' créditos Lumi. Saldo atual: '+balance+'. Saldo estimado depois: '+(balance-cost)+'. Deseja confirmar?';
  if(!window.confirm(warning))return;
  const output=document.getElementById('audioProcessingResult');
@@ -1509,16 +1509,14 @@ const showDetails=(data)=>{
 const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
 
 try{
- if(lumiAccountRole!=="owner"){
-  const availableCredits=await loadCredits(engineId);
-  if(availableCredits===null){
-   status.textContent='Não foi possível confirmar o saldo Lumi. Nenhum pedido foi enviado.';
-   return;
-  }
-  if(availableCredits<generationCost){
-   status.textContent='Saldo insuficiente para criar uma música. São necessários '+generationCost+' créditos. Nenhuma geração foi enviada.';
-   return;
-  }
+ const availableCredits=await loadCredits(engineId);
+ if(availableCredits===null){
+  status.textContent='Não foi possível confirmar o saldo de créditos. Nenhum pedido foi enviado.';
+  return;
+ }
+ if(availableCredits<generationCost){
+  status.textContent='Saldo insuficiente para criar uma música. São necessários '+generationCost+' créditos. Nenhuma geração foi enviada.';
+  return;
  }
  if(!lumiAccountRole){status.textContent='A confirmar o perfil e os privilégios da conta. Tenta novamente em instantes.';return;}
 const creditExplanation=lumiAccountRole==="owner"
