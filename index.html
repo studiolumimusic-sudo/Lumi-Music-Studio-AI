@@ -1062,7 +1062,7 @@ async function processAudio(action,clipId,title,format='wav'){
    const deadline=Date.now()+8*60*1000;let completed=false;
    while(Date.now()<deadline){
     await new Promise(resolve=>setTimeout(resolve,5000));
-    const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId)+'?engine_id='+encodeURIComponent(engineId),{headers:{'Authorization':'Bearer '+lumiSessionToken}});
+    const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiSessionToken}});
     const task=await check.json().catch(()=>({}));
     if(!check.ok&&check.status!==202&&check.status!==102)throw new Error(task.error||task.message||'Falha ao consultar o processamento.');
     data=task;const nestedStates=Array.isArray(task.data)?task.data.map(item=>String(item&&item.state||'').toLowerCase()):[];const state=String(task.state||task.status||(nestedStates.includes('failed')?'failed':nestedStates.includes('succeeded')?'succeeded':'')).toLowerCase();
@@ -1145,11 +1145,11 @@ try{
   status.textContent='Não consegui confirmar seu saldo. Por segurança, não enviei a geração.';
   return;
  }
- if(availableCredits<20){
-  status.textContent='Saldo insuficiente para criar uma música. São necessários 20 créditos. Nenhuma geração foi enviada.';
+ if(availableCredits<generationCost){
+  status.textContent='Saldo insuficiente para criar uma música. São necessários '+generationCost+' créditos. Nenhuma geração foi enviada.';
   return;
  }
- if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descrição serão enviados ao motor '+engineName+'. A criação consome '+generationCost+' créditos e normalmente gera 2 versões. Confirma o envio e a utilização dos créditos?')){
+ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descrição serão enviados ao motor '+engineName+'. A criação consome '+generationCost+' créditos. Confirma o envio e a utilização dos créditos?')){
   status.textContent='Geração cancelada. Nenhum crédito foi utilizado.';
   return;
  }
@@ -1159,7 +1159,7 @@ try{
   body:JSON.stringify(payload)
  });
  const data=await response.json().catch(()=>({error:'O servidor devolveu uma resposta que não é JSON.'}));
- loadCredits();
+ loadCredits(engineId);
  if(!response.ok){
   status.textContent=(data.error||data.message||'Não foi possível iniciar a geração.')+' (HTTP '+response.status+').';
   showDetails(data);
@@ -1168,7 +1168,7 @@ try{
 
  const taskId=data.task_id||data.id||(data.data&&data.data.task_id);
  if(!taskId){
-  status.textContent='A MusicAPI respondeu, mas não enviou o identificador da tarefa.';
+  status.textContent='O motor '+engineName+' respondeu, mas não enviou o identificador da tarefa.';
   showDetails(data);
   return;
  }
@@ -1179,7 +1179,7 @@ try{
 
  while(Date.now()<deadline){
   await wait(20000);
-  const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId),{headers:{'Authorization':'Bearer '+lumiSessionToken}});
+  const check=await fetch(LUMI_API_BASE+'/api/music/task/'+encodeURIComponent(taskId)+'?engine_id='+encodeURIComponent(engineId),{headers:{'Authorization':'Bearer '+lumiSessionToken}});
   const task=await check.json().catch(()=>({error:'Resposta inválida ao consultar a tarefa.'}));
   showDetails(task);
 
