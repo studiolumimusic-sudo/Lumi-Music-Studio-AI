@@ -43,3 +43,9 @@ test("customer generation reservations are account-scoped and support idempotent
   assert.match(migration, /task_id TEXT UNIQUE/);
   assert.match(migration, /CHECK \(status IN \('reserved', 'pending', 'succeeded', 'refunded'\)\)/);
 });
+
+test("account schema version is recorded for guarded activation", () => {
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_schema_migrations/);
+  assert.match(migration, /'0002_lumi_accounts_and_billing'/);
+  assert.match(migration, /invited_email TEXT NOT NULL/);
+});
