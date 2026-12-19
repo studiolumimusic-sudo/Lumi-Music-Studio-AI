@@ -270,6 +270,49 @@ export async function grantAccountCredits(db, { accountId, amount, idempotencyKe
   return { ok: true, balance: await getAccountCreditBalance(db, accountId) };
 }
 
+export async function reserveOwnerGenerationRequest(db, {
+  accountId, engineId, idempotencyKey, requestHash, now = new Date()
+}) {
+  if (accountId !== "lumi-owner-v1" ||
+      typeof engineId !== "string" || !/^[a-z0-9][a-z0-9_-]{1,39}$/.test(engineId) ||
+      typeof idempotencyKey !== "string" || !/^[A-Za-z0-9:_-]{8,120}$/.test(idempotencyKey) ||
+      typeof requestHash !== "string" || !/^[a-f0-9]{64}$/.test(requestHash)) {
+    return { ok: false, code: "INVALID_OWNER_GENERATION_REQUEST" };
+  }
+  const requestId = crypto.randomUUID();
+  const timestamp = now.toISOString();
+  try {
+    const result = await db.prepare(`
+      INSERT INTO lumi_owner_generation_requests
+        (request_id, account_id, idempotency_key, request_hash, engine_id, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, 'submitting', ?, ?)
+    `).bind(requestId, accountId, idempotencyKey, requestHash, engineId, timestamp, timestamp).run();
+    if ((result?.meta?.changes || 0) !== 1) {
+      return { ok: false, code: "OWNER_GENERATION_REQUEST_NOT_RESERVED" };
+    }
+    return { ok: true, requestId };
+  } catch {
+    return { ok: false, code: "DUPLICATE_OR_UNAVAILABLE_OWNER_GENERATION_LEDGER" };
+  }
+}
+
+export async function updateOwnerGenerationRequest(db, {
+  accountId, requestId, status, taskId = null, now = new Date()
+}) {
+  if (accountId !== "lumi-owner-v1" ||
+      typeof requestId !== "string" ||
+      !["pending", "unknown", "failed"].includes(status) ||
+      (taskId !== null && (typeof taskId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(taskId)))) {
+    return false;
+  }
+  const result = await db.prepare(`
+    UPDATE lumi_owner_generation_requests
+    SET status = ?, provider_task_id = ?, updated_at = ?
+    WHERE request_id = ? AND account_id = ? AND status = 'submitting'
+  `).bind(status, taskId, now.toISOString(), requestId, accountId).run();
+  return (result?.meta?.changes || 0) === 1;
+}
+
 export async function reserveGenerationCredits(db, { accountId, engineId, credits, idempotencyKey, now = new Date() }) {
   if (!Number.isSafeInteger(credits) || credits < 1 ||
       typeof idempotencyKey !== "string" || !/^[A-Za-z0-9:_-]{8,120}$/.test(idempotencyKey)) {
