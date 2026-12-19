@@ -662,13 +662,13 @@ a:hover{color:#d5e7ff}
 input,textarea,select{color:#f1f4f8}
 input::placeholder,textarea::placeholder{color:#8994a3}
 .lumi-signature-label,.lumi-signature-caption{color:#a6afbb}
-.lumi-signature-name{font-family:Georgia,"Times New Roman",serif}
+/* Keep the original handwritten author signature font from the base style. */
 #legal .panel h3,#legal .panel h4{color:#e7edf5}
 #legal .panel li{color:#d0d8e2;line-height:1.85;margin:.45rem 0}
 #legal .panel a{color:#a9c9ee}
 @media(prefers-reduced-motion:reduce){.lumi-player-visualizer i,.lumi-player-art-orbit{animation:none!important}}
 /* LUMI HOME PLAYER */
-.lumi-home-player{margin:0 0 24px;padding:20px;border:1px solid rgba(200,164,93,.28);border-radius:20px;background:radial-gradient(ellipse at 82% 0%,rgba(143,184,231,.09),transparent 42%),linear-gradient(145deg,#1d2026,#111317 72%);box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035);overflow:hidden}
+.lumi-home-player{margin:0 0 24px;padding:20px;border:1px solid rgba(214,177,91,.28);border-radius:20px;background:radial-gradient(ellipse at 82% 0%,rgba(214,177,91,.11),transparent 44%),linear-gradient(145deg,#282116 0%,#19191c 58%,#141416 100%);box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,241,202,.035);overflow:hidden}
 .lumi-player-topline,.lumi-player-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#aeb8c5;font-size:9px;font-weight:750;letter-spacing:1.8px}
 .lumi-player-live{display:flex;align-items:center;gap:7px;color:#c9b27e;letter-spacing:1.2px}
 .lumi-player-live i{width:6px;height:6px;border-radius:50%;background:#c8a45d;box-shadow:0 0 10px rgba(200,164,93,.65)}
@@ -705,11 +705,13 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 @keyframes lumi-player-orbit{to{transform:rotate(360deg)}}
 @media(max-width:600px){.lumi-home-player{padding:17px;border-radius:16px}.lumi-player-main{gap:12px}.lumi-player-art{width:66px;height:66px;flex-basis:66px}.lumi-player-info h3{font-size:17px}.lumi-player-controls{gap:10px}.lumi-player-volume{gap:6px;margin-left:3px}.lumi-player-volume input{width:56px}.lumi-player-visualizer{gap:2px}}
 
+/* Original Lumi palette for the home player and editorial studio heading */
+.lumi-studio-section-title{font-family:Georgia,"Times New Roman",serif;font-size:clamp(27px,5vw,34px);font-weight:500;font-style:italic;letter-spacing:-.035em;color:#e5c675;text-shadow:0 0 18px rgba(214,177,91,.1);margin:0 0 22px}
 </style>
 </head>
 <body>
 <header>
-<div class="logo"><img class="lumi-brand-mark" src="./icons/lumi-icon.svg" alt="" width="48" height="48"><span>LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></span></div>
+<div class="logo"><span>LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></span></div>
 </header>
 <div id="accessGate" class="lumi-entry-gate">
  <div class="lumi-entry-frame" aria-hidden="true"></div>
@@ -802,7 +804,7 @@ input::placeholder,textarea::placeholder{color:#8994a3}
  <div class="lumi-player-queue-head"><strong>PLAYLIST</strong><span id="lumiPlayerCount">0 faixas</span></div>
  <div id="lumiPlayerQueue" class="lumi-player-queue"><p>Guarde uma música em My Music para começar a sua playlist.</p></div>
 </section>
-<h2>Seu estúdio</h2>
+<h2 class="lumi-studio-section-title">Seu estúdio</h2>
 <div class="grid">
 <div class="module" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criação musical por letra e estilo.</p><span class="gold">Preparado · geração requer 20 créditos</span></div>
 <div class="module" onclick="show('voice')"><h3>🎙 Voice Lab</h3><p>Trabalho com gravações e vozes autorizadas.</p></div>
