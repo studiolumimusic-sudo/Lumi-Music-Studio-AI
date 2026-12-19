@@ -488,6 +488,52 @@ nav button.is-current:after{
  .lumi-signature-name{animation:none;background-position:50% 50%;filter:drop-shadow(0 0 8px rgba(226,190,111,.2))}
 }
 
+
+/* LUMI EDITORIAL SHIMMER — legible champagne typography across every studio module */
+.tab>h2,
+.tab .panel>h3,
+.tab .module h3{
+ font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;
+ font-style:italic;font-weight:500;letter-spacing:-.035em;
+ color:#ead7a6;
+ background:linear-gradient(108deg,#a9823d 0%,#e8ce8b 22%,#fff2cb 34%,#c5a45d 48%,#f8e6b2 62%,#a9823d 82%,#ead7a6 100%);
+ background-size:240% 100%;background-position:100% 50%;
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 0 9px rgba(214,177,91,.12));
+ animation:lumiTypeShimmer 7.2s ease-in-out infinite;
+}
+.tab>h2{font-size:clamp(28px,4.5vw,36px);line-height:1.22}
+.tab .panel>h3,.tab .module h3{font-size:clamp(17px,2.4vw,20px);line-height:1.3}
+.tab>h2:after{
+ background:linear-gradient(90deg,rgba(169,130,61,.3),#f5dfa0 48%,rgba(214,177,91,.08));
+ background-size:220% 100%;animation:lumiTypeRule 6.4s ease-in-out infinite;
+ box-shadow:0 0 12px rgba(214,177,91,.28),0 0 24px rgba(214,177,91,.08);
+}
+#generatedMusicLibrary strong,#ideasLibrary strong{
+ font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;
+ font-weight:600;letter-spacing:-.015em;
+ color:#ecd69e!important;
+ text-shadow:0 0 12px rgba(214,177,91,.16);
+}
+@keyframes lumiTypeShimmer{
+ 0%,12%{background-position:100% 50%;filter:drop-shadow(0 0 7px rgba(214,177,91,.08))}
+ 52%{background-position:0% 50%;filter:drop-shadow(0 0 13px rgba(240,213,141,.24))}
+ 88%,100%{background-position:-100% 50%;filter:drop-shadow(0 0 8px rgba(214,177,91,.1))}
+}
+@keyframes lumiTypeRule{
+ 0%,15%{background-position:100% 50%;opacity:.58}
+ 55%{background-position:0% 50%;opacity:1}
+ 90%,100%{background-position:-100% 50%;opacity:.62}
+}
+@media(prefers-reduced-motion:reduce){
+ .tab>h2,.tab .panel>h3,.tab .module h3{animation:none;background-position:50% 50%;filter:none}
+ .tab>h2:after{animation:none;background-position:50% 50%}
+}
+@media(max-width:600px){
+ .tab>h2{font-size:clamp(27px,7.2vw,33px)}
+ .tab .panel>h3,.tab .module h3{font-size:18px}
+}
+
 </style>
 </head>
 <body>
