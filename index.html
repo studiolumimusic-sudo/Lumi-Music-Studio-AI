@@ -705,11 +705,19 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 @keyframes lumi-player-orbit{to{transform:rotate(360deg)}}
 @media(max-width:600px){.lumi-home-player{padding:17px;border-radius:16px}.lumi-player-main{gap:12px}.lumi-player-art{width:66px;height:66px;flex-basis:66px}.lumi-player-info h3{font-size:17px}.lumi-player-controls{gap:10px}.lumi-player-volume{gap:6px;margin-left:3px}.lumi-player-volume input{width:56px}.lumi-player-visualizer{gap:2px}}
 
+
+/* Lumi language selector — native, offline, no paid translation API */
+.lumi-language-control{display:flex;align-items:center;gap:8px;margin-left:auto}
+.lumi-language-control label{font-size:9px;letter-spacing:1.6px;color:#b5afa4;font-weight:700}
+.lumi-language-control select{width:auto;min-width:112px;padding:9px 30px 9px 11px;border:1px solid rgba(214,177,91,.34);border-radius:999px;background:linear-gradient(145deg,#29251e,#171619);color:#e8d7ad;font-size:12px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:480px){.lumi-language-control label{display:none}.lumi-language-control select{min-width:100px;padding:8px 25px 8px 9px}}
 </style>
 </head>
 <body>
 <header>
 <div class="logo"><img class="lumi-brand-mark" src="./icons/lumi-icon.svg" alt="" width="48" height="48"><span>LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></span></div>
+<div class="lumi-language-control"><label for="lumiUiLanguage">LANGUAGE</label><select id="lumiUiLanguage" aria-label="Interface language"><option value="en">English</option><option value="pt-BR">Português</option><option value="fr">Français</option><option value="es">Español</option></select></div>
 </header>
 <div id="accessGate" class="lumi-entry-gate">
  <div class="lumi-entry-frame" aria-hidden="true"></div>
@@ -2800,6 +2808,41 @@ if("serviceWorker" in navigator){
  if(document.readyState==="complete")registerLumiWorker();
  else window.addEventListener("load",registerLumiWorker,{once:true});
 }
+
+/* Free built-in UI localization. No external translation service or per-use fee. */
+(function(){
+ const dictionaries={
+ en:{
+ "AN ORIGINAL SOUND EXPERIENCE":"AN ORIGINAL SOUND EXPERIENCE","Where purpose meets melody.":"Where purpose meets melody.","O teu espaço. A tua identidade sonora.":"Your space. Your sound identity.","LEVE O LUMI CONSIGO":"TAKE LUMI WITH YOU","Instalar o aplicativo":"Install the app","Adicione o Lumi à tela inicial e abra-o como um aplicativo, sem App Store ou Play Store.":"Add Lumi to your home screen and open it like an app, without the App Store or Play Store.","Instalar Lumi neste dispositivo":"Install Lumi on this device","iPhone (Safari)":"iPhone (Safari)","Toque em Partilhar → Adicionar à Tela de Início → Adicionar.":"Tap Share → Add to Home Screen → Add.","Android e computador":"Android and desktop","Use “Instalar aplicação” ou “Adicionar ao ecrã inicial” no menu do navegador, quando disponível.":"Use “Install app” or “Add to Home Screen” in your browser menu, when available.","A instalação fica disponível quando esta versão estiver publicada num endereço HTTPS.":"Installation will be available when this version is published at an HTTPS address.","ACESSO DO UTILIZADOR":"USER SIGN IN","E-mail da conta":"Account email","Senha da conta":"Account password","Senha pessoal":"Your password","Entrar na minha conta":"Sign in to my account","Tenho um convite para criar conta":"I have an invitation to create an account","Código de convite":"Invitation code","Código enviado pelo Lumi":"Code sent by Lumi","Nome":"Name","Teu nome":"Your name","E-mail":"Email","Criar senha (mínimo 12 caracteres)":"Create password (at least 12 characters)","Criar conta":"Create account","Acesso reservado ao proprietário":"Owner access","SENHA DO PROPRIETÁRIO":"OWNER PASSWORD","Senha Owner":"Owner password","Entrar como Owner":"Sign in as Owner","Ao continuar, consulta os":"By continuing, you agree to the Lumi","termos, direitos autorais e privacidade":"terms, copyright and privacy policy","do Lumi.":" .","Área privada. O acesso do proprietário e as contas de clientes são separados.":"Private area. Owner access and customer accounts are separate.","THE SOUND OF YOUR VISION":"THE SOUND OF YOUR VISION","Não apenas crie música. Dê vida à sua identidade sonora.":"Don't just create music. Give life to your sound identity.","Entrar no universo Lumi":"Enter the Lumi universe","NOW PLAYING":"NOW PLAYING","SUA BIBLIOTECA MUSICAL":"YOUR MUSIC LIBRARY","Escolha uma música":"Choose a track","As músicas guardadas aparecerão aqui.":"Your saved tracks will appear here.","Posição da música":"Track position","Música anterior":"Previous track","Próxima música":"Next track","Anterior":"Previous","Reproduzir":"Play","Volume":"Volume","VOLUME":"VOLUME","As músicas guardadas em My Music serão carregadas neste tocador.":"Tracks saved in My Music will appear in this player.","PLAYLIST":"PLAYLIST","faixas":"tracks","Guarde uma música em My Music para começar a sua playlist.":"Save a track in My Music to start your playlist.","Seu estúdio":"Your Studio","Criação musical por letra e estilo.":"Create music from lyrics and style.","Preparado · geração requer 20 créditos":"Ready · generation requires 20 credits","Trabalho com gravações e vozes autorizadas.":"Work with recordings and authorized voices.","Produção e processamento de áudio.":"Audio production and processing.","Biblioteca de projetos musicais.":"Music project library.","Espaço de ideias e composição.":"Ideas and songwriting space.","Painel central e acesso aos módulos do estúdio.":"Central dashboard and studio modules.","Nome da música":"Track title","Estilo musical":"Music style","Tipo de voz":"Vocal type","Idioma principal":"Song language","Motor de geração":"Generation engine","A carregar motores...":"Loading engines...","A consultar os motores disponíveis. A geração só será enviada após confirmar o motor e o custo.":"Checking available engines. Generation will only be submitted after you confirm the engine and cost.","Letra":"Lyrics","Escreva sua letra aqui...":"Write your lyrics here...","Descrição do som":"Sound description","Créditos e direitos (opcional)":"Credits and rights (optional)","Registe os créditos e as autorizações relevantes. Estes dados ficam privados no projeto e entram no backup; não substituem contratos ou licenças.":"Record relevant credits and permissions. This information stays private in the project and is included in backups; it does not replace contracts or licences.","Letrista":"Lyricist","Nome do autor da letra":"Lyricist's name","Compositor":"Composer","Nome do compositor":"Composer's name","Produtor / arranjador":"Producer / arranger","Nome do produtor ou arranjador":"Producer or arranger's name","Notas de direitos e autorizações":"Rights and permissions notes","Novo projeto":"New project","Salvar projeto":"Save project","Gerar música":"Generate music","Ferramentas de áudio — prévia gratuita":"Audio tools — free preview","Terminar sessão":"Sign out","Segurança da conta":"Account security","Senha atual":"Current password","Nova senha (mínimo 12 caracteres)":"New password (at least 12 characters)","Confirmar nova senha":"Confirm new password","Alterar senha":"Change password","Voice Lab · ferramentas locais":"Voice Lab · local tools","Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.":"Import a recording, listen, adjust volume and record through your microphone when your browser allows it.","Selecionar áudio":"Select audio","● Gravar voz":"● Record voice","■ Parar gravação":"■ Stop recording","Editor de áudio local":"Local audio editor","Escolher áudio para editar":"Choose audio to edit","Processar e exportar WAV":"Process and export WAV","Studio Mixer":"Studio Mixer","Adicionar faixa":"Add track","▶ Reproduzir todas":"▶ Play all","■ Parar todas":"■ Stop all","Exportação local":"Local export","Exportar mixagem WAV":"Export WAV mix","Guardar mixagem WAV":"Save WAV mix","My Music":"My Music","Backup e recuperação":"Backup and restore","Exportar backup":"Export backup","Importar backup":"Import backup","Sua biblioteca está vazia.":"Your library is empty.","Músicas geradas":"Generated tracks","Mostrar":"Show","Todas as músicas":"All tracks","Favoritas":"Favourites","Pasta de Ideias":"Ideas folder","Criar ou organizar ideias":"Create or organize ideas","Lumi Intelligence":"Lumi Intelligence","Tema ou sentimento":"Theme or feeling","Estrutura":"Structure","Criar rascunho":"Create draft","Guardar ideia":"Save idea","Studio System":"Studio System","Centro de controlo Lumi":"Lumi Control Centre","Fluxo de produção":"Production workflow","Abrir criação":"Open Creator","Abrir Voice Lab":"Open Voice Lab","Abrir Mixer":"Open Mixer","Abrir biblioteca":"Open library","Ferramentas do estúdio":"Studio tools","Recursos em desenvolvimento":"In development","Direitos":"Rights","Home":"Home","Create":"Create","Voice":"Voice","Mixer":"Mixer","Library":"Library","Ideias":"Ideas","LANGUAGE":"LANGUAGE"
+ },
+ "pt-BR":{},
+ fr:{},
+ es:{}
+ };
+ const base=dictionaries.en;
+ dictionaries["pt-BR"]=Object.fromEntries(Object.keys(base).map(k=>[k,k]));
+ dictionaries.fr=Object.fromEntries(Object.keys(base).map(k=>[k,k]));
+ dictionaries.es=Object.fromEntries(Object.keys(base).map(k=>[k,k]));
+ const localeKey="lumi_ui_language_v1";
+ const select=document.getElementById("lumiUiLanguage");
+ if(!select)return;
+ function apply(lang){
+  const dict=dictionaries[lang]||base;
+  document.documentElement.lang=lang;
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(node=>{const raw=node.nodeValue;const key=raw.trim();if(dict[key]&&dict[key]!==key)node.nodeValue=raw.replace(key,dict[key]);});
+  document.querySelectorAll("[placeholder],[aria-label],[title]").forEach(el=>{
+   ["placeholder","aria-label","title"].forEach(attr=>{const value=el.getAttribute(attr);if(value&&dict[value]&&dict[value]!==value)el.setAttribute(attr,dict[value]);});
+  });
+  select.value=lang;
+ }
+ let saved="en";try{saved=localStorage.getItem(localeKey)||"en"}catch(_){}
+ select.value=dictionaries[saved]?saved:"en";
+ apply(select.value);
+ select.addEventListener("change",()=>{const lang=select.value;try{localStorage.setItem(localeKey,lang)}catch(_){};location.reload();});
+})();
+
 </script>
 </body>
 </html>
