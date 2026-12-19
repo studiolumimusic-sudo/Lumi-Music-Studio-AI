@@ -892,6 +892,7 @@ async function loadEngineCatalog(){
   lumiEngineCatalog.forEach(engine=>{const option=document.createElement("option");option.value=engine.id;option.textContent=engine.name;select.appendChild(option);});
   select.value=lumiEngineCatalog[0].id;
   select.disabled=lumiEngineCatalog.length<=1;
+  select.onchange=()=>loadCredits(select.value);
   if(note)note.textContent=lumiEngineCatalog.length===1?"Motor ativo: "+lumiEngineCatalog[0].name+". Outros motores aparecerão aqui quando forem integrados e validados.":"Selecione o motor desejado. O custo e o saldo serão confirmados antes de qualquer geração.";
   return lumiEngineCatalog;
  }catch(error){
