@@ -345,8 +345,13 @@ export default {
       return json({ ok: true, engines: engines.list() }, 200, origin);
     }
 
-    // Read-only balance check. This endpoint never starts a paid task.
+    // Provider balance checks are intentionally paused until the final cost-review stage.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
+      return json({error:"A consulta de créditos está reservada para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
+    }
+
+    // Read-only balance check is deliberately unreachable while cost review is paused.
+    if (false && url.pathname === "/api/music/credits" && request.method === "GET") {
       const engineId = url.searchParams.get("engine_id") || "musicapi";
       const engine = engines.get(engineId);
       if (!engine || engine.status !== "active") {
@@ -366,6 +371,10 @@ export default {
     }
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
+      return json({error:"A geração real está reservada para a etapa final, após confirmação de custos.",code:"GENERATION_STAGE_PAUSED"},423,origin);
+    }
+
+    if (false && url.pathname === "/api/music/create" && request.method === "POST") {
       // Apply the short burst limit per customer account; keep a separate Owner/IP bucket.
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       const generationLimitKey = accountSession.role === "customer"
@@ -493,6 +502,10 @@ export default {
     // and reconciliation are implemented for provider-billed operations.
     const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (audioAction && request.method === "POST") {
+      return json({error:"O processamento pago está reservado para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
+    }
+
+    if (false && audioAction && request.method === "POST") {
       if (accountSession.role !== "owner") {
         return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
       }
