@@ -341,8 +341,8 @@ export default {
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
       return json({error:"A consulta de créditos está reservada para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
     }
-    if (url.pathname === "/api/music/create" && request.method === "POST") {
-      return json({error:"A geração real está reservada para a etapa final, após confirmação de custos.",code:"GENERATION_STAGE_PAUSED"},423,origin);
+    if (url.pathname === "/api/music/create" && request.method === "POST" && accountSession.role !== "owner") {
+      return json({error:"A geração para contas de cliente será habilitada numa etapa posterior.",code:"CUSTOMER_GENERATION_PAUSED"},423,origin);
     }
     const pausedAudioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (pausedAudioAction && request.method === "POST") {
@@ -471,13 +471,23 @@ export default {
           return json({error:message,code:reservation.code},status,origin);
         }
       }
-      // Owner operations are deliberately disabled until a persisted cost-consent,
-      // idempotency and reconciliation ledger exists for provider-billed actions.
+      // Owner generation is allowed only after the frontend's explicit per-request
+      // confirmation. The idempotency key is mandatory; never infer consent from login.
       if (accountSession.role === "owner") {
-        return json({
-          error: "A geração do proprietário está temporariamente bloqueada até existir confirmação explícita de custo e proteção contra repetição.",
-          code: "OWNER_COST_APPROVAL_REQUIRED"
-        }, 403, origin);
+        const providerCostConsent = body.provider_cost_consent === true;
+        const idempotencyKey = request.headers.get("Idempotency-Key") || body.idempotency_key || "";
+        if (!providerCostConsent) {
+          return json({
+            error: "Confirme explicitamente o custo do fornecedor antes de gerar.",
+            code: "OWNER_COST_APPROVAL_REQUIRED"
+          }, 403, origin);
+        }
+        if (!/^[A-Za-z0-9:_-]{8,120}$/.test(idempotencyKey)) {
+          return json({
+            error: "Chave de pedido inválida. Atualize o estúdio e confirme novamente.",
+            code: "IDEMPOTENCY_KEY_REQUIRED"
+          }, 400, origin);
+        }
       }
       const result = await engines.generate(engineId, payload);
       if (!result.ok) {
