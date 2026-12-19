@@ -501,10 +501,13 @@ export default {
           accountId: accountSession.id, engineId, idempotencyKey, requestHash
         });
         if (!ownerRequestReservation.ok) {
+          const ledgerUnavailable = ownerRequestReservation.code === "OWNER_GENERATION_LEDGER_UNAVAILABLE";
           return json({
-            error: "Este pedido já foi registado ou o registo de segurança ainda não está disponível. Não repita a geração; verifique o histórico primeiro.",
+            error: ledgerUnavailable
+              ? "O registo seguro de geração ainda não foi instalado. Nenhuma música foi enviada."
+              : "Este pedido já foi registado. Não repita a geração; verifique o histórico primeiro.",
             code: ownerRequestReservation.code
-          }, 409, origin);
+          }, ledgerUnavailable ? 503 : 409, origin);
         }
       }
       const result = await engines.generate(engineId, payload);
