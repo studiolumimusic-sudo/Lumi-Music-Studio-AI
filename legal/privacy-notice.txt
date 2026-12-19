@@ -1,0 +1,32 @@
+LUMI MUSIC STUDIO AI — AVISO DE PRIVACIDADE E PROTEÇÃO DE DADOS
+Versão operacional inicial — 19/12/2026
+
+1. RESPONSÁVEL E CONTACTO
+Projeto: Lumi Music Studio AI. Contacto operacional para questões de privacidade: danielafonsodaniel62@gmail.com. A identificação jurídica completa do operador e os dados formais de contacto deverão ser acrescentados antes da abertura comercial.
+
+2. DADOS QUE PODEM SER TRATADOS
+• Dados de conta: nome, e-mail, credenciais armazenadas sob forma de hash e estado da conta.
+• Dados de autenticação: tokens de sessão, datas de criação, expiração e revogação, registos técnicos e controlos de segurança.
+• Conteúdos do utilizador: projetos, ideias, letras, descrições, metadados de créditos e autorizações, ficheiros de áudio e preferências que o utilizador guarda.
+• Dados técnicos: informação necessária ao funcionamento, prevenção de abuso, diagnóstico e segurança.
+
+3. FINALIDADES
+Criar e administrar contas; autenticar utilizadores; guardar e sincronizar projetos; executar pedidos de geração musical; gerir créditos internos quando aplicável; prestar suporte; prevenir fraude, abuso e acesso não autorizado; cumprir obrigações legais.
+
+4. PARTILHA COM FORNECEDORES
+Quando o utilizador solicita geração musical, os campos necessários — incluindo título, letra, estilo, idioma e descrição — são enviados ao motor externo selecionado. A infraestrutura de alojamento, autenticação e armazenamento pode ser fornecida por prestadores tecnológicos, incluindo serviços Cloudflare e GitHub Pages. Cada fornecedor pode tratar dados segundo os seus próprios termos e políticas. Não inserir conteúdo confidencial ou dados pessoais desnecessários nos pedidos.
+
+5. ARMAZENAMENTO E SEGURANÇA
+O Lumi utiliza autenticação por sessão, controlos de acesso no backend e separação de registos por conta na biblioteca em nuvem. Alguns dados e ficheiros podem permanecer no dispositivo do utilizador. Nenhum sistema pode garantir segurança absoluta. Os prazos de conservação dependem da finalidade, dos requisitos legais e dos fornecedores; os prazos específicos deverão ser publicados quando forem formalmente definidos.
+
+6. DIREITOS DOS TITULARES
+O titular pode solicitar informação, acesso, correção ou eliminação de dados pessoais, nos termos da lei aplicável, através do contacto indicado. A verificação de identidade poderá ser necessária. Alguns registos poderão ter de ser conservados quando exista obrigação legal ou necessidade legítima de segurança.
+
+7. MENORES E DADOS DE TERCEIROS
+Não enviar dados de menores ou dados sensíveis sem fundamento legal, autorização e salvaguardas adequadas. Não carregar voz, imagem ou informação de terceiros sem consentimento e direitos necessários.
+
+8. ALTERAÇÕES
+Este aviso pode ser atualizado quando as funcionalidades, fornecedores ou requisitos legais mudarem. A versão e data de atualização devem ser consultadas nesta página.
+
+NOTA IMPORTANTE
+Documento operacional inicial. Antes da abertura a utilizadores externos, confirmar o responsável jurídico, bases legais, prazos de conservação, transferências internacionais, subprocessadores, canal de exercício de direitos e requisitos da LGPD e demais leis aplicáveis. Este texto não é aconselhamento jurídico.
