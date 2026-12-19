@@ -102,7 +102,11 @@ async function resolveRequestAccount(token, env) {
     };
   }
   if (!env.LUMI_DB) return null;
-  return resolveAccountSession(env.LUMI_DB, token);
+  try {
+    return await resolveAccountSession(env.LUMI_DB, token);
+  } catch {
+    return null;
+  }
 }
 
 async function allowRateLimit(env, key) {
@@ -515,9 +519,9 @@ export default {
       if (accountSession.role === "customer") {
         if (!env.LUMI_DB) return json({error:"O histórico de tarefas ainda não está configurado."},503,origin);
         const ownedTask = await env.LUMI_DB.prepare(
-          "SELECT charge_id FROM lumi_generation_charges WHERE account_id = ? AND task_id = ? LIMIT 1"
+          "SELECT charge_id, engine_id FROM lumi_generation_charges WHERE account_id = ? AND task_id = ? LIMIT 1"
         ).bind(accountSession.id,taskId).first();
-        if (!ownedTask) return json({error:"Tarefa não encontrada nesta conta."},404,origin);
+        if (!ownedTask || ownedTask.engine_id !== engineId) return json({error:"Tarefa não encontrada nesta conta."},404,origin);
       }
       const result = await engines.getTask(engineId, taskId);
       if (!result.ok) {
