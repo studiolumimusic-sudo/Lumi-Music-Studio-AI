@@ -793,15 +793,18 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   let audioBytes=0;
   const decodedAudio=[];
   for(const [index,item] of incomingAudio.entries()){
-   if(!item||typeof item.data!=="string"||!["voice","mixer"].includes(item.module))throw new Error("O backup contém um áudio inválido.");
-   const estimatedBytes=Math.floor(item.data.length*3/4);
+   if(!item||typeof item.data!=="string"||!item.data.length||!["voice","mixer"].includes(item.module))throw new Error("O backup contém um áudio inválido.");
+   if(item.data.length>40*1024*1024||!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(item.data))throw new Error("O backup contém dados de áudio inválidos ou corrompidos.");
+   const estimatedBytes=Math.max(0,Math.floor(item.data.length*3/4)-(item.data.endsWith("==")?2:item.data.endsWith("=")?1:0));
    audioBytes+=estimatedBytes;
    if(audioBytes>30*1024*1024)throw new Error("Os áudios do backup ultrapassam 30 MB no total.");
+   const blob=lumiBase64ToBlob(item.data,item.type);
+   if(blob.size!==estimatedBytes)throw new Error("O tamanho de um áudio do backup não corresponde aos dados recebidos.");
    decodedAudio.push({
-    id:String(item.id||("restored-"+Date.now()+"-"+index)),
-    module:item.module,name:String(item.name||("audio-"+(index+1))),
-    type:String(item.type||"application/octet-stream"),
-    blob:lumiBase64ToBlob(item.data,item.type),
+    id:String(item.id||("restored-"+Date.now()+"-"+index)).slice(0,140),
+    module:item.module,name:String(item.name||("audio-"+(index+1))).slice(0,180),
+    type:String(item.type||"application/octet-stream").slice(0,100),
+    blob,
     savedAt:item.savedAt||backup.exportedAt||new Date().toISOString()
    });
   }
@@ -821,9 +824,13 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   }
   renderProjects();renderIdeas();renderGeneratedSongs();
   await restoreLumiAudioLibrary();
-  lumiBackupStatus("Importação concluída: "+incomingProjects.length+" projeto(s), "+incomingIdeas.length+" ideia(s) e "+decodedAudio.length+" áudio(s) recuperados. A sincronizar projetos e ideias com a nuvem...");
-  await syncCloudData();
-  lumiBackupStatus("Backup importado. Projetos e ideias foram enviados para a sincronização da nuvem; "+generatedSongs.length+" música(s) guardadas e "+decodedAudio.length+" áudio(s) foram restaurados neste dispositivo.");
+  lumiBackupStatus("Backup importado neste dispositivo: "+incomingProjects.length+" projeto(s), "+incomingIdeas.length+" ideia(s), "+generatedSongs.length+" música(s) guardadas e "+decodedAudio.length+" áudio(s). A sincronização com a nuvem está a decorrer...");
+  try{
+   await syncCloudData();
+   lumiBackupStatus("Backup importado. Projetos e ideias foram sincronizados com a nuvem; músicas guardadas e áudios foram restaurados neste dispositivo.");
+  }catch(syncError){
+   lumiBackupStatus("Backup importado e preservado neste dispositivo. A sincronização com a nuvem ficou pendente: "+syncError.message);
+  }
  }catch(error){lumiBackupStatus("Não foi possível importar o backup: "+error.message);}
 });
 // ===== LUMI AUDIO STORAGE (IndexedDB) =====

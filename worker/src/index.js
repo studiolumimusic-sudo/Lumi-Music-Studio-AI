@@ -105,6 +105,14 @@ export default {
     }
     if (url.pathname === "/api/auth/check" && request.method === "POST") {
       if (!configuredPassword) return json({ error: "Proteção de acesso não configurada." }, 503, origin);
+      // Use a separate key prefix in the existing rate-limit namespace. This
+      // gives login attempts their own counter without changing generation quotas
+      // or requiring a new Cloudflare binding/namespace.
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: "auth:" + clientIp });
+      if (!success) {
+        return json({ error: "Muitas tentativas de acesso. Aguarde um minuto e tente novamente." }, 429, origin);
+      }
       if (!passwordAuthenticated) return json({ error: "Senha incorreta." }, 401, origin);
       const session = await createSessionToken(configuredPassword);
       return json({ok:true,token:session.token,expiresAt:session.expiresAt},200,origin);
