@@ -136,6 +136,53 @@ export default {
       for (let i = 0; i < configuredPassword.length; i++) difference |= suppliedCredential.charCodeAt(i) ^ configuredPassword.charCodeAt(i);
       passwordAuthenticated = difference === 0;
     }
+    if (url.pathname === "/api/auth/login" && request.method === "POST") {
+      if (!env.LUMI_DB) return json({ error: "Contas individuais ainda não estão configuradas." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!(await allowRateLimit(env, "customer-login:" + clientIp))) {
+        return json({ error: "Muitas tentativas. Aguarde um minuto e tente novamente." }, 429, origin);
+      }
+      const raw = await request.text();
+      if (raw.length > 4000) return json({ error: "Pedido muito grande." }, 413, origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({ error: "Dados de acesso inválidos." }, 400, origin); }
+      const result = await loginCustomer(env.LUMI_DB, { email: body?.email, password: body?.password });
+      if (!result.ok) {
+        const status = result.code === "ACCOUNT_NOT_ACTIVE" ? 403 : 401;
+        const message = result.code === "ACCOUNT_NOT_ACTIVE"
+          ? "A conta ainda aguarda aprovação ou está temporariamente indisponível."
+          : "E-mail ou senha inválidos.";
+        return json({ error: message }, status, origin);
+      }
+      return json({ ok: true, token: result.token, expiresAt: result.expiresAt, account: result.account }, 200, origin);
+    }
+
+    if (url.pathname === "/api/auth/register" && request.method === "POST") {
+      if (!env.LUMI_DB) return json({ error: "Registo individual ainda não está configurado." }, 503, origin);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!(await allowRateLimit(env, "customer-register:" + clientIp))) {
+        return json({ error: "Muitas tentativas de registo. Aguarde um minuto e tente novamente." }, 429, origin);
+      }
+      const raw = await request.text();
+      if (raw.length > 5000) return json({ error: "Pedido muito grande." }, 413, origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({ error: "Dados de registo inválidos." }, 400, origin); }
+      const result = await registerCustomer(env.LUMI_DB, {
+        inviteToken: body?.invite_token,
+        email: body?.email,
+        displayName: body?.display_name,
+        password: body?.password
+      });
+      if (!result.ok) {
+        return json({ error: "Convite inválido, expirado ou incompatível com o e-mail informado. Confirme os dados com o administrador." }, 400, origin);
+      }
+      return json({
+        ok: true,
+        status: "pending",
+        message: "Registo recebido. A conta ficará disponível depois da aprovação do proprietário."
+      }, 201, origin);
+    }
+
     if (url.pathname === "/api/auth/check" && request.method === "POST") {
       if (!configuredPassword) return json({ error: "Proteção de acesso não configurada." }, 503, origin);
       // Use a separate key prefix in the existing rate-limit namespace. This
@@ -151,8 +198,16 @@ export default {
       return json({ok:true,token:session.token,expiresAt:session.expiresAt},200,origin);
     }
     if (url.pathname === "/api/auth/verify" && request.method === "POST") {
-      const valid = await verifySessionToken(suppliedCredential,configuredPassword);
-      return valid ? json({ok:true},200,origin) : json({error:"Sessão inválida ou expirada."},401,origin);
+      const account = await resolveRequestAccount(suppliedCredential, env);
+      return account ? json({ok:true,account},200,origin) : json({error:"Sessão inválida ou expirada."},401,origin);
+    }
+    if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+      const account = await resolveRequestAccount(suppliedCredential, env);
+      if (!account) return json({error:"Sessão inválida ou expirada."},401,origin);
+      if (account.role === "customer" && env.LUMI_DB) {
+        await revokeAccountSession(env.LUMI_DB, suppliedCredential);
+      }
+      return json({ok:true},200,origin);
     }
     // The shared password is accepted only by /api/auth/check. All music and
     // cloud-facing operations require a short-lived signed session token.
