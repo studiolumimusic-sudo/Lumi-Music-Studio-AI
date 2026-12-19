@@ -910,7 +910,15 @@ const LUMI_API_BASE = "https://lumi-music-api.studiolumimusic.workers.dev";
 const LUMI_CLOUD_API_BASE = "https://lumi-music-cloud-api.studiolumimusic.workers.dev";
 let lumiSessionToken = "";
 let lumiAccountRole = "";
+let lumiAccountId = "lumi-owner-v1";
 let lumiEngineCatalog = [];
+
+function lumiStorageKey(key){
+ return lumiAccountId==="lumi-owner-v1"?key:String(key)+"::"+lumiAccountId;
+}
+function lumiLocalGet(key){return localStorage.getItem(lumiStorageKey(key));}
+function lumiLocalSet(key,value){return localStorage.setItem(lumiStorageKey(key),value);}
+function lumiLocalRemove(key){return localStorage.removeItem(lumiStorageKey(key));}
 function getLumiEngineMeta(engineId){return lumiEngineCatalog.find(engine=>engine.id===engineId)||null;}
 async function loadEngineCatalog(){
  const select=document.getElementById("engineSelect");
@@ -970,6 +978,7 @@ async function loadEngineCatalog(){
    }
    lumiSessionToken = data.token;
    lumiAccountRole = "owner";
+   lumiAccountId = "lumi-owner-v1";
    try { sessionStorage.setItem("lumiSessionToken", data.token); } catch (_) {}
    input.value = "";
    document.getElementById("accessGate").remove();
@@ -1015,6 +1024,7 @@ document.getElementById("customerLoginForm")?.addEventListener("submit",async ev
   }
   lumiSessionToken=data.token;
   lumiAccountRole=data.account?.role||"customer";
+  lumiAccountId=String(data.account?.id||"");
   try{sessionStorage.setItem("lumiSessionToken",data.token);}catch(_){}
   document.getElementById("customerPassword").value="";
   document.getElementById("accessGate").remove();
@@ -1075,6 +1085,7 @@ async function restoreLumiSession() {
   if (!response.ok) throw new Error("Sessão expirada ou inválida.");
   const verifiedSession = await response.json().catch(()=>({}));
   lumiAccountRole = verifiedSession.account?.role || "";
+  lumiAccountId = String(verifiedSession.account?.id || "");
   lumiSessionToken = savedToken;
   document.getElementById("accessGate").remove();
   loadAccountProfile();
@@ -1180,6 +1191,7 @@ async function loadAccountProfile(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.account)throw new Error('Perfil indisponível');
   lumiAccountRole=data.account.role||"";
+  lumiAccountId=String(data.account.id||"lumi-owner-v1");
   const customerAccountsEnabled=data.account.individualCustomerAccountsEnabled===true;
   const adminPanel=document.getElementById("ownerAdminPanel");
   if(adminPanel)adminPanel.hidden=data.account.role!=="owner"||!customerAccountsEnabled;
