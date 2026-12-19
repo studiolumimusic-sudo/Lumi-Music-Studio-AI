@@ -1845,15 +1845,19 @@ async function restoreLumiAudioLibrary(){
   const voiceRecords=records.filter(x=>x.module==="voice"&&x.blob).sort((a,b)=>new Date(b.savedAt||0)-new Date(a.savedAt||0));
   if(voiceRecords.length){
    const latest=voiceRecords[0];
-   const url=URL.createObjectURL(latest.blob);player.src=url;player.dataset.url=url;
+   const voicePlayer=document.getElementById("voicePlayer");
+   const url=URL.createObjectURL(latest.blob);
+   if(voicePlayer){voicePlayer.src=url;voicePlayer.dataset.url=url;}else URL.revokeObjectURL(url);
    lumiLatestVoiceBlob=latest.blob;lumiLatestVoiceName=latest.name||"lumi-voice-recording.webm";
    if(downloadLink)downloadLink.hidden=false;
    if(voiceStatus)voiceStatus.textContent=voiceRecords.length+" áudio(s) do Voice Lab recuperado(s) nesta conta. Mais recente: "+latest.name;
   }
   const mixerRecords=records.filter(x=>x.module==="mixer"&&x.blob).sort((a,b)=>new Date(a.savedAt||0)-new Date(b.savedAt||0)).slice(-4);
-  const host=document.getElementById("mixerTracks");host.replaceChildren();mixerCount=0;
-  if(mixerRecords.length)mixerRecords.forEach(record=>addMixerTrack(record));
-  else addMixerTrack();
+  const host=document.getElementById("mixerTracks");mixerCount=0;
+  if(host){host.replaceChildren();
+   if(mixerRecords.length)mixerRecords.forEach(record=>addMixerTrack(record));
+   else addMixerTrack();
+  }
   const status=document.getElementById("mixerStatus");
   if(status)status.textContent=mixerRecords.length?mixerRecords.length+" faixa(s) recuperada(s) do armazenamento local desta conta.":"Ainda não há faixas do Mixer nesta conta.";
   renderGeneratedSongs();
