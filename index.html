@@ -102,6 +102,14 @@ h1{font-size:clamp(28px,8vw,38px)}
 <select id="language"><option value="Português de Angola">Português de Angola</option><option value="Português do Brasil">Português do Brasil</option><option value="English">English</option><option value="Español">Español</option><option value="Français">Français</option><option value="Instrumental / sem voz">Instrumental / sem voz</option></select>
 <label for="lyrics">Letra <span id="lyricsCount" class="gold">0/5.000</span></label><textarea id="lyrics" maxlength="5000" placeholder="Escreva sua letra aqui..."></textarea>
 <label for="description">Descrição do som <span id="descriptionCount" class="gold">0/400</span></label><input id="description" maxlength="400" placeholder="Ex.: romântico, dançante, cinematográfico">
+<details class="module" style="cursor:default;margin-top:14px">
+ <summary style="cursor:pointer;color:#d6b15b">Créditos e direitos (opcional)</summary>
+ <p>Registe os créditos e as autorizações relevantes. Estes dados ficam privados no projeto e entram no backup; não substituem contratos ou licenças.</p>
+ <label for="lyricist">Letrista</label><input id="lyricist" maxlength="120" placeholder="Nome do autor da letra">
+ <label for="composer">Compositor</label><input id="composer" maxlength="120" placeholder="Nome do compositor">
+ <label for="producer">Produtor / arranjador</label><input id="producer" maxlength="120" placeholder="Nome do produtor ou arranjador">
+ <label for="rightsNotes">Notas de direitos e autorizações</label><textarea id="rightsNotes" maxlength="1000" placeholder="Ex.: composição original; coautoria autorizada; licença de sample arquivada..."></textarea>
+</details>
 <button type="button" onclick="newProject()">Novo projeto</button>
 <button type="button" onclick="save()">Salvar projeto</button>
 <p class="notice">Privacidade e direitos: ao tocar em Gerar música, o título, a letra e a descrição são enviados à MusicAPI para criar o áudio. Envie apenas conteúdo seu ou autorizado. Não inclua dados pessoais, gravações ou vozes de terceiros sem consentimento.</p>
@@ -236,6 +244,7 @@ function newProject(){
  document.getElementById("language").value="Português de Angola";
  document.getElementById("lyrics").value="";
  document.getElementById("description").value="";
+ ["lyricist","composer","producer","rightsNotes"].forEach(id=>{document.getElementById(id).value="";});
  updateCreatorCounters();
  show("create");
  document.getElementById("name").focus();
@@ -953,7 +962,7 @@ function renderProjects(){
   const meta=document.createElement('p');meta.textContent=[p.style,p.voice,p.language,(Array.isArray(p.history)?p.history.length:0)+1+' versão(ões)'].filter(Boolean).join(' · ');
   const lyric=document.createElement('p');lyric.textContent=(p.lyrics||p.description||'Sem letra ou descrição').slice(0,180);
   const load=document.createElement('button');load.type='button';load.textContent='Abrir projeto';
-  load.addEventListener('click',()=>{lumiEditingProjectId=String(p.id);document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('language').value=p.language||'Português de Angola';document.getElementById('lyrics').value=p.lyrics||'';updateCreatorCounters();document.getElementById('description').value=p.description||'';show('create')});
+  load.addEventListener('click',()=>{lumiEditingProjectId=String(p.id);document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('language').value=p.language||'Português de Angola';document.getElementById('lyrics').value=p.lyrics||'';updateCreatorCounters();document.getElementById('description').value=p.description||'';document.getElementById('lyricist').value=p.lyricist||'';document.getElementById('composer').value=p.composer||'';document.getElementById('producer').value=p.producer||'';document.getElementById('rightsNotes').value=p.rightsNotes||'';show('create')});
   const del=document.createElement("button");del.type="button";del.textContent="Excluir";del.style.marginLeft="8px";del.addEventListener("click",async()=>{if(confirm("Excluir este projeto do dispositivo e da nuvem?")){const removed=await cloudDelete("projects",p.id);if(!removed){alert("Não foi possível confirmar a exclusão na nuvem. O projeto foi mantido.");return;}const all=readProjects().filter(item=>String(item.id)!==String(p.id));localStorage.setItem("lumiProjects",JSON.stringify(all));renderProjects();}});
   card.append(title,meta,lyric,load,del);
   if(Array.isArray(p.history)&&p.history.length){
@@ -972,6 +981,10 @@ function renderProjects(){
      document.getElementById("language").value=version.language||"Português de Angola";
      document.getElementById("lyrics").value=version.lyrics||"";
      document.getElementById("description").value=version.description||"";
+     document.getElementById("lyricist").value=version.lyricist||"";
+     document.getElementById("composer").value=version.composer||"";
+     document.getElementById("producer").value=version.producer||"";
+     document.getElementById("rightsNotes").value=version.rightsNotes||"";
      updateCreatorCounters();show("create");
     });
     row.append(label,restore);historyBox.appendChild(row);
@@ -986,12 +999,12 @@ async function save(){
  if(!name){alert("Digite o nome da música.");return;}
  const projects=readProjects();
  const now=new Date().toISOString();
- const fields={name,style:document.getElementById("style").value,voice:document.getElementById("vocalType").value,language:document.getElementById("language").value,lyrics:document.getElementById("lyrics").value,description:document.getElementById("description").value};
+ const fields={name,style:document.getElementById("style").value,voice:document.getElementById("vocalType").value,language:document.getElementById("language").value,lyrics:document.getElementById("lyrics").value,description:document.getElementById("description").value,lyricist:document.getElementById("lyricist").value.trim(),composer:document.getElementById("composer").value.trim(),producer:document.getElementById("producer").value.trim(),rightsNotes:document.getElementById("rightsNotes").value.trim()};
  const existingIndex=projects.findIndex(project=>String(project.id)===String(lumiEditingProjectId));
  let item;
  if(existingIndex>=0){
   const previous=projects[existingIndex];
-  const snapshot={name:previous.name||"",style:previous.style||"",voice:previous.voice||"",language:previous.language||"",lyrics:previous.lyrics||"",description:previous.description||"",savedAt:previous.savedAt||now};
+  const snapshot={name:previous.name||"",style:previous.style||"",voice:previous.voice||"",language:previous.language||"",lyrics:previous.lyrics||"",description:previous.description||"",lyricist:previous.lyricist||"",composer:previous.composer||"",producer:previous.producer||"",rightsNotes:previous.rightsNotes||"",savedAt:previous.savedAt||now};
   const history=[...(Array.isArray(previous.history)?previous.history:[]),snapshot].slice(-10);
   item={...previous,...fields,savedAt:now,history};
   projects[existingIndex]=item;
@@ -1175,6 +1188,7 @@ function renderIdeas(){
     document.getElementById('name').value=(item.theme||'Ideia Lumi').slice(0,80);
     document.getElementById('lyrics').value=item.draft||item.theme||'';
     document.getElementById('description').value='Rascunho desenvolvido no Lumi Intelligence';
+    ['lyricist','composer','producer','rightsNotes'].forEach(id=>{document.getElementById(id).value='';});
     show('create');
     document.getElementById('name').focus();
    });
