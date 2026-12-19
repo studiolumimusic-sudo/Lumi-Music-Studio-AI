@@ -64,7 +64,7 @@ async function resolveRequestAccount(token, env) {
     const customerOrOwner = await resolveAccountSession(env.LUMI_DB, token);
     if (!customerOrOwner) return null;
     if (customerOrOwner.role === "owner") {
-      return await resolveOwnerSession(env.LUMI_DB, token);
+      return await resolveOwnerSession(env.LUMI_DB, token, new Date(), env.LUMI_OWNER_AUTH_VERSION || 1);
     }
     return customerOrOwner;
   } catch {
@@ -78,6 +78,18 @@ export async function allowRateLimit(env, key) {
   try {
     const result = await env.CREATE_RATE_LIMITER.limit({ key });
     return result?.success === true;
+  } catch {
+    return false;
+  }
+}
+
+async function ownerSessionSchemaReady(env) {
+  if (!env.LUMI_DB) return false;
+  try {
+    const row = await env.LUMI_DB.prepare(
+      "SELECT 1 AS ready FROM lumi_schema_migrations WHERE version = ? LIMIT 1"
+    ).bind("0003_owner_session_auth_version").first();
+    return !!row;
   } catch {
     return false;
   }
@@ -178,11 +190,11 @@ export default {
         return json({ error: "Muitas tentativas de acesso. Aguarde um minuto e tente novamente." }, 429, origin);
       }
       if (!passwordAuthenticated) return json({ error: "Senha incorreta." }, 401, origin);
-      if (!(await accountSchemaReady(env))) {
-        return json({error:"A sessão segura do proprietário ainda não está disponível. Nenhuma sessão foi criada."},503,origin);
+      if (!(await accountSchemaReady(env)) || !(await ownerSessionSchemaReady(env))) {
+        return json({error:"A sessão segura do proprietário ainda não está disponível. A migração de versão de sessão é necessária."},503,origin);
       }
       try {
-        const session = await createOwnerSession(env.LUMI_DB);
+        const session = await createOwnerSession(env.LUMI_DB, new Date(), env.LUMI_OWNER_AUTH_VERSION || 1);
         return json({ok:true,token:session.token,expiresAt:Math.floor(new Date(session.expiresAt).getTime()/1000)},200,origin);
       } catch {
         return json({error:"Não foi possível criar uma sessão segura do proprietário."},503,origin);
