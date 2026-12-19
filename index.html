@@ -820,7 +820,11 @@ document.getElementById('saveIdea')?.addEventListener('click',async()=>{
  const theme=document.getElementById('idea').value.trim(),draft=document.getElementById('ideaOutput').value.trim();
  if(!theme&&!draft){alert('Escreva uma ideia antes de guardar.');return;}
  let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
- const item={id:crypto.randomUUID(),theme,draft,date:new Date().toLocaleDateString("pt-BR"),savedAt:new Date().toISOString()function renderIdeas(){
+ const item={id:crypto.randomUUID(),theme,draft,date:new Date().toLocaleDateString("pt-BR"),savedAt:new Date().toISOString()};
+ items.unshift(item);
+ try{localStorage.setItem("lumiIdeas",JSON.stringify(items));renderIdeas();const synced=await cloudSave("ideas",item);alert(synced?"Ideia guardada neste dispositivo e na nuvem!":"Ideia guardada localmente. A nuvem será sincronizada quando a ligação voltar.");}catch(_){alert("Não foi possível guardar: armazenamento cheio.")}
+});
+function renderIdeas(){
  const hosts=['ideasSaved','ideasLibrary'].map(id=>document.getElementById(id)).filter(Boolean);
  if(!hosts.length)return;
  let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
@@ -854,14 +858,6 @@ document.getElementById('saveIdea')?.addEventListener('click',async()=>{
    });
    card.append(title,preview,open,toCreator);host.appendChild(card);
   });
- });
-}.value=(item.theme||'Ideia Lumi').slice(0,80);
-   document.getElementById('lyrics').value=item.draft||item.theme||'';
-   document.getElementById('description').value='Rascunho desenvolvido no Lumi Intelligence';
-   show('create');
-   document.getElementById('name').focus();
-  });
-  card.append(title,preview,open,toCreator);host.appendChild(card);
  });
 }
 renderProjects();renderIdeas();restoreLumiAudioLibrary();
