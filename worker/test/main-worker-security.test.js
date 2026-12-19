@@ -427,7 +427,7 @@ test("owner generation is blocked before calling the MusicAPI adapter", async ()
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 403);
+    assert.equal(response.status, 423);
     assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
     assert.equal(upstreamUrl, "");
     assert.equal(upstreamBody, null);
