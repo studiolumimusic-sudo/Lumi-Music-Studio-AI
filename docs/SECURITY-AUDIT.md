@@ -113,3 +113,48 @@ Antes do lançamento:
 - Usar mocks/stubs de `fetch` para testes do adaptador.
 - Testes de integração devem falhar se tentarem alcançar o host real do fornecedor.
 - Qualquer teste real fica reservado à etapa final, após confirmação de custo, saldo e autorização explícita.
+
+
+## Revisão complementar do frontend, arquivos e biblioteca em nuvem
+
+A leitura estática de `index.html`, `sw.js` e `cloud-worker/src/index.js` confirmou os seguintes pontos:
+
+### Controles positivos observados
+- O token de sessão do navegador é guardado em `sessionStorage`, não em `localStorage`; ao sair, o frontend tenta chamar logout, limpa o token da sessão e recarrega a aplicação.
+- Projetos, ideias e músicas guardadas usam funções de armazenamento local que acrescentam o identificador da conta à chave. A conta owner mantém as chaves legadas sem sufixo, compatibilidade que precisa ser preservada com cuidado.
+- O IndexedDB guarda áudios com `accountId` e `storageKey = accountId::id`; listagem filtra pela conta ativa e remoção verifica a propriedade do registo.
+- A migração do IndexedDB atribui registos antigos sem `accountId` ao espaço owner, em vez de os expor automaticamente às novas contas.
+- A biblioteca em nuvem valida a sessão chamando o serviço de autenticação principal e filtra documentos e exclusões pelo identificador da conta autenticada.
+- O Service Worker não armazena em cache pedidos POST, chamadas API nem mídia cross-origin; o cache é destinado ao shell estático da aplicação.
+- A importação de backup limita tamanho global, quantidade de registos, tamanho de áudio e valida a codificação Base64 antes de gravar. A exportação também aplica limites de tamanho.
+
+### F1 — Espaço local do proprietário usa chaves legadas globais
+**Severidade: média, risco de privacidade em dispositivos partilhados**
+
+O espaço owner usa chaves locais sem sufixo, enquanto contas de clientes usam sufixo de conta. A migração do IndexedDB atribui corretamente áudios antigos ao owner, mas os dados owner legados em localStorage continuam no mesmo perfil de navegador. Isto é coerente com a compatibilidade atual, mas significa que qualquer pessoa com acesso ao perfil desbloqueado do navegador pode ler os dados locais; o logout não é uma fronteira criptográfica de proteção do dispositivo.
+
+**Correção recomendada:** documentar que o armazenamento local não é cifrado nem protegido contra outros utilizadores do mesmo perfil do dispositivo; oferecer limpeza opcional ao sair em dispositivos partilhados e considerar criptografia local com chave derivada de segredo do utilizador, sem guardar essa chave junto dos dados.
+
+### F2 — Importação de backup confia em metadados de arquivo e aceita MIME informado pelo backup
+**Severidade: média**
+
+A importação verifica formato, Base64, tamanho e módulos permitidos, mas o tipo MIME e nomes são fornecidos pelo próprio JSON. Como os blobs permanecem locais e não são executados como código, o risco é limitado, porém a interface pode apresentar metadados enganosos ou conteúdo não esperado.
+
+**Correção recomendada:** normalizar nomes para texto simples, restringir MIME a uma lista explícita de tipos de áudio aceitos, validar consistência de extensão/tipo quando possível e não usar nome/MIME como prova de segurança do conteúdo.
+
+### F3 — Biblioteca em nuvem armazena payload JSON genérico
+**Severidade: média, exige validação de esquema**
+
+O Cloud Worker vincula cada documento a `owner_id` autenticado e restringe leitura, atualização e exclusão por proprietário, conta e tipo. Contudo, o payload é um objeto JSON genérico com limite de tamanho, sem validação profunda do esquema de projetos/ideias no servidor.
+
+**Correção recomendada:** definir schemas versionados por tipo de documento, limitar profundidade/quantidade de campos e rejeitar campos sensíveis inesperados. Preservar o isolamento por `owner_id` como regra obrigatória.
+
+### F4 — URLs de áudio remotas persistidas na biblioteca
+**Severidade: média, depende da política do fornecedor**
+
+A biblioteca de músicas pode manter um `audioUrl` HTTPS remoto até que o utilizador guarde uma cópia local. O endereço fica no armazenamento local/backup e pode ser sincronizado como parte dos dados da música. Não foi possível confirmar nesta leitura a duração, expiração ou política de acesso desses URLs no fornecedor.
+
+**Correção recomendada:** tratar URLs como dados potencialmente privados, não os incluir em logs públicos, não os tornar públicos, e priorizar download local quando o fornecedor e a licença permitirem. Confirmar a política de expiração do fornecedor antes do lançamento.
+
+### Conclusão do escopo frontend
+Os mecanismos observados dão uma boa base de isolamento entre contas no uso normal da aplicação, mas não equivalem a criptografia local nem protegem dados de um perfil de navegador comprometido/partilhado. A revisão continua estática: não foram feitos testes dinâmicos de troca de contas, concorrência de abas, importação de backups malformados ou isolamento real entre dois utilizadores.
