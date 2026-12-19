@@ -68,7 +68,8 @@ async function resolveRequestAccount(token, env) {
     if (customerOrOwner.role === "owner") {
       return await resolveOwnerSession(env.LUMI_DB, token, new Date(), env.LUMI_OWNER_AUTH_VERSION || 1);
     }
-    return customerOrOwner;
+    if (customerOrOwner.role === "customer") return customerOrOwner;
+    return null;
   } catch {
     return null;
   }
