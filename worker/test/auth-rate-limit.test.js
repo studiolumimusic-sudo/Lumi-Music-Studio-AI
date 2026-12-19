@@ -73,5 +73,8 @@ test("valid login still returns an eight-hour signed session", async () => {
   });
   const verified = await worker.fetch(verify, env);
   assert.equal(verified.status, 200);
-  assert.deepEqual(await verified.json(), { ok: true });
+  const verifiedPayload = await verified.json();
+  assert.equal(verifiedPayload.ok, true);
+  assert.equal(verifiedPayload.account.id, "lumi-owner-v1");
+  assert.equal(verifiedPayload.account.role, "owner");
 });
