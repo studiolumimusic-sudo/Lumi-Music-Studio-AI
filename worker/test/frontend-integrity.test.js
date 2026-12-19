@@ -26,6 +26,8 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /api\/music\/credits\?engine_id=/);
   assert.match(html, /api\/music\/task\/.*engine_id=/);
   assert.match(html, /generationCost/);
+  assert.match(html, /Number\.isSafeInteger\(engine\.generationCost\)/);
+  assert.match(html, /O custo do motor não foi confirmado/);
   assert.match(html, /Privacidade e direitos/);
   assert.match(html, /Créditos e direitos/);
   assert.match(html, /rightsNotes/);
