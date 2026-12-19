@@ -2235,9 +2235,25 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
     if(saved)autoSavedCount++;
    });
    status.textContent=audioSongs.length
-    ?'Música concluída! '+autoSavedCount+' versão(ões) guardada(s) automaticamente em My Music e disponíveis no player da Home.'
+    ?'Música concluída! '+autoSavedCount+' versão(ões) guardada(s) em My Music. A Lumi está a tentar arquivar o áudio neste dispositivo para não depender do link temporário.'
     :'A tarefa foi concluída, mas a API não retornou um link de áudio.';
    if(audioSongs.length){
+    // Archive each result locally immediately while the provider URL is fresh.
+    // This is a browser-to-provider download only; it does not request another
+    // generation or spend provider credits. If CORS/quota blocks it, keep the
+    // provider reference visible and tell the user it may expire.
+    Promise.all(audioSongs.map(async(song,index)=>{
+     const clipId=typeof song.clip_id==='string'?song.clip_id:'';
+     const saved=readGeneratedSongs().find(item=>(clipId&&String(item.clipId||'')===clipId)||item.audioUrl===song.audio_url);
+     if(!saved)return false;
+     return saveGeneratedSongLocally(saved.id,null,null);
+    })).then(results=>{
+     const archived=results.filter(Boolean).length;
+     const statusTarget=document.getElementById('studioWorkspaceStatus');
+     if(statusTarget)statusTarget.textContent=archived===audioSongs.length
+      ?'Áudio arquivado neste dispositivo. Para uma cópia fora do navegador, use ⋯ e Descarregar MP3/WAV e escolha Guardar em Ficheiros.'
+      :'A música está na biblioteca, mas '+(audioSongs.length-archived)+' cópia(s) não puderam ser arquivadas automaticamente. O link do fornecedor pode expirar; tente Guardar cópia neste dispositivo ou descarregue para Ficheiros.';
+    });
     const audioBox=document.createElement('div');
     audioBox.id='generatedAudio';
     audioBox.className='panel';
@@ -2773,14 +2789,19 @@ async function saveGeneratedSongLocally(songId,button,note){
  let localAudioId="",objectUrl="";
  try{
   const response=await fetch(song.audioUrl,{mode:"cors",credentials:"omit"});
-  if(!response.ok)throw new Error("O serviço não permitiu descarregar o áudio.");
+  if(!response.ok)throw new Error("O fornecedor não permitiu obter o áudio (HTTP "+response.status+").");
   const blob=await response.blob();
   if(targetAccountId!==lumiAccountId)throw new Error("A conta mudou durante a transferência. Tente novamente na conta original.");
-  if(!blob.size||blob.size>30*1024*1024)throw new Error("O ficheiro excede o limite local de 30 MB.");
-  const records=await listLumiAudioRecords(targetAccountId);
+  if(!blob.size)throw new Error("O fornecedor devolveu um ficheiro de áudio vazio.");
+  // Ask the browser to preserve this origin's storage where supported. This is
+  // best-effort: device/browser quota still applies and is reported on write.
+  try{if(navigator.storage?.persist)await navigator.storage.persist();}catch(_){}
+  if(navigator.storage?.estimate){
+   const estimate=await navigator.storage.estimate();
+   const available=Number(estimate.quota||0)-Number(estimate.usage||0);
+   if(available>0&&blob.size>available)throw new Error("Não há espaço disponível suficiente neste dispositivo. Descarregue o áudio para Ficheiros ou liberte espaço.");
+  }
   if(targetAccountId!==lumiAccountId)throw new Error("A conta mudou durante a preparação do áudio. Tente novamente.");
-  const totalBytes=records.reduce((sum,record)=>sum+(record.blob?.size||0),0);
-  if(records.length>=100||totalBytes+blob.size>30*1024*1024)throw new Error("O armazenamento local atingiu o limite de 100 áudios ou 30 MB. Exporte um backup ou remova uma faixa.");
   localAudioId="generated-"+lumiUUID();
   const mimeType=blob.type||"audio/mpeg";
   await saveLumiAudioRecord({id:localAudioId,module:"generated",name:(song.title||"lumi-generated-audio")+".mp3",mimeType,blob,savedAt:new Date().toISOString(),source:song.provider||"MusicAPI"},targetAccountId);
@@ -2788,7 +2809,7 @@ async function saveGeneratedSongLocally(songId,button,note){
   objectUrl=URL.createObjectURL(blob);
   lumiGeneratedAudioUrls.set(localAudioId,objectUrl);
   if(!updateGeneratedSong(song.id,{localAudioId,audioUrl:""}))throw new Error("O áudio foi guardado, mas não foi possível atualizar a referência da música. Tente novamente.");
-  if(note)note.textContent="Cópia guardada neste dispositivo e incluída no backup local.";
+  if(note)note.textContent="Cópia de áudio guardada neste dispositivo. Para a manter fora do navegador, descarregue também para Ficheiros.";
   return true;
  }catch(error){
   if(localAudioId){
@@ -2797,7 +2818,7 @@ async function saveGeneratedSongLocally(songId,button,note){
    lumiGeneratedAudioUrls.delete(localAudioId);
    try{await deleteLumiAudioRecord(localAudioId,targetAccountId);}catch(_){}
   }
-  if(note)note.textContent="Não foi possível guardar uma cópia local: "+error.message+" Pode tentar descarregar o áudio pelo serviço.";
+  if(note)note.textContent="Não foi possível guardar uma cópia neste dispositivo: "+(error.name==="QuotaExceededError"?"O armazenamento do iPhone/navegador está cheio.":error.message)+" Descarregue o ficheiro para Ficheiros.";
   if(button){button.disabled=false;button.textContent="Tentar guardar cópia local";}
   return false;
  }
@@ -2906,7 +2927,7 @@ function renderGeneratedSongs(){
   const saveCollection=document.createElement("button");saveCollection.type="button";saveCollection.textContent="Guardar coleção";
   saveCollection.addEventListener("click",()=>updateGeneratedSong(song.id,{collection:collectionInput.value.trim()}));
   const note=document.createElement("p");
-  note.textContent=song.localAudioId?"Cópia de áudio guardada neste dispositivo e incluída no backup local.": "Esta entrada guarda os metadados e o endereço fornecido pelo serviço, não uma cópia permanente do áudio. O link pode expirar; descarregue o ficheiro e guarde-o em Ficheiros.";
+  note.textContent=song.localAudioId?"Áudio guardado neste dispositivo. Descarregue também para Ficheiros para manter uma cópia fora do navegador.": "Por enquanto, esta música tem apenas uma referência ao fornecedor; o link pode expirar. A Lumi tentará guardar uma cópia local enquanto o link estiver ativo.";
   const saveLocal=document.createElement("button");saveLocal.type="button";saveLocal.textContent="Guardar cópia neste dispositivo";saveLocal.hidden=!!song.localAudioId;
   saveLocal.addEventListener("click",()=>saveGeneratedSongLocally(song.id,saveLocal,note));
   const download=document.createElement("a");download.textContent="Guardar ficheiro";download.hidden=!localUrl;download.href=localUrl||"#";download.download=(String(song.title||"lumi-audio").replace(/[^a-z0-9-_ ]/gi,"").trim()||"lumi-audio")+".mp3";

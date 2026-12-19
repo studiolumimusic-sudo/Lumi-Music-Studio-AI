@@ -109,10 +109,12 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Guardada em My Music/);
   assert.match(html, /autoSavedCount/);
   assert.match(html, /lumiPlayerUpdateQueue\(\)/);
-  assert.match(html, /não uma cópia permanente do áudio/);
+  assert.match(html, /Por enquanto, esta música tem apenas uma referência ao fornecedor; o link pode expirar/);
   assert.match(html, /async function saveGeneratedSongLocally/);
   assert.match(html, /module:"generated"/);
   assert.match(html, /Cópia de áudio guardada neste dispositivo/);
+  assert.match(html, /Archive each result locally immediately/);
+  assert.match(html, /Guardar em Ficheiros/);
   assert.match(html, /function createGeneratedSongActions\(song,options=\{\}\)/);
   assert.match(html, /Partilhar/);
   assert.match(html, /Copiar link/);
@@ -120,8 +122,10 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Remover da biblioteca/);
   assert.match(html, /navigator\.share\(\{files:\[file\]/);
   assert.match(html, /createGeneratedSongActions\(song,\{note,collectionInput,removeButton:remove\}\)/);
-  assert.match(html, /30\*1024\*1024/);
-  assert.match(html, /endereço fornecido pelo serviço, não uma cópia permanente do áudio/);
+  assert.match(html, /navigator\.storage\?\.persist/);
+  assert.match(html, /navigator\.storage\?\.estimate/);
+  assert.doesNotMatch(html, /records\.length>=100|totalBytes\+blob\.size>30\*1024\*1024/);
+  assert.match(html, /Por enquanto, esta música tem apenas uma referência ao fornecedor/);
   assert.match(html, /updateGeneratedSong/);
   assert.match(html, /lumi-library-backup",version:3/);
   assert.match(html, /audioEditorProcess/);
