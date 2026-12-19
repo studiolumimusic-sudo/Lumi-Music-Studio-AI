@@ -1965,6 +1965,8 @@ function updateGeneratedSong(id,patch){
 async function saveGeneratedSongLocally(songId,button,note){
  const song=readGeneratedSongs().find(item=>String(item.id)===String(songId));
  if(!song||song.localAudioId||!song.audioUrl)return false;
+ const targetAccountId=lumiAccountId;
+ if(!targetAccountId||targetAccountId==="lumi-unauthenticated")return false;
  if(button){button.disabled=true;button.textContent="A guardar...";}
  if(note)note.textContent="A criar uma cópia local do áudio...";
  let localAudioId="",objectUrl="";
@@ -1972,8 +1974,8 @@ async function saveGeneratedSongLocally(songId,button,note){
   const response=await fetch(song.audioUrl,{mode:"cors",credentials:"omit"});
   if(!response.ok)throw new Error("O serviço não permitiu descarregar o áudio.");
   const blob=await response.blob();
+  if(targetAccountId!==lumiAccountId)throw new Error("A conta mudou durante a transferência. Tente novamente na conta original.");
   if(!blob.size||blob.size>30*1024*1024)throw new Error("O ficheiro excede o limite local de 30 MB.");
-  const targetAccountId=lumiAccountId;
   const records=await listLumiAudioRecords(targetAccountId);
   if(targetAccountId!==lumiAccountId)throw new Error("A conta mudou durante a preparação do áudio. Tente novamente.");
   const totalBytes=records.reduce((sum,record)=>sum+(record.blob?.size||0),0);
@@ -1992,7 +1994,7 @@ async function saveGeneratedSongLocally(songId,button,note){
    const savedUrl=lumiGeneratedAudioUrls.get(localAudioId)||objectUrl;
    if(savedUrl)URL.revokeObjectURL(savedUrl);
    lumiGeneratedAudioUrls.delete(localAudioId);
-   try{await deleteLumiAudioRecord(localAudioId);}catch(_){}
+   try{await deleteLumiAudioRecord(localAudioId,targetAccountId);}catch(_){}
   }
   if(note)note.textContent="Não foi possível guardar uma cópia local: "+error.message+" Pode tentar descarregar o áudio pelo serviço.";
   if(button){button.disabled=false;button.textContent="Tentar guardar cópia local";}
