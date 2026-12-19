@@ -826,8 +826,8 @@ nav button.is-current:after{
  <div id="ownerAdminPanel" class="panel" hidden style="margin-top:18px">
    <h3>Owner Console · Gestão de contas</h3>
    <p>Cria convites, aprova clientes e atribui créditos Lumi. Os planos pagos e o checkout continuam desativados nesta fase.</p>
-   <label for="inviteEmail">E-mail do cliente (opcional, recomendado)</label>
-   <input id="inviteEmail" type="email" maxlength="254" placeholder="cliente@email.com">
+   <label for="inviteEmail">E-mail do cliente (convite vinculado a este endereço)</label>
+   <input id="inviteEmail" type="email" maxlength="254" required placeholder="cliente@email.com">
    <button type="button" id="createInviteButton">Criar convite de cliente</button>
    <p id="inviteStatus" class="notice" role="status">Os convites são de utilização única e expiram em sete dias.</p>
    <button type="button" id="refreshAccountsButton">Atualizar lista de clientes</button>
@@ -1128,7 +1128,7 @@ document.getElementById("createInviteButton")?.addEventListener("click",async()=
  button.disabled=true;
  status.textContent="A criar convite seguro...";
  try{
-  const result=await ownerApi("/api/admin/invitations","POST",{email:email||null,expires_in_hours:168});
+  const result=await ownerApi("/api/admin/invitations","POST",{email,expires_in_hours:168});
   status.replaceChildren();
   const note=document.createElement("span");note.textContent="Convite criado. Envia este código ao cliente; é de utilização única e expira em sete dias: ";
   const code=document.createElement("code");code.textContent=result.invite_token;
