@@ -18,6 +18,10 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.doesNotMatch(html, /MUSICAPI_KEY\s*[:=]/i);
   assert.doesNotMatch(html, /SOUNDZA_API_KEY\s*[:=]/i);
   assert.doesNotMatch(html, /api\.soundza\.com/i);
+  assert.doesNotMatch(html, /innerHTML\s*=/i, "user content must be rendered with textContent or DOM nodes");
+  assert.match(html, /lumiGeneratedSongs/);
+  assert.match(html, /lumiEditingProjectId/);
+  assert.match(html, /Histórico de versões/);
 });
 
 test("PWA shell does not cache API, cross-origin, or write requests", async () => {
