@@ -45,6 +45,11 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /keyPath:"storageKey"/);
   assert.match(html, /record\.accountId\|\|"lumi-owner-v1"/);
   assert.match(html, /switchLumiAccountWorkspace/);
+  assert.match(html, /async function saveLumiAudioRecord\(record,accountId=lumiAccountId\)/);
+  assert.match(html, /async function listLumiAudioRecords\(accountId=lumiAccountId\)/);
+  assert.match(html, /let lumiAudioRestoreVersion=0/);
+  assert.match(html, /restoreVersion!==lumiAudioRestoreVersion/);
+  assert.match(html, /targetAccountId!==lumiAccountId/);
   assert.doesNotMatch(html, /localStorage\.(?:getItem|setItem|removeItem)\(["']lumi(?:Projects|Ideas|GeneratedSongs)["']/);
   assert.match(html, /overflow-x:hidden;overflow-y:auto/);
   assert.match(html, /Number\.isSafeInteger\(engine\.generationCost\)/);
