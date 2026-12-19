@@ -65,6 +65,9 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /async function listLumiAudioRecords\(accountId=lumiAccountId\)/);
   assert.match(html, /let lumiAudioRestoreVersion=0/);
   assert.match(html, /restoreVersion!==lumiAudioRestoreVersion/);
+  assert.match(html, /const voicePlayer=document\.getElementById\("voicePlayer"\)/);
+  assert.match(html, /if\(voicePlayer\)\{voicePlayer\.src=url;voicePlayer\.dataset\.url=url;\}/);
+  assert.match(html, /if\(host\)\{/);
   assert.match(html, /targetAccountId!==lumiAccountId/);
   assert.match(html, /const syncAccountId=lumiAccountId,syncToken=lumiSessionToken/);
   assert.match(html, /const isCurrentSync=\(\)=>lumiAccountId===syncAccountId&&lumiSessionToken===syncToken/);
