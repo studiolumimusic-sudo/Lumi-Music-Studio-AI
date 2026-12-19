@@ -144,14 +144,13 @@ test("customer registration consumes a matching invite and creates a pending acc
 test("customer generation reservations are idempotent and enforce balance before provider use", async () => {
   const { reserveGenerationCredits } = await import("../src/account-auth.js");
   let batchCalls = 0;
-  let balanceReads = 0;
   const db = {
     prepare(sql) {
       return { bind(...values) {
         return {
           async first() {
             if (sql.includes("lumi_generation_charges")) return null;
-            if (sql.includes("SUM(delta)")) return { balance: balanceReads++ === 0 ? 80 : 60 };
+            if (sql.includes("SUM(delta)")) return { balance: 60 };
             return null;
           }
         };
