@@ -86,4 +86,4 @@ A restauração de músicas permite `audioUrl` vazio quando a cópia de áudio e
 
 ## Barreira temporária de custo — 2026-12-19
 
-A API e a interface mantêm desativadas a consulta de créditos do fornecedor, a geração musical real e as operações pagas de stems/download/WAV. O Worker exige a variável opcional `LUMI_COST_OPERATIONS_ENABLED=true` para sequer entrar nesses fluxos; essa variável permanece ausente da configuração versionada. A resposta padrão é HTTP 423 antes de qualquer chamada ao fornecedor ou reserva de créditos. A barreira vale para Owner e contas de cliente. A etapa final deverá rever custos e obter autorização explícita antes de definir a variável.
+A API e a interface mantêm desativadas a consulta de créditos do fornecedor, a geração musical real e as operações pagas de stems/download/WAV. O Worker aplica um bloqueio incondicional (HTTP 423) antes de qualquer consulta de saldo, reserva de créditos ou chamada ao fornecedor. Não existe variável de ambiente para ativar essas rotas nesta fase. A barreira vale para Owner e contas de cliente e só deve ser removida na etapa final, após revisão de custos e autorização explícita.
