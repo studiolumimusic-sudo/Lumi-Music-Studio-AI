@@ -85,6 +85,10 @@ if (!html.includes("data.source!==\"provider\"") ||
   throw new Error("Stem processing must use explicit Owner consent or customer Lumi credits, while final downloads stay deferred.");
 }
 
+if (!html.includes('id="studioGenerationDisclosure"') || !html.includes("Informações completas da música") || !html.includes("generationSummary") || !html.includes("engineResponse")) {
+  throw new Error("Generation details must be available in a read-only expandable section.");
+}
+
 if (!html.includes('id="playerStudio"') || !html.includes('id="studioMainAudio"') || !html.includes("show('playerStudio')") || !html.includes("studioVersionList") || !html.includes("Ouvir esta versão")) {
   throw new Error("Music generation must open the dedicated player workspace and list generated versions.");
 }
