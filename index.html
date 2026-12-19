@@ -1491,7 +1491,7 @@ try{
  if(lumiAccountRole!=="owner"){
   const availableCredits=await loadCredits(engineId);
   if(availableCredits===null){
-   status.textContent='A geração para contas de cliente ainda não está habilitada. Nenhum pedido foi enviado.';
+   status.textContent='Não foi possível confirmar o saldo Lumi. Nenhum pedido foi enviado.';
    return;
   }
   if(availableCredits<generationCost){
