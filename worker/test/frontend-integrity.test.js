@@ -59,6 +59,8 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /localAudioId:typeof item\.localAudioId/);
   assert.match(html, /saveLumiAudioRecords\(decodedAudio,importAccountId\)/);
   assert.match(html, /existingAudioRecords=await listLumiAudioRecords\(importAccountId\)/);
+  assert.match(html, /const importStorageKey=key=>importAccountId==="lumi-owner-v1"/);
+  assert.match(html, /importStorageRemove\(key\)/);
   assert.match(html, /importedGeneratedAudioIds=new Set\(\[/);
   assert.match(html, /const importAccountId=lumiAccountId,importToken=lumiSessionToken/);
   assert.doesNotMatch(html, /localStorage\.(?:getItem|setItem|removeItem)\(["']lumi(?:Projects|Ideas|GeneratedSongs)["']/);
@@ -165,7 +167,7 @@ test("backup restore enforces limits and rolls back local storage if audio resto
   assert.match(html, /!\/\^\(\?:\[A-Za-z0-9\+\/\]\{4\}\)\*/);
   assert.match(html, /audioBytes>30\*1024\*1024/);
   assert.match(html, /saveLumiAudioRecords\(decodedAudio,importAccountId\)/);
-  assert.match(html, /lumiLocalSet\(key,previous\[key\]\)/);
+  assert.match(html, /importStorageSet\(key,previous\[key\]\)/);
   assert.match(html, /db\.transaction\(LUMI_AUDIO_STORE,"readwrite"\)/);
 });
 
