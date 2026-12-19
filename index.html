@@ -1758,7 +1758,7 @@ async function saveLumiAudioRecord(record){
  const db=await openLumiAudioDB();
  return await new Promise((resolve,reject)=>{
   const tx=db.transaction(LUMI_AUDIO_STORE,"readwrite");
-  tx.objectStore(LUMI_AUDIO_STORE).put(record);
+  tx.objectStore(LUMI_AUDIO_STORE).put({...record,accountId:lumiAccountId});
   tx.oncomplete=()=>{db.close();resolve(true);};
   tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao guardar o áudio."));};
   tx.onabort=()=>{db.close();reject(tx.error||new Error("O armazenamento de áudio foi interrompido."));};
@@ -1770,7 +1770,7 @@ async function saveLumiAudioRecords(records){
  return await new Promise((resolve,reject)=>{
   const tx=db.transaction(LUMI_AUDIO_STORE,"readwrite");
   const store=tx.objectStore(LUMI_AUDIO_STORE);
-  records.forEach(record=>store.put(record));
+  records.forEach(record=>store.put({...record,accountId:lumiAccountId}));
   tx.oncomplete=()=>{db.close();resolve(true);};
   tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao restaurar os áudios."));};
   tx.onabort=()=>{db.close();reject(tx.error||new Error("A restauração dos áudios foi cancelada."));};
