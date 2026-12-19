@@ -43,7 +43,7 @@ test("requires authentication for allowed-origin music routes", async () => {
     new Request("https://lumi.example/api/music/credits", {
       headers: { Origin: ORIGIN }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 401);
 });
@@ -161,7 +161,7 @@ test("shared password cannot be reused directly on music endpoints", async () =>
     new Request("https://lumi.example/api/music/credits", {
       headers: { Origin: ORIGIN, Authorization: "Bearer test-password" }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 401);
 });
@@ -172,7 +172,7 @@ test("read-only engine catalog requires a valid session and exposes safe metadat
     new Request("https://lumi.example/api/music/engines", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
@@ -194,7 +194,7 @@ test("auth verification returns the stable Owner identity for cloud service bind
       method: "POST",
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   const data = await response.json();
@@ -223,7 +223,7 @@ test("owner account profile is available only to a valid signed session", async 
     new Request("https://lumi.example/api/account/me", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
@@ -271,7 +271,7 @@ test("owner account profile rejects an unauthenticated request", async () => {
     new Request("https://lumi.example/api/account/me", {
       headers: { Origin: ORIGIN }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 401);
 });
@@ -282,7 +282,7 @@ test("engine catalog remains available but marks the provider planned when its k
     new Request("https://lumi.example/api/music/engines", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
@@ -351,7 +351,7 @@ test("read-only credit lookup delegates to the selected engine adapter", async (
       new Request("https://lumi.example/api/music/credits?engine_id=musicapi", {
         headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
       }),
-      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
     );
     assert.equal(response.status, 200);
     assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/get-credits");
@@ -377,7 +377,7 @@ test("valid signed session token can access read-only music task route", async (
       new Request("https://lumi.example/api/music/task/task-123", {
         headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
       }),
-      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
     );
     assert.equal(response.status, 200);
     assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/task/task-123");
@@ -630,7 +630,7 @@ test("Owner cannot use the customer password-change endpoint", async () => {
         new_password: "another password not used here"
       })
     }),
-    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 403);
 });
