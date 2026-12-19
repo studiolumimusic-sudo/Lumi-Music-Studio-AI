@@ -1782,6 +1782,7 @@ async function restoreLumiAudioLibrary(){
   const records=await listLumiAudioRecords();
   const generatedRecords=records.filter(x=>x.module==="generated"&&x.blob);
   generatedRecords.forEach(record=>{const oldUrl=lumiGeneratedAudioUrls.get(record.id);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.set(record.id,URL.createObjectURL(record.blob));});
+  if(generatedRecords.length)renderGeneratedSongs();
   const voiceRecords=records.filter(x=>x.module==="voice"&&x.blob).sort((a,b)=>new Date(b.savedAt||0)-new Date(a.savedAt||0));
   if(voiceRecords.length){
    const latest=voiceRecords[0],player=document.getElementById("voicePlayer");
@@ -1837,6 +1838,7 @@ async function saveGeneratedSongLocally(songId,button,note){
  if(!song||song.localAudioId||!song.audioUrl)return false;
  if(button){button.disabled=true;button.textContent="A guardar...";}
  if(note)note.textContent="A criar uma cópia local do áudio...";
+ let localAudioId="",objectUrl="";
  try{
   const response=await fetch(song.audioUrl,{mode:"cors",credentials:"omit"});
   if(!response.ok)throw new Error("O serviço não permitiu descarregar o áudio.");
@@ -1845,14 +1847,21 @@ async function saveGeneratedSongLocally(songId,button,note){
   const records=await listLumiAudioRecords();
   const totalBytes=records.reduce((sum,record)=>sum+(record.blob?.size||0),0);
   if(records.length>=100||totalBytes+blob.size>30*1024*1024)throw new Error("O armazenamento local atingiu o limite de 100 áudios ou 30 MB. Exporte um backup ou remova uma faixa.");
-  const localAudioId="generated-"+lumiUUID();
+  localAudioId="generated-"+lumiUUID();
   const mimeType=blob.type||"audio/mpeg";
   await saveLumiAudioRecord({id:localAudioId,module:"generated",name:(song.title||"lumi-generated-audio")+".mp3",mimeType,blob,savedAt:new Date().toISOString(),source:song.provider||"MusicAPI"});
-  lumiGeneratedAudioUrls.set(localAudioId,URL.createObjectURL(blob));
-  updateGeneratedSong(song.id,{localAudioId,audioUrl:""});
+  objectUrl=URL.createObjectURL(blob);
+  lumiGeneratedAudioUrls.set(localAudioId,objectUrl);
+  if(!updateGeneratedSong(song.id,{localAudioId,audioUrl:""}))throw new Error("O áudio foi guardado, mas não foi possível atualizar a referência da música. Tente novamente.");
   if(note)note.textContent="Cópia guardada neste dispositivo e incluída no backup local.";
   return true;
  }catch(error){
+  if(localAudioId){
+   const savedUrl=lumiGeneratedAudioUrls.get(localAudioId)||objectUrl;
+   if(savedUrl)URL.revokeObjectURL(savedUrl);
+   lumiGeneratedAudioUrls.delete(localAudioId);
+   try{await deleteLumiAudioRecord(localAudioId);}catch(_){}
+  }
   if(note)note.textContent="Não foi possível guardar uma cópia local: "+error.message+" Pode tentar descarregar o áudio pelo serviço.";
   if(button){button.disabled=false;button.textContent="Tentar guardar cópia local";}
   return false;
