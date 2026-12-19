@@ -164,7 +164,7 @@ test("owner account profile is available only to a valid signed session", async 
       internalCreditsUnlimited: true,
       creditBalance: null,
       providerCreditsRequired: true,
-      individualCustomerAccountsEnabled: true
+      individualCustomerAccountsEnabled: false
     }
   });
 });
