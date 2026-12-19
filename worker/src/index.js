@@ -338,10 +338,12 @@ export default {
     }
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
-      // Temporary protection while the frontend has no authenticated user accounts.
-      // IP-based limits can affect users sharing the same network.
+      // Apply the short burst limit per customer account; keep a separate Owner/IP bucket.
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
+      const generationLimitKey = accountSession.role === "customer"
+        ? "customer:" + accountSession.id
+        : "owner:" + clientIp;
+      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: generationLimitKey });
       if (!success) {
         return json({ error: "Limite de gerações atingido. Aguarde um minuto e tente novamente." }, 429, origin);
       }
