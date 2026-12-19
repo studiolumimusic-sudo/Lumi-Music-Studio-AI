@@ -61,8 +61,9 @@ A interface deve permanecer utilizável em iPhone 11 e modelos posteriores, outr
 - O Service Worker observado faz cache do shell estático e ignora POST, API e mídia cross-origin.
 - A instalação final ainda depende de publicação HTTPS e testes reais nos dispositivos.
 - O GitHub Actions run #173 passou no commit `d2aba03e19f0bd7d59f83a5e5b506f479b1c3d04`.
-- A compilação automática de preview do Cloudflare para esse commit falhou porque Workers Builds foi executado a partir da raiz do repositório, enquanto a configuração do Worker está em `worker/wrangler.toml`. A documentação atual do Cloudflare orienta configurar **Root directory = `worker`** em Settings → Builds (ou definir um comando explícito com `--config worker/wrangler.toml`).
-- A configuração Cloudflare não foi alterada e nenhuma prévia foi implantada. Não corrigir essa configuração até confirmar isolamento: o Wrangler atual aponta para o D1 de produção e para o Worker principal de autenticação. A prévia precisa de D1 e serviço de autenticação não produtivos; não pode reutilizar dados ou secrets de produção.
+- Inspeção read-only da configuração Workers Builds confirmou: a configuração de produção usa `root_directory = worker`, mas a configuração de Preview da branch `security/audit-accounts-files-engines` usa `root_directory = /` e `deploy_command = npx wrangler preview`. Os builds recentes de Preview falharam com essa raiz incorreta; o build mais recente estava em inicialização durante a inspeção.
+- A configuração do Worker principal referencia o D1 de produção e não define um `preview_id` próprio; o Worker de biblioteca também referencia o mesmo D1 e usa um Service Binding para `lumi-music-api`. A API Cloudflare não encontrou configuração Workers Builds associada ao Worker `lumi-music-cloud-api`.
+- Não alterei configuração remota nem implantei Preview. Corrigir apenas a raiz para `worker` poderia fazer a prévia usar dados/serviço de produção; antes disso é obrigatório preparar D1 e autenticação de Preview isolados, além de configurar a build do Worker de biblioteca.
 - O PR #57 permanece draft e não foi mesclado.
 
 Este documento é um plano de instalação e critérios de aceitação, não uma declaração de que a publicação ou os testes físicos já foram concluídos.
