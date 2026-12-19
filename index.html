@@ -92,6 +92,7 @@ pre{max-width:100%;overflow:auto}
 
 
 /* Assinatura de autoria Lumi */
+.lumi-signature[hidden]{display:none!important}
 .lumi-signature{
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  gap:3px;margin:34px auto 22px;padding:22px 12px 18px;
@@ -1463,7 +1464,7 @@ nav button.is-current:after{display:none}
 <div class="module lumi-tool-link" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criação musical por letra e estilo.</p><span class="gold">Preparado · geração requer 20 créditos</span></div>
 <div class="module lumi-tool-link" onclick="show('voice')"><h3><svg class="lumi-mic-icon" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lumiMicMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfad"/><stop offset=".42" stop-color="#c5a15d"/><stop offset=".72" stop-color="#80602f"/><stop offset="1" stop-color="#e2c27e"/></linearGradient></defs><rect x="17" y="5" width="14" height="25" rx="7" fill="url(#lumiMicMetal)" stroke="#f0d9a1" stroke-width="1"/><path d="M11 22v2a13 13 0 0 0 26 0v-2M24 37v6m-8 0h16" fill="none" stroke="url(#lumiMicMetal)" stroke-width="2.6" stroke-linecap="round"/></svg> Voice Lab</h3><p>Trabalho com gravações e vozes autorizadas.</p></div>
 <div class="module lumi-tool-link" onclick="show('mixer')"><h3>≋ Studio Mixer</h3><p>Produção e processamento de áudio.</p></div>
-<div class="module lumi-tool-link" onclick="show('library')"><h3>▤ My Music</h3><p>Biblioteca de projetos musicais.</p></div>
+<div class="module lumi-tool-link" onclick="show('library')"><h3>▤ Music</h3><p>Biblioteca de projetos musicais.</p></div>
 <div class="module lumi-tool-link" onclick="show('ideas')"><h3>✧ Lumi Intelligence</h3><p>Espaço de ideias e composição.</p></div>
 <div class="module lumi-tool-link" onclick="show('system')"><h3>◈ Studio System</h3><p>Painel central e acesso aos módulos do estúdio.</p></div>
 </div>
@@ -1516,7 +1517,7 @@ nav button.is-current:after{display:none}
 <section id="playerStudio" class="tab"><div class="lumi-scene lumi-scene-player" aria-hidden="true"><span class="lumi-scene-icon">◉</span><div class="lumi-scene-copy"><b>PLAYBACK STUDIO</b><small>Listen · Review · Keep</small></div><div class="lumi-scene-bars"><i style="--bar:8px"></i><i style="--bar:15px"></i><i style="--bar:22px"></i><i style="--bar:29px"></i><i style="--bar:11px"></i><i style="--bar:18px"></i><i style="--bar:25px"></i><i style="--bar:32px"></i><i style="--bar:14px"></i><i style="--bar:21px"></i><i style="--bar:28px"></i><i style="--bar:10px"></i><i style="--bar:17px"></i><i style="--bar:24px"></i><i style="--bar:31px"></i><i style="--bar:13px"></i><i style="--bar:20px"></i><i style="--bar:27px"></i><i style="--bar:9px"></i><i style="--bar:16px"></i><i style="--bar:23px"></i><i style="--bar:30px"></i><i style="--bar:12px"></i><i style="--bar:19px"></i></div></div>
  <div class="lumi-studio-header">
   <div><p class="lumi-player-topline">LUMI MUSIC STUDIO · NOW PLAYING</p><h2>Music Player Studio</h2><p>As tuas versões geradas, organizadas num só lugar.</p></div>
-  <div class="lumi-studio-actions"><button type="button" onclick="show('create')">＋ Nova música</button><button type="button" onclick="show('library')">▤ My Music</button></div>
+  <div class="lumi-studio-actions"><button type="button" onclick="show('create')">＋ Nova música</button><button type="button" onclick="show('library')">▤ Music</button></div>
  </div>
  <div class="lumi-music-workspace">
   <div class="lumi-workspace-heading"><div><p class="lumi-player-topline">YOUR MUSIC · WORKSPACE</p><h3>As tuas criações</h3><p>Processamento, versões e coleções num só espaço.</p></div><button type="button" onclick="show('create')">＋ Criar música</button></div>
@@ -1571,7 +1572,7 @@ nav button.is-current:after{display:none}
 <div class="panel"><details class="lumi-quiet-disclosure"><summary>Sobre o Mixer</summary><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os ficheiros ficam guardados neste dispositivo e entram no backup.</p></details><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><div class="module" style="cursor:default;margin-top:14px"><h3>Exportação local</h3><details class="lumi-quiet-disclosure"><summary>Sobre a exportação</summary><p>Combine até quatro faixas locais num único ficheiro WAV, respeitando volume, recorte e fades. O processamento acontece no iPhone ou navegador, sem enviar áudio para servidores e sem consumir créditos.</p></details><button type="button" id="exportMixerWav">Exportar mixagem WAV</button><audio id="mixerMixPreview" controls hidden style="width:100%;margin-top:12px"></audio><a id="mixerMixDownload" hidden download="lumi-mixagem.wav" style="display:block;margin-top:10px;color:#d6b15b">Guardar mixagem WAV</a><details class="lumi-quiet-disclosure"><summary>Estado da exportação</summary><p id="mixerExportStatus" class="notice" role="status" aria-live="polite">A exportação suporta até dois minutos por mixagem e tem limites de memória para proteger o telemóvel.</p></details></div><details class="lumi-quiet-disclosure"><summary>Estado do Mixer</summary><p id="mixerStatus" class="notice">Ajuste as faixas e ouça a prévia antes de exportar.</p></details></div>
 </section>
 <section id="library" class="tab">
-<h2>My Music</h2><div class="lumi-scene lumi-scene-library" aria-hidden="true"><span class="lumi-scene-icon">▤</span><div class="lumi-scene-copy"><b>YOUR MUSIC LIBRARY</b><small>Projects · Versions · Collections</small></div><div class="lumi-scene-record"></div></div><div class="panel"><details class="lumi-quiet-disclosure"><summary>Privacidade e sincronização</summary><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div></details>
+<h2>Music</h2><div class="lumi-scene lumi-scene-library" aria-hidden="true"><span class="lumi-scene-icon">▤</span><div class="lumi-scene-copy"><b>YOUR MUSIC LIBRARY</b><small>Projects · Versions · Collections</small></div><div class="lumi-scene-record"></div></div><div class="panel"><details class="lumi-quiet-disclosure"><summary>Privacidade e sincronização</summary><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div></details>
 <div class="module" style="cursor:default">
  <details class="lumi-quiet-disclosure"><summary>Backup e recuperação</summary>
  <p>Exporte projetos, ideias, músicas guardadas e ficheiros de áudio locais para um arquivo JSON. A importação acrescenta ou atualiza registos; não apaga a biblioteca atual. Os áudios ficam guardados neste navegador e entram no backup exportado.</p>
@@ -1671,7 +1672,7 @@ nav button.is-current:after{display:none}
 </main><nav aria-label="Navegação principal">
 <button onclick="show('home')">⌂ Home</button>
 <button onclick="show('create')">♫ Create</button>
-<button onclick="show('playerStudio')">♫ Minhas músicas</button>
+<button onclick="show('playerStudio')">♫ Music</button>
 <button onclick="show('voice')">Voice</button>
 <button onclick="show('mixer')">Mixer</button>
 <button onclick="show('library')">Biblioteca</button>
