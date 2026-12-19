@@ -35,5 +35,7 @@ jobs:
           test "$blocked" = "403"
           unauthenticated=$(curl --silent --show-error -o /dev/null -w "%{http_code}" -H "Origin: $LUMI_ORIGIN" "$LUMI_API_URL/api/music/credits")
           test "$unauthenticated" = "401"
+          engine_catalog_unauthenticated=$(curl --silent --show-error -o /dev/null -w "%{http_code}" -H "Origin: $LUMI_ORIGIN" "$LUMI_API_URL/api/music/engines")
+          test "$engine_catalog_unauthenticated" = "401"
           cloud_unauthenticated=$(curl --silent --show-error -o /dev/null -w "%{http_code}" -H "Origin: $LUMI_ORIGIN" "$LUMI_CLOUD_API_URL/api/cloud/projects")
           test "$cloud_unauthenticated" = "401"
