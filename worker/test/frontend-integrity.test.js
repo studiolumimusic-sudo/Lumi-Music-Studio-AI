@@ -66,7 +66,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /estimatedWorkingBytes>64\*1024\*1024/);
   assert.match(html, /source\.start\(0,track\.start,track\.duration\)/);
   assert.match(html, /Mixagem concluída/);
-  assert.match(html, /Preparado · geração requer 20 créditos/);
+  assert.match(html, /Owner isento · clientes usam créditos Lumi/);
   assert.match(html, /teste no iPhone pendente/);
   assert.match(html, /Em desenvolvimento · não integrado/);
   assert.match(html, /Stable Audio 3\.0 está em avaliação para instrumentais e efeitos/);
