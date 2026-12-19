@@ -124,7 +124,25 @@ export default {
     // The shared password is accepted only by /api/auth/check. All music and
     // cloud-facing operations require a short-lived signed session token.
     const authenticated = await verifySessionToken(suppliedCredential,configuredPassword);
-    if (url.pathname.startsWith("/api/music/") && !authenticated) return json({error:"Acesso protegido. Entre novamente no estúdio."},401,origin);
+    if ((url.pathname.startsWith("/api/music/") || url.pathname.startsWith("/api/account/")) && !authenticated) {
+      return json({error:"Acesso protegido. Entre novamente no Lumi."},401,origin);
+    }
+
+    // The current legacy studio credential is the sole owner credential.
+    // Customer identities will be introduced separately; never infer owner status in the browser.
+    if (url.pathname === "/api/account/me" && request.method === "GET") {
+      return json({
+        ok: true,
+        account: {
+          id: "lumi-owner-v1",
+          role: "owner",
+          plan: "owner",
+          internalCreditsUnlimited: true,
+          providerCreditsRequired: true,
+          individualCustomerAccountsEnabled: false
+        }
+      }, 200, origin);
+    }
 
     const engines = createEngineRegistry([
       createMusicApiAdapter({ apiKey: env.MUSICAPI_KEY })
