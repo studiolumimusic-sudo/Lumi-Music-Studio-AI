@@ -191,7 +191,7 @@ test("PWA shell does not cache API, cross-origin, or write requests", async () =
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /url\.origin !== self\.location\.origin/);
   assert.match(worker, /request\.mode === "navigate"/);
-  assert.match(worker, /lumi-shell-v14/);
+  assert.match(worker, /lumi-shell-v15/);
   assert.equal(manifest.display, "standalone");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
 });
@@ -219,7 +219,7 @@ test("Lumi premium SVG brand icon is used by the PWA and precached", async () =>
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "192x192"));
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "512x512"));
   assert.match(sw, /\.\/icons\/lumi-icon\.svg/);
-  assert.match(sw, /lumi-shell-v14/);
+  assert.match(sw, /lumi-shell-v15/);
 });
 
 
@@ -241,6 +241,9 @@ test("home player exposes playlist controls, media session and accessible motion
   assert.match(html, /id="lumiPlayerSeek"/);
   assert.match(html, /id="lumiPlayerVolume"/);
   assert.match(html, /navigator\.mediaSession\.setActionHandler/);
+  assert.match(html, /\["play",\(\)=>\{if\(lumiHomeAudio\.paused\)/);
+  assert.match(html, /navigator\.mediaSession\.setPositionState/);
+  assert.match(html, /\["pause",\(\)=>\{if\(!lumiHomeAudio\.paused\)/);
   assert.match(html, /previoustrack/);
   assert.match(html, /nexttrack/);
   assert.match(html, /lumiPlayerSource/);
@@ -305,6 +308,8 @@ test("free studio enhancements add local draft recovery, archive health, offline
   assert.match(enhancements, /lumiCreatorDraft/);
   assert.match(enhancements, /lumiPlayerModes/);
   assert.match(enhancements, /repeatMode==="one"/);
+  assert.match(enhancements, /setActionHandler\("play",\(\)=>\{if\(audio\.paused\)/);
+  assert.match(enhancements, /lumiPlayerUpdateQueue\(\);[\s\S]*?lumiPlayerNext=function/);
   assert.match(enhancements, /navigator\.storage\?\.estimate/);
   assert.match(enhancements, /Exportar backup agora/);
   assert.match(enhancements, /api\/account\/credits\/history/);
