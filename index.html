@@ -1752,7 +1752,7 @@ document.getElementById('studioPlayerTitle').textContent=title;
 document.getElementById('studioPlayerMeta').textContent=[style,voice,language].filter(Boolean).join(' · ');
 document.getElementById('studioMainAudio').removeAttribute('src');
 document.getElementById('studioMainAudio').load();
-document.getElementById('studioVersionList').innerHTML='<p class="notice lumi-generation-pulse">A preparar o teu espaço. A música será apresentada aqui quando estiver pronta.</p>';
+const loadingNote=document.createElement('p');loadingNote.className='notice lumi-generation-pulse';loadingNote.textContent='A preparar o teu espaço. A música será apresentada aqui quando estiver pronta.';document.getElementById('studioVersionList').replaceChildren(loadingNote);
 status.textContent='A preparar a sessão de criação e a enviar o pedido após a tua confirmação...';
 
 const custom=Boolean(lyrics);
