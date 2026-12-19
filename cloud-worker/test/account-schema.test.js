@@ -64,3 +64,16 @@ test("Owner sessions carry a version that can invalidate all sessions after pass
   assert.match(ownerSessionMigration, /ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 1/);
   assert.match(ownerSessionMigration, /'0003_owner_session_auth_version'/);
 });
+
+const clipOwnershipMigration = await readFile(
+  new URL("../migrations/0005_lumi_account_clips.sql", import.meta.url),
+  "utf8"
+);
+
+test("generated audio clip ownership is isolated by customer account", () => {
+  assert.match(clipOwnershipMigration, /CREATE TABLE IF NOT EXISTS lumi_account_clips/);
+  assert.match(clipOwnershipMigration, /clip_id TEXT PRIMARY KEY/);
+  assert.match(clipOwnershipMigration, /account_id TEXT NOT NULL REFERENCES lumi_accounts\(account_id\) ON DELETE CASCADE/);
+  assert.match(clipOwnershipMigration, /source_task_id TEXT NOT NULL/);
+  assert.match(clipOwnershipMigration, /'0005_lumi_account_clips'/);
+});
