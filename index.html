@@ -977,6 +977,81 @@ async function loadEngineCatalog(){
   }
  });
 
+function setAccessMessage(text){
+ const message=document.getElementById("accessMessage");
+ if(!message)return;
+ message.textContent=text;
+ message.style.display="block";
+ message.style.visibility="visible";
+ message.style.color="#f0c36d";
+ message.setAttribute("role","alert");
+}
+
+document.getElementById("customerLoginForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ const button=form.querySelector("button[type='submit']");
+ const email=document.getElementById("customerEmail").value.trim();
+ const password=document.getElementById("customerPassword").value;
+ button.disabled=true;
+ button.querySelector("span").textContent="A verificar...";
+ try{
+  const response=await fetch(LUMI_API_BASE+"/api/auth/login",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({email,password})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.token){
+   setAccessMessage(data.error||"Não foi possível entrar na conta.");
+   return;
+  }
+  lumiSessionToken=data.token;
+  try{sessionStorage.setItem("lumiSessionToken",data.token);}catch(_){}
+  document.getElementById("customerPassword").value="";
+  document.getElementById("accessGate").remove();
+  loadAccountProfile();
+  loadEngineCatalog().then(()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
+  syncCloudData();
+ }catch(_){
+  setAccessMessage("Falha de conexão. Verifica a internet e tenta novamente.");
+ }finally{
+  if(button.isConnected){button.disabled=false;button.querySelector("span").textContent="Entrar na minha conta";}
+ }
+});
+
+document.getElementById("customerRegisterForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ const button=form.querySelector("button[type='submit']");
+ button.disabled=true;
+ button.querySelector("span").textContent="A criar conta...";
+ try{
+  const response=await fetch(LUMI_API_BASE+"/api/auth/register",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({
+    invite_token:document.getElementById("registerInvite").value.trim(),
+    display_name:document.getElementById("registerName").value.trim(),
+    email:document.getElementById("registerEmail").value.trim(),
+    password:document.getElementById("registerPassword").value
+   })
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   setAccessMessage(data.error||"Não foi possível concluir o registo.");
+   return;
+  }
+  form.reset();
+  setAccessMessage("Registo recebido. A tua conta ficará disponível depois da aprovação do proprietário.");
+ }catch(_){
+  setAccessMessage("Falha de conexão. Verifica a internet e tenta novamente.");
+ }finally{
+  button.disabled=false;
+  button.querySelector("span").textContent="Criar conta";
+ }
+});
+
 async function restoreLumiSession() {
  let savedToken = "";
  try { savedToken = sessionStorage.getItem("lumiSessionToken") || ""; } catch (_) {}
