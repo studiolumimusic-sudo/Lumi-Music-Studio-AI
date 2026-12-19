@@ -117,8 +117,8 @@ export async function resolveAccountSession(db, token, now = new Date()) {
 }
 
 export async function createInvitation(db, { createdBy, invitedEmail = null, planId = "free", expiresInHours = 168, now = new Date() }) {
-  const email = invitedEmail === null ? null : normalizeEmail(invitedEmail);
-  if (invitedEmail !== null && !email) return { ok: false, code: "INVALID_EMAIL" };
+  const email = normalizeEmail(invitedEmail);
+  if (!email) return { ok: false, code: "INVALID_EMAIL" };
   if (planId !== "free") return { ok: false, code: "PLAN_NOT_AVAILABLE" };
   const plan = await db.prepare("SELECT plan_id FROM lumi_plans WHERE plan_id = ? AND status = 'active'").bind(planId).first();
   if (!plan) return { ok: false, code: "PLAN_NOT_AVAILABLE" };
@@ -147,7 +147,7 @@ export async function registerCustomer(db, { inviteToken, email: rawEmail, displ
     FROM lumi_account_invites i
     JOIN lumi_plans p ON p.plan_id = i.plan_id
     WHERE i.token_hash = ? AND i.used_at IS NULL AND i.expires_at > ? AND p.status = 'active'
-      AND (i.invited_email IS NULL OR i.invited_email = ?)
+      AND i.invited_email = ?
     LIMIT 1
   `).bind(tokenHash, now.toISOString(), email).first();
   if (!invite) return { ok: false, code: "INVITE_INVALID" };
@@ -160,7 +160,7 @@ export async function registerCustomer(db, { inviteToken, email: rawEmail, displ
         UPDATE lumi_account_invites
         SET used_at = ?, used_by = ?
         WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?
-          AND (invited_email IS NULL OR invited_email = ?)
+          AND invited_email = ?
       `).bind(timestamp, accountId, tokenHash, timestamp, email),
       db.prepare(`
         INSERT INTO lumi_accounts (
