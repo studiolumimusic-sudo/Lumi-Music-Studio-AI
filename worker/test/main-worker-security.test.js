@@ -206,7 +206,7 @@ test("read-only engine catalog requires a valid session and exposes safe metadat
       id: "musicapi",
       name: "MusicAPI Sonic",
       status: "active",
-      capabilities: ["text-to-music", "lyrics-to-music", "instrumental"],
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems"],
       generationCost: 20
     }]
   });
