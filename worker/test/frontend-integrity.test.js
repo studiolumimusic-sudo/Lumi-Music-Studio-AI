@@ -236,6 +236,10 @@ test("Voice Lab releases microphone tracks on startup failure and prevents overl
 test("home player exposes playlist controls, media session and accessible motion states", async () => {
   const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
   assert.match(html, /class="lumi-home-player"/);
+  assert.match(html, /id="lumiWorkspaceTracks"/);
+  assert.match(html, /function renderLumiMusicWorkspace\(\)/);
+  assert.match(html, /function lumiWorkspaceSetPending\(/);
+  assert.match(html, /YOUR MUSIC · WORKSPACE/);
   assert.match(html, /id="lumiPlayerQueue"/);
   assert.match(html, /id="lumiPlayerToggle"/);
   assert.match(html, /id="lumiPlayerSeek"/);
