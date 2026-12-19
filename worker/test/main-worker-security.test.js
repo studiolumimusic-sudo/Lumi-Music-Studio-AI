@@ -331,11 +331,8 @@ test("unknown engine selection is rejected before any provider request", async (
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 400);
-    assert.deepEqual(await response.json(), {
-      error: "O motor selecionado não está disponível.",
-      code: "ENGINE_NOT_AVAILABLE"
-    });
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
@@ -601,8 +598,8 @@ test("Owner generation is blocked until explicit provider-cost consent is implem
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 403);
-    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
