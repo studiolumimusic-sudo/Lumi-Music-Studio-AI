@@ -82,3 +82,8 @@ A tela inicial de acesso agora apresenta uma secção “Instalar o aplicativo�
 ## Segurança de backup local
 
 A restauração de músicas permite `audioUrl` vazio quando a cópia de áudio está incluída no próprio backup, valida URLs remotos como HTTPS, restringe os MIME types de áudio aceitos e normaliza nomes para remover separadores de caminho e caracteres de controlo. A exportação/importação continua limitada por tamanho e quantidade. A alteração de código foi validada no GitHub Actions run #183: sintaxe e testes automatizados passaram; smoke test de produção foi ignorado no evento pull_request.
+
+
+## Barreira temporária de custo — 2026-12-19
+
+A API e a interface mantêm desativadas a consulta de créditos do fornecedor, a geração musical real e as operações pagas de stems/download/WAV. O Worker exige a variável opcional `LUMI_COST_OPERATIONS_ENABLED=true` para sequer entrar nesses fluxos; essa variável permanece ausente da configuração versionada. A resposta padrão é HTTP 423 antes de qualquer chamada ao fornecedor ou reserva de créditos. A barreira vale para Owner e contas de cliente. A etapa final deverá rever custos e obter autorização explícita antes de definir a variável.
