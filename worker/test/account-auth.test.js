@@ -109,6 +109,7 @@ test("customer registration consumes a matching invite and creates a pending acc
     prepare(sql) {
       return { bind(...values) {
         return {
+          values,
           async first() {
             if (sql.includes("lumi_account_invites")) return {
               token_hash: await hashToken(inviteToken),
