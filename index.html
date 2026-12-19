@@ -1048,6 +1048,31 @@ function addMixerTrack(savedRecord=null){
  const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='1';volume.step='0.01';volume.value='1';
  volume.addEventListener('input',()=>{audio.volume=Number(volume.value);volumeLabel.textContent='Volume: '+Math.round(Number(volume.value)*100)+'%'});
  const trackId=savedRecord?.id||('mixer-'+lumiUUID());
+ const trimLabel=document.createElement('label');trimLabel.textContent='Recorte de reprodução (segundos; não altera o ficheiro original)';
+ const trimControls=document.createElement('div');trimControls.style.display='grid';trimControls.style.gridTemplateColumns='1fr 1fr';trimControls.style.gap='8px';
+ const startInput=document.createElement('input');startInput.type='number';startInput.min='0';startInput.step='0.1';startInput.value='0';startInput.setAttribute('aria-label','Início da faixa em segundos');
+ const endInput=document.createElement('input');endInput.type='number';endInput.min='0';endInput.step='0.1';endInput.placeholder='Fim (duração total)';endInput.setAttribute('aria-label','Fim da faixa em segundos');
+ const fadeLabel=document.createElement('label');fadeLabel.textContent='Fade de entrada e saída (segundos)';
+ const fadeControls=document.createElement('div');fadeControls.style.display='grid';fadeControls.style.gridTemplateColumns='1fr 1fr';fadeControls.style.gap='8px';
+ const fadeIn=document.createElement('input');fadeIn.type='number';fadeIn.min='0';fadeIn.max='30';fadeIn.step='0.1';fadeIn.value='0';fadeIn.setAttribute('aria-label','Fade de entrada em segundos');
+ const fadeOut=document.createElement('input');fadeOut.type='number';fadeOut.min='0';fadeOut.max='30';fadeOut.step='0.1';fadeOut.value='0';fadeOut.setAttribute('aria-label','Fade de saída em segundos');
+ trimControls.append(startInput,endInput);fadeControls.append(fadeIn,fadeOut);
+ const trackBounds=()=>{const duration=Number.isFinite(audio.duration)?audio.duration:0;const start=Math.max(0,Number(startInput.value)||0);const enteredEnd=Number(endInput.value);const end=enteredEnd>0?Math.min(duration||enteredEnd,enteredEnd):(duration||Infinity);return {start,end};};
+ const updateTrackPlayback=()=>{
+  const {start,end}=trackBounds();audio.dataset.startTime=String(start);audio.dataset.endTime=String(end);
+  if(end<=start){volumeLabel.textContent='Fim deve ser maior que o início';return;}
+  const current=audio.currentTime;let fade=1;
+  const fadeInSeconds=Math.min(30,Math.max(0,Number(fadeIn.value)||0));
+  const fadeOutSeconds=Math.min(30,Math.max(0,Number(fadeOut.value)||0));
+  if(fadeInSeconds>0&&current<start+fadeInSeconds)fade=Math.min(fade,(current-start)/fadeInSeconds);
+  if(fadeOutSeconds>0&&Number.isFinite(end)&&current>end-fadeOutSeconds)fade=Math.min(fade,(end-current)/fadeOutSeconds);
+  audio.volume=Math.max(0,Math.min(1,Number(volume.value)||0))*Math.max(0,Math.min(1,fade));
+  if(Number.isFinite(end)&&current>=end&&!audio.paused)audio.pause();
+ };
+ audio.addEventListener('loadedmetadata',()=>{if(!endInput.value&&Number.isFinite(audio.duration))endInput.value=String(Math.round(audio.duration*10)/10);updateTrackPlayback();});
+ [startInput,endInput,fadeIn,fadeOut].forEach(input=>input.addEventListener('input',updateTrackPlayback));
+ audio.addEventListener('timeupdate',updateTrackPlayback);
+ audio.addEventListener('play',()=>{const {start,end}=trackBounds();if(audio.currentTime<start||audio.currentTime>=end)audio.currentTime=start;updateTrackPlayback();});
  if(savedRecord?.blob){const url=URL.createObjectURL(savedRecord.blob);audio.src=url;audio.dataset.url=url;label.textContent='Faixa '+trackNumber+' — '+savedRecord.name;}
  file.addEventListener('change',async()=>{
   const f=file.files&&file.files[0];if(!f)return;
@@ -1065,17 +1090,17 @@ function addMixerTrack(savedRecord=null){
   try{await deleteLumiAudioRecord(trackId);wrap.remove();mixerCount=Math.max(0,mixerCount-1);document.getElementById('mixerStatus').textContent='Faixa removida do Mixer e do armazenamento local.';}
   catch(error){document.getElementById('mixerStatus').textContent='Não foi possível remover a faixa guardada: '+error.message;}
  });
- wrap.append(label,file,audio,volumeLabel,volume,remove);document.getElementById('mixerTracks').appendChild(wrap);
+ wrap.append(label,file,audio,volumeLabel,volume,trimLabel,trimControls,fadeLabel,fadeControls,remove);document.getElementById('mixerTracks').appendChild(wrap);
 }
 document.getElementById('addMixerTrack')?.addEventListener('click',addMixerTrack);
 document.getElementById('playMixer')?.addEventListener('click',()=>{
  const players=[...document.querySelectorAll('#mixerTracks audio')].filter(a=>a.src);
  if(!players.length){document.getElementById('mixerStatus').textContent='Adicione pelo menos uma faixa antes de reproduzir.';return;}
- players.forEach(a=>{a.currentTime=0;a.play().catch(()=>{})});
+ players.forEach(a=>{a.currentTime=Math.max(0,Number(a.dataset.startTime)||0);a.play().catch(()=>{})});
  document.getElementById('mixerStatus').textContent='Reprodução iniciada. Ajuste o volume de cada faixa individualmente.';
 });
 document.getElementById('stopMixer')?.addEventListener('click',()=>{
- document.querySelectorAll('#mixerTracks audio').forEach(a=>{a.pause();a.currentTime=0});
+ document.querySelectorAll('#mixerTracks audio').forEach(a=>{a.pause();a.currentTime=Math.max(0,Number(a.dataset.startTime)||0)});
  document.getElementById('mixerStatus').textContent='Todas as faixas foram paradas.';
 });
 document.getElementById('buildIdea')?.addEventListener('click',()=>{
