@@ -78,3 +78,7 @@ A tela inicial de acesso agora apresenta uma secção “Instalar o aplicativo�
 - O Worker exige o marcador da migração 0003 para criar sessão Owner e compara a versão persistida com `LUMI_OWNER_AUTH_VERSION` em cada autenticação.
 - Ao rodar a senha Owner, incrementar a variável de versão no mesmo release invalida as sessões Owner antigas sem tocar nas sessões de clientes.
 - A migração ainda não foi aplicada ao D1 de produção; não fazer deploy do código antes de aplicar e verificar a migração.
+
+## Segurança de backup local
+
+A restauração de músicas permite `audioUrl` vazio quando a cópia de áudio está incluída no próprio backup, valida URLs remotos como HTTPS, restringe os MIME types de áudio aceitos e normaliza nomes para remover separadores de caminho e caracteres de controlo. A exportação/importação continua limitada por tamanho e quantidade. A alteração de código aguarda execução de CI.
