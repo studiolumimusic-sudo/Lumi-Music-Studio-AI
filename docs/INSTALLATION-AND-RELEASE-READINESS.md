@@ -66,3 +66,7 @@ A interface deve permanecer utilizável em iPhone 11 e modelos posteriores, outr
 - O PR #57 permanece draft e não foi mesclado.
 
 Este documento é um plano de instalação e critérios de aceitação, não uma declaração de que a publicação ou os testes físicos já foram concluídos.
+
+## Interface de instalação adicionada
+
+A tela inicial de acesso agora apresenta uma secção “Instalar o aplicativo”. Em navegadores compatíveis com o evento de instalação, o botão chama o fluxo nativo de instalação; no iPhone, apresenta as instruções de Safari/Partilhar/Adicionar à Tela de Início. A interface não tenta criar um IPA nem promete instalação local antes de existir uma origem HTTPS publicada. A alteração aguarda a execução de CI no commit atual.
