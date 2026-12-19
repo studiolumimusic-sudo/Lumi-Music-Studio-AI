@@ -36,6 +36,38 @@ function allowedOrigin(request, env) {
   const allowed = env.ALLOWED_ORIGIN || "";
   return origin && allowed && origin === allowed ? origin : "";
 }
+ 
+function base64UrlEncode(bytes) {
+ let binary = "";
+ for (const byte of bytes) binary += String.fromCharCode(byte);
+ return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function base64UrlDecode(value) {
+ const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+ const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+ return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+async function signSessionPayload(payload, password) {
+ const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
+ return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
+}
+async function createSessionToken(password) {
+ const expiresAt = Math.floor(Date.now()/1000) + 8*60*60;
+ const payload = "v1." + expiresAt + "." + crypto.randomUUID();
+ return {token:payload+"."+base64UrlEncode(await signSessionPayload(payload,password)),expiresAt};
+}
+async function verifySessionToken(token,password) {
+ if(!password||typeof token!=="string") return false;
+ const parts=token.split(".");
+ if(parts.length!==4||parts[0]!=="v1") return false;
+ const exp=Number(parts[1]);
+ if(!Number.isSafeInteger(exp)||exp<=Math.floor(Date.now()/1000)||! /^[0-9a-f-]{36}$/i.test(parts[2])) return false;
+ try {
+  const supplied=base64UrlDecode(parts[3]);
+  const expected=await signSessionPayload(parts.slice(0,3).join("."),password);
+  return supplied.length===expected.length && crypto.subtle.timingSafeEqual(supplied,expected);
+ } catch { return false; }
+}
 
 export default {
   async fetch(request, env) {
@@ -57,27 +89,26 @@ export default {
     if (!origin) return json({ error: "Origem não autorizada." }, 403);
 
     const authHeader = request.headers.get("Authorization") || "";
-    const suppliedPassword = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    const suppliedCredential = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
     const configuredPassword = env.LUMI_ACCESS_PASSWORD || "";
-    let authenticated = suppliedPassword.length > 0 && suppliedPassword.length === configuredPassword.length;
-    if (authenticated) {
+    let passwordAuthenticated = suppliedCredential.length > 0 && suppliedCredential.length === configuredPassword.length;
+    if (passwordAuthenticated) {
       let difference = 0;
-      for (let i = 0; i < configuredPassword.length; i++) {
-        difference |= suppliedPassword.charCodeAt(i) ^ configuredPassword.charCodeAt(i);
-      }
-      authenticated = difference === 0;
+      for (let i = 0; i < configuredPassword.length; i++) difference |= suppliedCredential.charCodeAt(i) ^ configuredPassword.charCodeAt(i);
+      passwordAuthenticated = difference === 0;
     }
-
     if (url.pathname === "/api/auth/check" && request.method === "POST") {
       if (!configuredPassword) return json({ error: "Proteção de acesso não configurada." }, 503, origin);
-      return authenticated
-        ? json({ ok: true }, 200, origin)
-        : json({ error: "Senha incorreta." }, 401, origin);
+      if (!passwordAuthenticated) return json({ error: "Senha incorreta." }, 401, origin);
+      const session = await createSessionToken(configuredPassword);
+      return json({ok:true,token:session.token,expiresAt:session.expiresAt},200,origin);
     }
-
-    if (url.pathname.startsWith("/api/music/") && !authenticated) {
-      return json({ error: "Acesso protegido. Informe a senha do estúdio." }, 401, origin);
+    if (url.pathname === "/api/auth/verify" && request.method === "POST") {
+      const valid = await verifySessionToken(suppliedCredential,configuredPassword);
+      return valid ? json({ok:true},200,origin) : json({error:"Sessão inválida ou expirada."},401,origin);
     }
+    const authenticated = passwordAuthenticated || await verifySessionToken(suppliedCredential,configuredPassword);
+    if (url.pathname.startsWith("/api/music/") && !authenticated) return json({error:"Acesso protegido. Informe a senha do estúdio."},401,origin);
 
     // Read-only balance check. This endpoint never starts a paid task.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
@@ -192,13 +223,18 @@ export default {
       }
       const upstreamPath = (audioAction[1] === "wav" || audioAction[1] === "download") ? "/sonic/download" : "/sonic/" + audioAction[1];
       try {
+        const requestedFormats = audioAction[1] === "wav" ? ["wav"] : audioAction[1] === "download" ? (Array.isArray(body.formats) ? body.formats : ["mp3"]) : null;
+        if (requestedFormats && (!requestedFormats.length || requestedFormats.length > 3 || requestedFormats.some(format => !["mp3", "m4a", "wav"].includes(format)))) {
+          return json({ error: "Formato inválido. Use mp3, m4a e/ou wav." }, 400, origin);
+        }
+        const upstreamBody = requestedFormats ? { clip_id: clipId, formats: requestedFormats } : { clip_id: clipId };
         const upstream = await fetch(MUSICAPI_BASE + upstreamPath, {
           method: "POST",
           headers: {
             "Authorization": "Bearer " + env.MUSICAPI_KEY,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify(audioAction[1] === "wav" || audioAction[1] === "download" ? { clip_id: clipId, formats: ["wav"] } : { clip_id: clipId })
+          body: JSON.stringify(upstreamBody)
         });
         const data = await upstream.json().catch(() => ({}));
         return json(data, upstream.status, origin);
