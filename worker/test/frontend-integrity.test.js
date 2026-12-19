@@ -32,6 +32,9 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /requestedFadeIn\+requestedFadeOut>segmentDuration/);
   assert.match(html, /Histórico de versões/);
   assert.match(html, /generatedMusicFilter/);
+  assert.match(html, /Guardar referência na Minha Música/);
+  assert.match(html, /não uma cópia permanente do áudio/);
+  assert.match(html, /O áudio continua alojado no serviço e o link pode expirar/);
   assert.match(html, /updateGeneratedSong/);
   assert.match(html, /lumi-library-backup",version:3/);
   assert.match(html, /audioEditorProcess/);
