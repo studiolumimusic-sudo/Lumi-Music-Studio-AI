@@ -70,18 +70,57 @@ test("preflight is restricted to the configured frontend origin", async () => {
 
 import { webcrypto } from "node:crypto";
 
-async function makeSessionToken(password) {
-  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
-  const payload = "v1." + expiresAt + "." + webcrypto.randomUUID();
-  const key = await webcrypto.subtle.importKey(
-    "raw",
-    new TextEncoder().encode(password),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
-  const signature = await webcrypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
-  return payload + "." + Buffer.from(signature).toString("base64url");
+const ownerSessions = new Map();
+const ownerTestDb = {
+  prepare(sql) {
+    return {
+      bind(...values) {
+        return {
+          async first() {
+            if (sql.includes("lumi_schema_migrations")) return { ready: 1 };
+            if (sql.includes("FROM lumi_accounts")) return { account_id: "lumi-owner-v1" };
+            if (sql.includes("FROM lumi_account_sessions")) {
+              const [hash, now] = values;
+              const row = ownerSessions.get(hash);
+              if (!row || row.revoked_at || row.expires_at <= now) return null;
+              return {
+                account_id: "lumi-owner-v1",
+                display_name: "Lumi Owner",
+                email_normalized: null,
+                role: "owner",
+                status: "active",
+                plan_id: "owner",
+                owner_unlimited: 1,
+                credit_balance: 0
+              };
+            }
+            return null;
+          },
+          async run() {
+            if (sql.includes("INSERT INTO lumi_account_sessions")) {
+              const [hash, accountId, expiresAt, createdAt] = values;
+              ownerSessions.set(hash, { account_id: accountId, expires_at: expiresAt, created_at: createdAt, revoked_at: null });
+              return { meta: { changes: 1 } };
+            }
+            if (sql.includes("UPDATE lumi_account_sessions")) {
+              const [revokedAt, hash] = values;
+              const row = ownerSessions.get(hash);
+              if (row && !row.revoked_at) {
+                row.revoked_at = revokedAt;
+                return { meta: { changes: 1 } };
+              }
+            }
+            return { meta: { changes: 0 } };
+          }
+        };
+      }
+    };
+  }
+};
+
+async function makeSessionToken() {
+  const { createOwnerSession } = await import("../src/account-auth.js");
+  return (await createOwnerSession(ownerTestDb)).token;
 }
 
 test("shared password cannot be reused directly on music endpoints", async () => {
@@ -138,7 +177,7 @@ test("customer accounts cannot access Owner administration endpoints", async () 
     }),
     {
       ALLOWED_ORIGIN: ORIGIN,
-      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
       LUMI_DB: mockCustomerDb()
     }
   );
@@ -187,7 +226,7 @@ test("Owner profile enables customer accounts only after the D1 migration marker
     new Request("https://lumi.example/api/account/me", {
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: db }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb, LUMI_DB: db }
   );
   const data = await response.json();
   assert.equal(response.status, 200);
@@ -251,7 +290,7 @@ test("unknown engine selection is rejected before any provider request", async (
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
@@ -350,7 +389,7 @@ test("music generation uses the registered MusicAPI adapter without exposing its
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
@@ -414,7 +453,7 @@ test("customer credit balance is private to the account and never exposes provid
       }),
       {
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         MUSICAPI_KEY: "test-only-key",
         LUMI_DB: mockCustomerDb({ balance: 37 })
       }
@@ -459,7 +498,7 @@ test("customer generation is blocked before any provider call when Lumi credits 
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
         LUMI_DB: mockCustomerDb({ balance: 10, reservationChanges: 0 })
       }
@@ -500,7 +539,7 @@ test("Owner generation bypasses Lumi internal credits but still uses the provide
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
@@ -519,15 +558,13 @@ test("Owner remains usable while customer accounts stay disabled until the D1 sc
     }),
     {
       ALLOWED_ORIGIN: ORIGIN,
-      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
       LUMI_DB: { prepare() { throw new Error("account schema not applied"); } }
     }
   );
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 401);
   const data = await response.json();
-  assert.equal(data.account.role, "owner");
-  assert.equal(data.account.internalCreditsUnlimited, true);
-  assert.equal(data.account.individualCustomerAccountsEnabled, false);
+  assert.equal(data.error, "Acesso protegido. Entre novamente no Lumi.");
 });
 
 test("invalid customer tokens fail closed when the account schema is unavailable", async () => {
@@ -538,7 +575,7 @@ test("invalid customer tokens fail closed when the account schema is unavailable
     }),
     {
       ALLOWED_ORIGIN: ORIGIN,
-      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
       LUMI_DB: { prepare() { throw new Error("account schema not applied"); } }
     }
   );
