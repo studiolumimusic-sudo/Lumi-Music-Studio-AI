@@ -423,18 +423,56 @@ export async function changeCustomerPassword(db, {
  * Owner sessions use the same opaque, hashed, revocable session store as
  * customer sessions. The owner account is seeded by migration 0002.
  */
-export async function createOwnerSession(db, now = new Date()) {
+function normalizeOwnerAuthVersion(value) {
+  const version = Number(value);
+  return Number.isSafeInteger(version) && version >= 1 && version <= 2147483647 ? version : null;
+}
+
+export async function createOwnerSession(db, now = new Date(), configuredAuthVersion = 1) {
+  const authVersion = normalizeOwnerAuthVersion(configuredAuthVersion);
+  if (!db || authVersion === null) throw new Error("OWNER_AUTH_VERSION_INVALID");
   const owner = await db.prepare(
     "SELECT account_id FROM lumi_accounts WHERE account_id = ? AND role = 'owner' AND status = 'active' LIMIT 1"
   ).bind("lumi-owner-v1").first();
   if (!owner) throw new Error("OWNER_ACCOUNT_NOT_READY");
-  return createAccountSession(db, owner.account_id, now);
+  const token = createOpaqueToken();
+  const tokenHash = await hashToken(token);
+  const createdAt = now.toISOString();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  await db.prepare(
+    "INSERT INTO lumi_account_sessions (token_hash, account_id, expires_at, created_at, auth_version) VALUES (?, ?, ?, ?, ?)"
+  ).bind(tokenHash, owner.account_id, expiresAt, createdAt, authVersion).run();
+  return { token, expiresAt, authVersion };
 }
 
-export async function resolveOwnerSession(db, token, now = new Date()) {
-  if (!db) return null;
-  const account = await resolveAccountSession(db, token, now);
-  return account?.role === "owner" && account.id === "lumi-owner-v1" ? account : null;
+export async function resolveOwnerSession(db, token, now = new Date(), configuredAuthVersion = 1) {
+  const authVersion = normalizeOwnerAuthVersion(configuredAuthVersion);
+  if (!db || authVersion === null) return null;
+  const tokenHash = await hashToken(token);
+  if (!tokenHash) return null;
+  try {
+    const row = await db.prepare(`
+      SELECT a.account_id, a.display_name, a.email_normalized, a.role, a.status, a.plan_id,
+             p.owner_unlimited,
+             COALESCE((SELECT SUM(delta) FROM lumi_credit_ledger WHERE account_id = a.account_id), 0) AS credit_balance
+      FROM lumi_account_sessions s
+      JOIN lumi_accounts a ON a.account_id = s.account_id
+      JOIN lumi_plans p ON p.plan_id = a.plan_id
+      WHERE s.token_hash = ? AND s.auth_version = ? AND s.revoked_at IS NULL
+        AND s.expires_at > ? AND a.status = 'active' AND a.role = 'owner'
+        AND a.account_id = 'lumi-owner-v1'
+      LIMIT 1
+    `).bind(tokenHash, authVersion, now.toISOString()).first();
+    if (!row) return null;
+    return {
+      id: row.account_id, displayName: row.display_name, email: row.email_normalized,
+      role: row.role, status: row.status, plan: row.plan_id,
+      internalCreditsUnlimited: row.owner_unlimited === 1,
+      creditBalance: Number(row.credit_balance) || 0
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function revokeOwnerSession(db, token, now = new Date()) {
