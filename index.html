@@ -994,6 +994,23 @@ nav button.is-current:after{
  width:26px;
  height:1px;
 }
+
+/* Visible per-track actions in Home and generated music studio */
+.lumi-track-actions>summary{
+ min-width:42px;min-height:38px;justify-content:center;padding:5px 12px;
+ border:1px solid rgba(214,177,91,.42);border-radius:12px;
+ color:#e8d3a0;background:rgba(214,177,91,.09);
+ font-size:25px;line-height:1;font-weight:700;letter-spacing:1px;
+}
+.lumi-track-actions>summary:focus-visible{outline:2px solid #d9bd7d;outline-offset:3px}
+.lumi-home-track-actions{display:flex;align-items:center;margin-top:9px}
+.lumi-home-track-actions .lumi-track-actions{margin:0}
+.lumi-player-track-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0}
+.lumi-player-track-row>.lumi-player-track{flex:1;min-width:0}
+.lumi-home-row-actions{flex:0 0 auto}
+.lumi-home-row-actions .lumi-track-actions>summary{min-width:40px;min-height:40px}
+.lumi-player-queue .lumi-track-actions-menu{position:relative;z-index:2}
+.lumi-saved-track-card .lumi-track-actions{margin-top:12px}
 </style>
 </head>
 <body>
@@ -1076,7 +1093,7 @@ nav button.is-current:after{
  <div class="lumi-player-topline"><span>NOW PLAYING</span><span class="lumi-player-live"><i></i> LUMI PLAYER</span></div>
  <div class="lumi-player-main">
   <div class="lumi-player-art" aria-hidden="true"><svg class="lumi-player-note" viewBox="0 0 64 64" aria-hidden="true"><path d="M39 10v33.5a9.5 9.5 0 1 1-4-7.7V19l20-5v24.5a9.5 9.5 0 1 1-4-7.7V9z"/></svg></div><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs><linearGradient id="lumiPlayerMetalFill" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#f1dda9"/><stop offset=".38" stop-color="#c5a15d"/><stop offset=".68" stop-color="#8c6936"/><stop offset="1" stop-color="#e2c27e"/></linearGradient></defs></svg>
-  <div class="lumi-player-info"><p class="lumi-player-kicker">SUA BIBLIOTECA MUSICAL</p><h3 id="lumiPlayerTitle">Escolha uma música</h3><p id="lumiPlayerMeta">As músicas guardadas aparecerão aqui.</p></div>
+  <div class="lumi-player-info"><p class="lumi-player-kicker">SUA BIBLIOTECA MUSICAL</p><h3 id="lumiPlayerTitle">Escolha uma música</h3><p id="lumiPlayerMeta">As músicas guardadas aparecerão aqui.</p><div id="lumiHomeTrackActions" class="lumi-home-track-actions" aria-label="Ações da música atual"></div></div>
  </div>
  <div class="lumi-player-visualizer" id="lumiPlayerVisualizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
  <div class="lumi-player-timeline"><span id="lumiPlayerCurrent">0:00</span><input id="lumiPlayerSeek" type="range" min="0" max="1000" value="0" aria-label="Posição da música"><span id="lumiPlayerDuration">0:00</span></div>
@@ -2599,7 +2616,7 @@ function createGeneratedSongActions(song,options={}){
  const record={...song,audioUrl:song.audioUrl||song.audio_url||"",title:song.title||"Música sem título"};
  const note=options.note||null;
  const details=document.createElement("details");details.className="lumi-track-actions";
- const summary=document.createElement("summary");summary.textContent="⋯ Ações da música";details.appendChild(summary);
+ const summary=document.createElement("summary");summary.textContent="⋯";summary.setAttribute("aria-label","Mais ações da música");summary.title="Partilhar, descarregar e organizar";details.appendChild(summary);
  const menu=document.createElement("div");menu.className="lumi-track-actions-menu";
  const status=(message)=>{if(note)note.textContent=message;else{const target=document.getElementById("studioWorkspaceStatus");if(target)target.textContent=message;}};
  const add=(label,handler)=>{const button=document.createElement("button");button.type="button";button.textContent=label;button.addEventListener("click",handler);menu.appendChild(button);return button;};
@@ -3165,7 +3182,7 @@ function lumiPlayerUpdateQueue(){
  host.replaceChildren();lumiHomeQueue=readGeneratedSongs().filter(song=>!!lumiPlayerSource(song));
  if(count)count.textContent=lumiHomeQueue.length+" faixa(s)";
  if(!lumiHomeQueue.length){const empty=document.createElement("p");empty.textContent="Guarde uma música em My Music para começar a sua playlist.";host.appendChild(empty);return;}
- lumiHomeQueue.forEach((song,index)=>{const row=document.createElement("button");row.type="button";row.className="lumi-player-track"+(index===lumiHomeIndex?" is-current":"");row.setAttribute("aria-label","Reproduzir "+(song.title||"Música sem título"));const number=document.createElement("span");number.className="lumi-player-track-number";number.textContent=String(index+1).padStart(2,"0");const name=document.createElement("span");name.className="lumi-player-track-name";name.textContent=song.title||"Música sem título";const action=document.createElement("span");action.className="lumi-player-track-play";action.textContent=index===lumiHomeIndex&&!lumiHomeAudio.paused?"Ⅱ":"▶";row.append(number,name,action);row.addEventListener("click",()=>lumiPlayerPlay(index));host.appendChild(row);});
+ lumiHomeQueue.forEach((song,index)=>{const wrap=document.createElement("div");wrap.className="lumi-player-track-row";const row=document.createElement("button");row.type="button";row.className="lumi-player-track"+(index===lumiHomeIndex?" is-current":"");row.setAttribute("aria-label","Reproduzir "+(song.title||"Música sem título"));const number=document.createElement("span");number.className="lumi-player-track-number";number.textContent=String(index+1).padStart(2,"0");const name=document.createElement("span");name.className="lumi-player-track-name";name.textContent=song.title||"Música sem título";const action=document.createElement("span");action.className="lumi-player-track-play";action.textContent=index===lumiHomeIndex&&!lumiHomeAudio.paused?"Ⅱ":"▶";row.append(number,name,action);row.addEventListener("click",()=>lumiPlayerPlay(index));const actions=createGeneratedSongActions(song);actions.classList.add("lumi-home-row-actions");wrap.append(row,actions);host.appendChild(wrap);});
 }
 function lumiPlayerSetSong(index,autoplay){
  if(!lumiHomeQueue.length)return;
@@ -3175,6 +3192,7 @@ function lumiPlayerSetSong(index,autoplay){
  if(lumiHomeAudio.src!==new URL(source,location.href).href){lumiHomeAudio.src=source;lumiHomeAudio.load();}
  document.getElementById("lumiPlayerTitle").textContent=song.title||"Música sem título";
  document.getElementById("lumiPlayerMeta").textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ")||"Produção Lumi";
+ const homeActions=document.getElementById("lumiHomeTrackActions");if(homeActions){homeActions.replaceChildren(createGeneratedSongActions(song));}
  if(lumiPlayerStatus)lumiPlayerStatus.textContent="Pronta para reprodução. O áudio pode depender da disponibilidade do endereço original.";
  if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title||"Música Lumi",artist:"Lumi Music Studio",album:song.collection||"Minha playlist",artwork:[{src:new URL("./icons/lumi-icon.svg",location.href).href,sizes:"any",type:"image/svg+xml"}]});}catch(_){}}
  lumiPlayerUpdateQueue();
