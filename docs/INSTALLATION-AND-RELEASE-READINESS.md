@@ -24,10 +24,12 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 
 - D1 `lumi-music-cloud`: migrações `0002_lumi_accounts_and_billing`, `0003_owner_session_auth_version` e `0004_owner_generation_requests` aplicadas e verificadas.
 - A coluna `auth_version`, a tabela `lumi_owner_generation_requests` e o índice por conta/data foram confirmados no schema.
-- Worker `lumi-music-api`: versão 27, versão implantada `a2f39f1e-e0b4-4697-b96a-c342bf0e24ec`.
-- Worker `lumi-music-cloud-api`: versão 10, versão implantada `bae2b1f0-a536-480f-bc5b-dc0281fabb36`.
+- Worker `lumi-music-api`: versão 28 implantada a 100%.
+- Worker `lumi-music-cloud-api`: versão 11 implantada a 100%.
 - Os bindings produtivos existentes, incluindo D1, rate limiter, service binding e secrets, foram preservados durante a publicação.
-- GitHub Actions run #249: sintaxe, testes automatizados e smoke test de limites de segurança concluídos com sucesso.
+- GitHub Actions run #253: sintaxe, testes automatizados e smoke test dos limites de segurança em produção concluídos com sucesso.
+- GitHub Actions run #255: sintaxe e testes automatizados concluídos com sucesso para a entrada Owner e atualização do cache PWA.
+- GitHub Actions run #258: validação documental concluída com sucesso.
 - Nenhuma geração real, consulta de saldo do fornecedor, chamada paga ou consumo de créditos foi executado.
 
 ## Etapas ainda necessárias antes de entregar o aplicativo instalado
@@ -55,7 +57,7 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 - [ ] Revisão final de privacidade, licenças, direitos autorais, imagem/voz e termos dos fornecedores.
 - [ ] Cartões/pagamentos e documentos finais ativados apenas nas respetivas etapas.
 
-**Estado operacional:** backend de produção atualizado, migrações verificadas e frontend publicado por GitHub Pages. O acesso às operações continua protegido por sessão; os assets estáticos não são privados. A instalação e validação física no iPhone 11 ainda não foram realizadas.
+**Estado operacional:** backend de produção atualizado, migrações verificadas e frontend publicado por GitHub Pages. O acesso às operações continua protegido por sessão; os assets estáticos não são privados. A validação física da versão mais recente da interface no iPhone ainda precisa ser repetida pelo utilizador; o funcionamento em desktop permanece suportado.
 
 
 ## Reforço de acesso e Central de Direitos — trabalho em preparação
@@ -86,3 +88,16 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 - Os documentos legais são uma base operacional inicial e exigem revisão profissional antes da abertura comercial.
 - Cartões, pagamentos, checkout, documentos administrativos e exportação final continuam fora do escopo desta entrega.
 - Geração de música para clientes e operações pagas de stems/download/WAV continuam desativadas; não foram consumidos créditos nesta etapa.
+
+
+## Consolidação da etapa principal — 2026-12-19
+
+- A versão de produção documentada nesta revisão é a API principal v28 e a Cloud API v11, ambas implantadas a 100%; os bindings e secrets existentes foram preservados.
+- A rota de consulta de créditos do fornecedor responde com bloqueio explícito (`423 COST_REVIEW_REQUIRED`) antes de qualquer chamada ao fornecedor.
+- A rota de geração para clientes responde com bloqueio explícito (`423 CUSTOMER_GENERATION_PAUSED`); clientes não conseguem iniciar geração nesta fase.
+- As operações de stems, download e WAV respondem com bloqueio explícito (`423 COST_REVIEW_REQUIRED`).
+- A geração Owner permanece implementada, mas exige consentimento explícito de custo por pedido, chave de idempotência válida e reserva persistente em D1 antes de contactar o fornecedor.
+- A validação CI mais recente no commit principal passou: verificação de sintaxe, testes automatizados e smoke test das fronteiras de segurança da API.
+- Não foram executadas consultas de saldo, gerações pagas nem consumo de créditos nesta revisão.
+- Permanecem fora desta fase: cartões, checkout, pagamentos, integrações financeiras, emissão/exportação administrativa, ativação da geração para clientes e operações pagas avançadas.
+- Antes da abertura comercial, continuam obrigatórias a revisão jurídica dos textos, confirmação dos termos/licenças dos fornecedores e testes reais de instalação/atualização da versão publicada no dispositivo final.
