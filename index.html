@@ -1737,7 +1737,7 @@ function show(id){
   else button.removeAttribute('aria-current');
  });
  if(id==='library'){renderProjects();renderIdeas();renderGeneratedSongs();}
- if(id==='playerStudio'){renderSavedMusicStudio();}
+ if(id==='playerStudio'){renderSavedMusicStudio();renderLumiMusicWorkspace();}
  if(id==='home'&&typeof lumiPlayerUpdateQueue==='function')lumiPlayerUpdateQueue();
  window.scrollTo(0,0);
 }
@@ -2289,6 +2289,7 @@ if(description.length>400){document.getElementById('generationStatus').textConte
 const language=document.getElementById('language').value;
 const generationSummary={title,style,voice,language,lyrics:lyrics||null,description:description||null,engine:engineName,engineId};
 show('playerStudio');
+lumiWorkspaceSetPending(title,'A validar o saldo, a confirmação e o envio ao motor.');
 status=document.getElementById('studioWorkspaceStatus');
 result=document.getElementById('studioGenerationDetails');
 document.getElementById('studioPlayerTitle').textContent=title;
@@ -2334,10 +2335,12 @@ try{
   availableCredits=await loadCredits(engineId);
   if(availableCredits===null){
    status.textContent='Não foi possível confirmar o saldo de créditos Lumi. Nenhum pedido foi enviado.';
+   lumiWorkspaceSetPending(title,'Não foi possível confirmar o saldo. Nenhum pedido foi enviado.',false);
    return;
   }
   if(availableCredits<generationCost){
    status.textContent='Saldo insuficiente de créditos Lumi. São necessários '+generationCost+' créditos. Nenhuma geração foi enviada.';
+   lumiWorkspaceSetPending(title,'Saldo insuficiente. Nenhum pedido foi enviado.',false);
    return;
   }
  }
@@ -2347,6 +2350,7 @@ const creditExplanation=lumiAccountRole==="owner"
  : generationCost+" créditos Lumi da tua conta.";
 if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descrição serão enviados ao motor '+engineName+'. A operação utiliza '+creditExplanation+' Confirma o envio?')){
   status.textContent='Geração cancelada. Nenhum crédito foi utilizado.';
+  lumiWorkspaceSetPending(title,'Geração cancelada. Nenhum crédito foi utilizado.',false);
   return;
  }
  if(lumiAccountRole==="owner")payload.provider_cost_consent=true;
@@ -2366,6 +2370,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
  if(lumiAccountRole==="customer")loadCredits(engineId);
  if(!response.ok){
   status.textContent=(data.error||data.message||'Não foi possível iniciar a geração.')+' (HTTP '+response.status+').';
+  lumiWorkspaceSetPending(title,'Não foi possível iniciar a geração.',false);
   showDetails(data);
   return;
  }
@@ -2379,6 +2384,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
  }
 
  status.textContent='Pedido recebido. A geração começou. Vou consultar o resultado a cada 20 segundos.';
+ lumiWorkspaceSetPending(title,'O motor está a criar a tua música. Esta área será atualizada quando houver resultados.');
  showDetails(data);
  const deadline=Date.now()+8*60*1000;
 
@@ -2393,6 +2399,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
   const failed=state==='failed'||songs.some(song=>String(song&&song.state||'').toLowerCase()==='failed');
   if(failed){
    status.textContent=task.error||task.message||'A geração falhou no motor '+engineName+'. Confira os detalhes apresentados.';
+   lumiWorkspaceSetPending(title,'A geração falhou. Podes rever os detalhes abaixo.',false);
    return;
   }
 
@@ -2412,6 +2419,8 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
    status.textContent=audioSongs.length
     ?'Música concluída! '+autoSavedCount+' versão(ões) guardada(s) em My Music. A Lumi está a tentar arquivar o áudio neste dispositivo para não depender do link temporário.'
     :'A tarefa foi concluída, mas a API não retornou um link de áudio.';
+   lumiWorkspaceSetPending(title,'Geração concluída.',false);
+   renderLumiMusicWorkspace();
    if(audioSongs.length){
     // Archive each result locally immediately while the provider URL is fresh.
     // This is a browser-to-provider download only; it does not request another
@@ -3109,6 +3118,44 @@ function renderGeneratedSongs(){
   const remove=document.createElement("button");remove.type="button";remove.textContent="Remover da biblioteca";
   remove.addEventListener("click",async()=>{if(!confirm(song.localAudioId?"Remover a cópia local e a referência desta música?":"Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;if(song.localAudioId){const oldUrl=lumiGeneratedAudioUrls.get(song.localAudioId);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.delete(song.localAudioId);try{await deleteLumiAudioRecord(song.localAudioId);}catch(error){alert("Não foi possível remover o ficheiro local: "+error.message);return;}}lumiLocalSet("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
   const details=document.createElement("details");details.className="lumi-library-more";const moreSummary=document.createElement("summary");moreSummary.textContent="Organizar e informações";details.append(moreSummary,collection,collectionInput,saveCollection,saveLocal,note,download,remove);content.append(title,meta,player,createGeneratedSongActions(song,{note,collectionInput,removeButton:remove}),favorite,details);card.append(artwork,content);host.appendChild(card);
+ });
+}
+function lumiWorkspaceSetPending(title,message,active=true){
+ const panel=document.getElementById("lumiWorkspacePending");
+ const heading=document.getElementById("lumiWorkspacePendingTitle");
+ const status=document.getElementById("lumiWorkspacePendingStatus");
+ if(heading)heading.textContent=title||"A preparar a tua música";
+ if(status)status.textContent=message||"O pedido está a ser processado.";
+ if(panel)panel.hidden=!active;
+}
+function renderLumiMusicWorkspace(){
+ const host=document.getElementById("lumiWorkspaceTracks");if(!host)return;
+ const songs=readGeneratedSongs().slice().sort((a,b)=>String(b.generatedAt||"").localeCompare(String(a.generatedAt||"")));
+ const projects=readProjects();
+ const collections=new Set(songs.map(song=>String(song.collection||"").trim()).filter(Boolean));
+ const count=document.getElementById("lumiWorkspaceTrackCount");if(count)count.textContent=String(songs.length);
+ const collectionCount=document.getElementById("lumiWorkspaceCollectionCount");if(collectionCount)collectionCount.textContent=String(collections.size);
+ const projectCount=document.getElementById("lumiWorkspaceProjectCount");if(projectCount)projectCount.textContent=String(projects.length);
+ host.replaceChildren();
+ if(!songs.length){const empty=document.createElement("p");empty.className="notice";empty.textContent="As tuas primeiras criações aparecerão aqui. Quando iniciares uma geração, acompanha o processamento nesta área.";host.appendChild(empty);return;}
+ songs.forEach(song=>{
+  const card=document.createElement("article");card.className="lumi-workspace-track";
+  const art=document.createElement("div");art.className="lumi-workspace-art";art.setAttribute("role","img");art.setAttribute("aria-label","Arte visual Lumi para "+(song.title||"música"));
+  const body=document.createElement("div");body.className="lumi-workspace-track-body";
+  const title=document.createElement("strong");title.textContent=song.title||"Música sem título";
+  const meta=document.createElement("p");meta.textContent=[song.style,song.voice,song.collection||"Sem coleção"].filter(Boolean).join(" · ");
+  const play=document.createElement("button");play.type="button";play.textContent="▶ Ouvir";
+  play.addEventListener("click",async()=>{
+   const player=document.getElementById("studioMainAudio");
+   const url=song.localAudioId?lumiGeneratedAudioUrls.get(song.localAudioId)||"": "";
+   player.src=url||song.audioUrl||"";player.load();
+   document.getElementById("studioPlayerTitle").textContent=song.title||"Música sem título";
+   document.getElementById("studioPlayerMeta").textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ");
+   try{await player.play();}catch(_){document.getElementById("studioWorkspaceStatus").textContent="Toque em Reproduzir para ouvir esta música.";}
+  });
+  const organize=document.createElement("button");organize.type="button";organize.textContent=song.favorite?"★ Favorita":"☆ Favoritar";
+  organize.addEventListener("click",()=>{updateGeneratedSong(song.id,{favorite:!song.favorite});renderLumiMusicWorkspace();});
+  body.append(title,meta,play,organize);card.append(art,body);host.appendChild(card);
  });
 }
 function renderProjects(){
