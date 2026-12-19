@@ -455,6 +455,7 @@ export default {
     // Paid audio post-processing endpoints. Each action is explicit and requires a clip_id.
     const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (audioAction && request.method === "POST") {
+      if (accountSession.role !== "owner") return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
       if (!env.MUSICAPI_KEY) return json({ error: "O motor de áudio não está configurado." }, 503, origin);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
@@ -492,13 +493,29 @@ export default {
       }
     }
 
-    const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9-]+)$/);
+    const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9_-]+)$/);
     if (taskMatch && request.method === "GET") {
       const engineId = url.searchParams.get("engine_id") || "musicapi";
-      const result = await engines.getTask(engineId, taskMatch[1]);
+      const taskId = taskMatch[1];
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O histórico de tarefas ainda não está configurado."},503,origin);
+        const ownedTask = await env.LUMI_DB.prepare(
+          "SELECT charge_id FROM lumi_generation_charges WHERE account_id = ? AND task_id = ? LIMIT 1"
+        ).bind(accountSession.id,taskId).first();
+        if (!ownedTask) return json({error:"Tarefa não encontrada nesta conta."},404,origin);
+      }
+      const result = await engines.getTask(engineId, taskId);
       if (!result.ok) {
         const status = result.httpStatus || (result.code === "ENGINE_NOT_FOUND" ? 404 : 503);
         return json({ error: "Não foi possível consultar a tarefa no motor selecionado.", code: result.code }, status, origin);
+      }
+      if (accountSession.role === "customer") {
+        const state = String(result.data?.state || result.data?.status || "").toLowerCase();
+        if (["failed","error","cancelled","canceled"].includes(state)) {
+          await settleGenerationTask(env.LUMI_DB,{accountId:accountSession.id,taskId,failed:true});
+        } else if (["complete","completed","success","succeeded","finished"].includes(state)) {
+          await settleGenerationTask(env.LUMI_DB,{accountId:accountSession.id,taskId,failed:false});
+        }
       }
       return json(result.data, result.httpStatus || 200, origin);
     }
