@@ -782,6 +782,49 @@ input::placeholder,textarea::placeholder{color:#8994a3}
  .tab:not(#home) .track-meter i{animation:none!important}
 }
 
+
+/* Studio section title: same elegant metallic italic treatment as module names. */
+#home h2.lumi-studio-section-title{
+ font-family:Georgia,"Times New Roman",serif!important;
+ font-style:italic!important;
+ font-weight:500!important;
+ letter-spacing:-.035em!important;
+ font-size:clamp(27px,5vw,34px)!important;
+ line-height:1.2;
+ color:#e5c675!important;
+ background:linear-gradient(180deg,#fff0c5 0%,#e6c77d 40%,#a77d3e 76%,#e9d39d 100%)!important;
+ -webkit-background-clip:text!important;
+ background-clip:text!important;
+ -webkit-text-fill-color:transparent!important;
+ text-shadow:0 0 16px rgba(214,177,91,.08);
+}
+#home h2.lumi-studio-section-title:after{
+ background:linear-gradient(90deg,#e8cc8a,rgba(143,184,231,.22),transparent)!important;
+}
+/* Keep transport controls dark and refined on tap/focus; no bright gold flash or halo. */
+.lumi-player-controls button,
+.lumi-player-controls .lumi-player-play{
+ -webkit-tap-highlight-color:transparent;
+}
+.lumi-player-controls button:active,
+.lumi-player-controls button:focus,
+.lumi-player-controls button:focus-visible{
+ background:linear-gradient(145deg,#28231b,#151412)!important;
+ color:#e2d2ad!important;
+ border-color:rgba(190,157,91,.3)!important;
+ box-shadow:inset 0 1px rgba(255,238,193,.07),0 5px 14px rgba(0,0,0,.24)!important;
+ outline:none!important;
+ transform:translateY(0)!important;
+}
+.lumi-player-controls .lumi-player-play:active,
+.lumi-player-controls .lumi-player-play:focus,
+.lumi-player-controls .lumi-player-play:focus-visible{
+ background:linear-gradient(155deg,#393126 0%,#25211b 48%,#171615 100%)!important;
+ color:#ead9b0!important;
+ border-color:rgba(190,157,91,.38)!important;
+ box-shadow:inset 0 1px rgba(255,239,196,.1),inset 0 -4px 10px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.28)!important;
+}
+
 </style>
 </head>
 <body>
