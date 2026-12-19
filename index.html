@@ -736,7 +736,7 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
    if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("O backup contém uma música guardada inválida.");
    let audioUrl="";
    try{const parsed=new URL(String(item.audioUrl||""));if(parsed.protocol!=="https:"||parsed.href.length>2048)throw new Error();audioUrl=parsed.href;}catch{throw new Error("O backup contém um endereço de áudio inválido.");}
-   return {id:String(item.id||("music-import-"+index+"-"+lumiUUID().slice(0,8))),clipId:typeof item.clipId==="string"?item.clipId.slice(0,120):"",title:String(item.title||"Música sem título").slice(0,120),audioUrl,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),provider:String(item.provider||"MusicAPI").slice(0,40),aiGenerated:true,generatedAt:item.generatedAt||backup.exportedAt||new Date().toISOString()};
+   return {id:String(item.id||("music-import-"+index+"-"+lumiUUID().slice(0,8))),clipId:typeof item.clipId==="string"?item.clipId.slice(0,120):"",title:String(item.title||"Música sem título").slice(0,120),audioUrl,style:String(item.style||"").slice(0,80),voice:String(item.voice||"").slice(0,40),language:String(item.language||"").slice(0,80),provider:String(item.provider||"MusicAPI").slice(0,40),aiGenerated:true,generatedAt:item.generatedAt||backup.exportedAt||new Date().toISOString()};
   });
   const generatedSongs=mergeById(readGeneratedSongs(),incomingGeneratedSongs);
   if(projects.length>200||ideas.length>200||generatedSongs.length>200)throw new Error("A biblioteca passaria de 200 registos por categoria. Organize os backups antes de importar.");
