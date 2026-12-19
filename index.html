@@ -116,7 +116,7 @@ main{padding-bottom:100px}
  <input id="lumiBackupFile" type="file" accept=".json,application/json" hidden>
  <p id="backupStatus" class="notice" role="status" aria-live="polite">O backup inclui projetos, ideias e áudios guardados no Voice Lab e no Mixer. Os ficheiros de áudio são sincronizados neste dispositivo; não são enviados para a nuvem.</p>
 </div>
-<div id="list">Sua biblioteca está vazia.</div></div>
+<div id="list">Sua biblioteca está vazia.</div><div class="module" style="cursor:default;margin-top:14px"><h3>✧ Pasta de Ideias</h3><p>Suas ideias e rascunhos guardados, sincronizados com a nuvem.</p><div id="ideasLibrary" class="notice">Carregando ideias...</div><button type="button" onclick="show('ideas')">+ Criar ou organizar ideias</button></div></div>
 </section>
 <section id="ideas" class="tab">
 <h2>Lumi Intelligence</h2><div class="panel"><p>Assistente de composição local: organize uma ideia e crie um ponto de partida para a letra sem chamar serviços pagos.</p><label>Tema ou sentimento</label><textarea id="idea" placeholder="Ex.: saudade, superação, amor que venceu a distância..."></textarea><label>Estrutura</label><select id="ideaStructure"><option value="pop">Verso + refrão</option><option value="full">Verso + pré-refrão + refrão</option><option value="short">Refrão curto</option></select><button type="button" id="buildIdea">Criar rascunho</button><button type="button" id="saveIdea" style="margin-left:8px">Guardar ideia</button><textarea id="ideaOutput" placeholder="O seu rascunho aparecerá aqui..." style="margin-top:14px"></textarea><div id="ideasSaved" class="notice">As ideias ficam neste dispositivo e podem ser sincronizadas com a nuvem.</div></div>
@@ -143,6 +143,7 @@ main{padding-bottom:100px}
 <button onclick="show('voice')">Voice</button>
 <button onclick="show('mixer')">Mixer</button>
 <button onclick="show('library')">Library</button>
+<button onclick="show('ideas')">✧ Ideias</button>
 </nav>
 <script>
 function show(id){
@@ -819,34 +820,42 @@ document.getElementById('saveIdea')?.addEventListener('click',async()=>{
  const theme=document.getElementById('idea').value.trim(),draft=document.getElementById('ideaOutput').value.trim();
  if(!theme&&!draft){alert('Escreva uma ideia antes de guardar.');return;}
  let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
- const item={id:crypto.randomUUID(),theme,draft,date:new Date().toLocaleDateString("pt-BR"),savedAt:new Date().toISOString()};
- items.unshift(item);
- try{localStorage.setItem("lumiIdeas",JSON.stringify(items));renderIdeas();const synced=await cloudSave("ideas",item);alert(synced?"Ideia guardada neste dispositivo e na nuvem!":"Ideia guardada localmente. A nuvem será sincronizada quando a ligação voltar.");}catch(_){alert("Não foi possível guardar: armazenamento cheio.")}
-});
-function renderIdeas(){
- const host=document.getElementById('ideasSaved');if(!host)return;
+ const item={id:crypto.randomUUID(),theme,draft,date:new Date().toLocaleDateString("pt-BR"),savedAt:new Date().toISOString()function renderIdeas(){
+ const hosts=['ideasSaved','ideasLibrary'].map(id=>document.getElementById(id)).filter(Boolean);
+ if(!hosts.length)return;
  let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
- host.replaceChildren();
- const heading=document.createElement('p');
- heading.textContent=items.length+' ideia(s) guardada(s) neste dispositivo. Toque em Abrir ideia para recuperar uma ideia.';
- host.appendChild(heading);
- if(!items.length){const empty=document.createElement('p');empty.textContent='Ainda não há ideias guardadas.';host.appendChild(empty);return;}
- items.forEach(item=>{
-  const card=document.createElement('div');
-  card.style.cssText='padding:12px;margin:10px 0;border:1px solid #454247;border-radius:8px;background:#101012';
-  const title=document.createElement('strong');title.style.color='#d6b15b';
-  title.textContent=(item.theme||'Ideia sem título')+' · '+(item.date||'');
-  const preview=document.createElement('p');preview.textContent=(item.draft||'Sem rascunho').slice(0,180);
-  const open=document.createElement('button');open.type='button';open.textContent='Abrir ideia';
-  open.addEventListener('click',()=>{
-   document.getElementById('idea').value=item.theme||'';
-   document.getElementById('ideaOutput').value=item.draft||'';
-   document.getElementById('idea').scrollIntoView({behavior:'smooth',block:'center'});
-   document.getElementById('idea').focus();
+ hosts.forEach(host=>{
+  host.replaceChildren();
+  const heading=document.createElement('p');
+  heading.textContent=items.length+' ideia(s) guardada(s). Toque em Abrir ideia para recuperar uma ideia.';
+  host.appendChild(heading);
+  if(!items.length){const empty=document.createElement('p');empty.textContent='Ainda não há ideias guardadas.';host.appendChild(empty);return;}
+  items.forEach(item=>{
+   const card=document.createElement('div');
+   card.style.cssText='padding:12px;margin:10px 0;border:1px solid #454247;border-radius:8px;background:#101012';
+   const title=document.createElement('strong');title.style.color='#d6b15b';
+   title.textContent=(item.theme||'Ideia sem título')+' · '+(item.date||'');
+   const preview=document.createElement('p');preview.textContent=(item.draft||'Sem rascunho').slice(0,180);
+   const open=document.createElement('button');open.type='button';open.textContent='Abrir ideia';
+   open.addEventListener('click',()=>{
+    document.getElementById('idea').value=item.theme||'';
+    document.getElementById('ideaOutput').value=item.draft||'';
+    show('ideas');
+    document.getElementById('idea').scrollIntoView({behavior:'smooth',block:'center'});
+    document.getElementById('idea').focus();
+   });
+   const toCreator=document.createElement('button');toCreator.type='button';toCreator.textContent='Enviar ao Music Creator';toCreator.style.marginLeft='8px';
+   toCreator.addEventListener('click',()=>{
+    document.getElementById('name').value=(item.theme||'Ideia Lumi').slice(0,80);
+    document.getElementById('lyrics').value=item.draft||item.theme||'';
+    document.getElementById('description').value='Rascunho desenvolvido no Lumi Intelligence';
+    show('create');
+    document.getElementById('name').focus();
+   });
+   card.append(title,preview,open,toCreator);host.appendChild(card);
   });
-  const toCreator=document.createElement('button');toCreator.type='button';toCreator.textContent='Enviar ao Music Creator';toCreator.style.marginLeft='8px';
-  toCreator.addEventListener('click',()=>{
-   document.getElementById('name').value=(item.theme||'Ideia Lumi').slice(0,80);
+ });
+}.value=(item.theme||'Ideia Lumi').slice(0,80);
    document.getElementById('lyrics').value=item.draft||item.theme||'';
    document.getElementById('description').value='Rascunho desenvolvido no Lumi Intelligence';
    show('create');
