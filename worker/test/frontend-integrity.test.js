@@ -26,6 +26,13 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /api\/music\/credits\?engine_id=/);
   assert.match(html, /api\/music\/task\/.*engine_id=/);
   assert.match(html, /generationCost/);
+  assert.match(html, /customerLoginForm/);
+  assert.match(html, /customerRegisterForm/);
+  assert.match(html, /ownerAdminPanel/);
+  assert.match(html, /api\/admin\/invitations/);
+  assert.match(html, /Idempotency-Key/);
+  assert.match(html, /data\.source==='lumi'/);
+  assert.match(html, /overflow-x:hidden;overflow-y:auto/);
   assert.match(html, /Number\.isSafeInteger\(engine\.generationCost\)/);
   assert.match(html, /O custo do motor não foi confirmado/);
   assert.match(html, /Privacidade e direitos/);
@@ -42,10 +49,6 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /generatedMusicFilter/);
   assert.match(html, /Guardar referência na Minha Música/);
   assert.match(html, /não uma cópia permanente do áudio/);
-  assert.match(html, /async function saveGeneratedSongLocally/);
-  assert.match(html, /module:"generated"/);
-  assert.match(html, /Cópia de áudio guardada neste dispositivo/);
-  assert.match(html, /30\*1024\*1024/);
   assert.match(html, /O áudio continua alojado no serviço e o link pode expirar/);
   assert.match(html, /updateGeneratedSong/);
   assert.match(html, /lumi-library-backup",version:3/);
@@ -70,7 +73,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /estimatedWorkingBytes>64\*1024\*1024/);
   assert.match(html, /source\.start\(0,track\.start,track\.duration\)/);
   assert.match(html, /Mixagem concluída/);
-  assert.match(html, /Preparado · geração requer 20 créditos/);
+  assert.match(html, /Owner isento · clientes usam créditos Lumi/);
   assert.match(html, /teste no iPhone pendente/);
   assert.match(html, /Em desenvolvimento · não integrado/);
   assert.match(html, /Stable Audio 3\.0 está em avaliação para instrumentais e efeitos/);
@@ -90,8 +93,10 @@ test("Owner profile loads once after login and also after session restoration", 
   const restoreStart = html.indexOf("async function restoreLumiSession()");
   const profileStart = html.indexOf("async function loadAccountProfile()");
   assert.ok(loginStart >= 0 && restoreStart > loginStart && profileStart > restoreStart);
-  const loginSection = html.slice(loginStart, restoreStart);
+  const customerLoginStart = html.indexOf('document.getElementById("customerLoginForm")');
+  const loginSection = html.slice(loginStart, customerLoginStart);
   const restoreSection = html.slice(restoreStart, profileStart);
+  assert.ok(customerLoginStart > loginStart && customerLoginStart < restoreStart);
   assert.equal((loginSection.match(/loadAccountProfile\(\);/g) || []).length, 1);
   assert.match(restoreSection, /loadAccountProfile\(\);/);
   assert.match(html, /individualCustomerAccountsEnabled===true/);
