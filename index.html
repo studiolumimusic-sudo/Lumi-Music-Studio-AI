@@ -887,9 +887,9 @@ async function loadEngineCatalog(){
   const response=await fetch(LUMI_API_BASE+"/api/music/engines",{headers:{"Authorization":"Bearer "+lumiSessionToken}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"Catálogo indisponível.");
-  lumiEngineCatalog=Array.isArray(data.engines)?data.engines.filter(engine=>engine&&engine.status==="active"):[];
+  lumiEngineCatalog=Array.isArray(data.engines)?data.engines.filter(engine=>engine&&engine.status==="active"&&Number.isSafeInteger(engine.generationCost)&&engine.generationCost>=0):[];
   select.textContent="";
-  if(!lumiEngineCatalog.length){const option=document.createElement("option");option.value="";option.textContent="Nenhum motor ativo";select.appendChild(option);if(note)note.textContent="Nenhum motor de geração está ativo neste momento. Nenhum pedido será enviado.";return [];}
+  if(!lumiEngineCatalog.length){const option=document.createElement("option");option.value="";option.textContent="Nenhum motor ativo";select.appendChild(option);if(note)note.textContent="Nenhum motor ativo com custo confirmado está disponível. Nenhum pedido será enviado.";return [];}
   lumiEngineCatalog.forEach(engine=>{const option=document.createElement("option");option.value=engine.id;option.textContent=engine.name;select.appendChild(option);});
   select.value=lumiEngineCatalog[0].id;
   select.disabled=lumiEngineCatalog.length<=1;
@@ -1116,7 +1116,8 @@ const title=document.getElementById('name').value.trim();
 const engineId=document.getElementById('engineSelect')?.value||'';
 const engineMeta=getLumiEngineMeta(engineId);
 const engineName=engineMeta?.name||'motor selecionado';
-const generationCost=Number.isSafeInteger(engineMeta?.generationCost)?engineMeta.generationCost:20;
+const generationCost=engineMeta?.generationCost;
+if(!Number.isSafeInteger(generationCost)||generationCost<0){status.textContent='O custo do motor não foi confirmado. Nenhuma geração foi enviada.';return;}
 const style=document.getElementById('style').value;
 const voice=document.getElementById('vocalType').value;
 const lyrics=document.getElementById('lyrics').value.trim();
