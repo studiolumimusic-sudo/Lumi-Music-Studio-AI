@@ -22,4 +22,10 @@ if (!html.includes('rel="manifest"') || !html.includes('register("./sw.js")')) {
   throw new Error("PWA manifest or service worker is not connected to the application.");
 }
 
+if (!html.includes('const rawAudioUrl=String(item.audioUrl||"").trim()') ||
+    !html.includes('const allowedAudioTypes=new Set(') ||
+    !html.includes('const safeName=String(item.name||')) {
+  throw new Error("Backup restore must accept locally stored tracks and validate imported audio metadata.");
+}
+
 console.log("Frontend syntax and installable-app metadata are valid.");
