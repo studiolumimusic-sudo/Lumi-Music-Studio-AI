@@ -2893,7 +2893,7 @@ function renderGeneratedSongs(){
  if(!songs.length){host.textContent="Ainda não há músicas favoritas. Marque uma música com Favoritar para a encontrar aqui.";return;}
  songs.forEach(song=>{
   const card=document.createElement("article");card.className="lumi-library-track";
-  const artwork=document.createElement("div");artwork.className="lumi-library-art";artwork.setAttribute("aria-hidden","true");artwork.innerHTML="<span>♫</span><i></i><i></i><i></i><i></i><i></i>";
+  const artwork=document.createElement("div");artwork.className="lumi-library-art";artwork.setAttribute("aria-hidden","true");const artworkNote=document.createElement("span");artworkNote.textContent="♫";artwork.appendChild(artworkNote);for(let bar=0;bar<5;bar++){const visualBar=document.createElement("i");artwork.appendChild(visualBar);}
   const content=document.createElement("div");content.className="lumi-library-track-content";
   const title=document.createElement("strong");title.textContent=song.title||"Música sem título";
   const meta=document.createElement("p");meta.textContent=[song.style,song.voice,song.language,song.provider||"MusicAPI","Gerada por IA"].filter(Boolean).join(" · ");
@@ -3447,7 +3447,10 @@ lumiHomeAudio.addEventListener("pause",()=>{lumiPlayerClearWaitTimer();document.
 lumiHomeAudio.addEventListener("timeupdate",()=>{const seek=document.getElementById("lumiPlayerSeek");if(seek&&Number.isFinite(lumiHomeAudio.duration)&&lumiHomeAudio.duration>0)seek.value=String(Math.round(lumiHomeAudio.currentTime/lumiHomeAudio.duration*1000));document.getElementById("lumiPlayerCurrent").textContent=lumiPlayerTime(lumiHomeAudio.currentTime);});
 lumiHomeAudio.addEventListener("loadedmetadata",()=>{document.getElementById("lumiPlayerDuration").textContent=lumiPlayerTime(lumiHomeAudio.duration);});
 lumiHomeAudio.addEventListener("canplay",()=>{if(lumiPlayerStatus&&lumiHomeAudio.paused)lumiPlayerStatus.textContent="Áudio carregado. Toque em Reproduzir.";lumiPlayerWarmNext();});
-let lumiPlayerWaitTimer=null;\nfunction lumiPlayerClearWaitTimer(){if(lumiPlayerWaitTimer){clearTimeout(lumiPlayerWaitTimer);lumiPlayerWaitTimer=null;}}\nfunction lumiPlayerStartWaitTimer(){lumiPlayerClearWaitTimer();lumiPlayerWaitTimer=setTimeout(()=>{if(lumiPlayerStatus&&!lumiHomeAudio.paused&&lumiHomeAudio.readyState<3)lumiPlayerStatus.textContent="O áudio continua sem resposta. O link pode ter expirado ou a ligação estar instável. Em My Music, tente guardar uma cópia local.";},18000);}\nlumiHomeAudio.addEventListener("waiting",()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A carregar áudio…";lumiPlayerStartWaitTimer();});
+let lumiPlayerWaitTimer=null;
+function lumiPlayerClearWaitTimer(){if(lumiPlayerWaitTimer){clearTimeout(lumiPlayerWaitTimer);lumiPlayerWaitTimer=null;}}
+function lumiPlayerStartWaitTimer(){lumiPlayerClearWaitTimer();lumiPlayerWaitTimer=setTimeout(()=>{if(lumiPlayerStatus&&!lumiHomeAudio.paused&&lumiHomeAudio.readyState<3)lumiPlayerStatus.textContent="O áudio continua sem resposta. O link pode ter expirado ou a ligação estar instável. Em My Music, tente guardar uma cópia local.";},18000);}
+lumiHomeAudio.addEventListener("waiting",()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A carregar áudio…";lumiPlayerStartWaitTimer();});
 lumiHomeAudio.addEventListener("playing",()=>{lumiPlayerClearWaitTimer();if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir.";});
 
 lumiHomeAudio.addEventListener("ended",lumiPlayerNext);
