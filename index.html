@@ -1061,7 +1061,9 @@ function addMixerTrack(savedRecord=null){
  const updateTrackPlayback=()=>{
   const {start,end}=trackBounds();audio.dataset.startTime=String(start);audio.dataset.endTime=String(end);
   if(end<=start){volumeLabel.textContent='Fim deve ser maior que o início';return;}
-  const current=audio.currentTime;let fade=1;
+  const current=audio.currentTime;
+  if(current<start){audio.currentTime=start;return;}
+  let fade=1;
   const fadeInSeconds=Math.min(30,Math.max(0,Number(fadeIn.value)||0));
   const fadeOutSeconds=Math.min(30,Math.max(0,Number(fadeOut.value)||0));
   if(fadeInSeconds>0&&current<start+fadeInSeconds)fade=Math.min(fade,(current-start)/fadeInSeconds);
