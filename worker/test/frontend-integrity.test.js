@@ -86,8 +86,10 @@ test("Owner profile loads once after login and also after session restoration", 
   const restoreStart = html.indexOf("async function restoreLumiSession()");
   const profileStart = html.indexOf("async function loadAccountProfile()");
   assert.ok(loginStart >= 0 && restoreStart > loginStart && profileStart > restoreStart);
-  const loginSection = html.slice(loginStart, restoreStart);
+  const customerLoginStart = html.indexOf('document.getElementById("customerLoginForm")');
+  const loginSection = html.slice(loginStart, customerLoginStart);
   const restoreSection = html.slice(restoreStart, profileStart);
+  assert.ok(customerLoginStart > loginStart && customerLoginStart < restoreStart);
   assert.equal((loginSection.match(/loadAccountProfile\(\);/g) || []).length, 1);
   assert.match(restoreSection, /loadAccountProfile\(\);/);
   assert.match(html, /individualCustomerAccountsEnabled===true/);
