@@ -111,7 +111,7 @@ async function resolveRequestAccount(token, env) {
   }
 }
 
-async function allowRateLimit(env, key) {
+export async function allowRateLimit(env, key) {
   // Fail closed: never run a sensitive action without the configured limiter.
   if (!env.CREATE_RATE_LIMITER || typeof env.CREATE_RATE_LIMITER.limit !== "function") return false;
   try {
