@@ -1008,7 +1008,9 @@ async function loadCredits(engineId='musicapi'){
   const total=credits+extra;
   const engine=getLumiEngineMeta(engineId);
   const cost=Number.isSafeInteger(engine?.generationCost)?engine.generationCost:null;
-  display.textContent='Saldo do fornecedor '+(engine?.name||engineId)+': '+total+' créditos ('+credits+' de assinatura + '+extra+' extras).'+(cost===null?'':' Cada criação custa '+cost+' créditos do fornecedor.');
+  display.textContent=data.source==='lumi'
+   ? 'Créditos Lumi da tua conta: '+total+'.'+(cost===null?'':' Cada geração desconta '+cost+' créditos Lumi.')
+   : 'Saldo do fornecedor '+(engine?.name||engineId)+': '+total+' créditos ('+credits+' de assinatura + '+extra+' extras).'+(cost===null?'':' Cada criação custa '+cost+' créditos do fornecedor.');
   return total;
  }catch(error){
   display.textContent='Não foi possível consultar o saldo: '+error.message;
@@ -1179,7 +1181,7 @@ try{
  }
  const response=await fetch(LUMI_API_BASE+'/api/music/create',{
   method:'POST',
-  headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken},
+  headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken,'Idempotency-Key':lumiUUID()},
   body:JSON.stringify(payload)
  });
  const data=await response.json().catch(()=>({error:'O servidor devolveu uma resposta que não é JSON.'}));
