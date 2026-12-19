@@ -112,7 +112,9 @@ export async function resolveAccountSession(db, token, now = new Date()) {
   const renewedExpiry = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
   const renewal = db.prepare("UPDATE lumi_account_sessions SET expires_at = ? WHERE token_hash = ? AND revoked_at IS NULL")
     .bind(renewedExpiry, tokenHash);
-  if (typeof renewal.run === "function") await renewal.run();
+  if (typeof renewal.run === "function") {
+    try { await renewal.run(); } catch { /* A renewal failure must not invalidate an otherwise valid session. */ }
+  }
   return {
     id: row.account_id,
     displayName: row.display_name,
