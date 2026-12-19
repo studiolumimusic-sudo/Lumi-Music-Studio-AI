@@ -984,7 +984,8 @@ async function loadAccountProfile(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.account)throw new Error('Perfil indisponível');
   if(data.account.role==='owner'){
-   display.textContent='Conta Owner · Acesso sem cobrança de créditos internos do Lumi. As gerações continuam a consumir créditos do fornecedor selecionado.';
+   const customerAccountsEnabled=data.account.individualCustomerAccountsEnabled===true;
+   display.textContent='Conta Owner · Acesso sem cobrança de créditos internos do Lumi. As gerações continuam a consumir créditos do fornecedor selecionado.'+(customerAccountsEnabled?' Contas individuais de clientes estão ativas.':' Contas individuais de clientes ainda não estão ativas.');
   }else{
    display.textContent='Conta de cliente · Plano e créditos geridos pelo Lumi.';
   }
