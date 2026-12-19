@@ -269,3 +269,6 @@ A revisão do importador encontrou um caso funcional: músicas guardadas apenas 
 - A cópia local de áudio gerado mantém a conta de origem capturada antes do download e cancela a atualização da biblioteca se a sessão mudar.
 - A sincronização cloud e a exportação/importação de backups verificam identidade e token da sessão após operações assíncronas. Os backups agora preservam também as cópias locais de áudio gerado e os respetivos IDs de referência.
 - Os testes estáticos de integridade verificam as barreiras de conta e o suporte a áudio gerado nos backups. A validação CI do head com estas alterações está pendente.
+
+- O endpoint da biblioteca em nuvem agora limita o corpo do pedido durante a leitura do stream (150 KB), em vez de carregar primeiro um corpo arbitrariamente grande em memória. GET/POST só são aceites na rota de coleção; DELETE exige um ID válido na rota de item.
+- GitHub Actions run #214 passou no commit `9cc36e9`: sintaxe e os 80 testes automatizados passaram, incluindo os novos casos de limites de corpo e rotas estritas.
