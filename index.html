@@ -668,29 +668,29 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 #legal .panel a{color:#a9c9ee}
 @media(prefers-reduced-motion:reduce){.lumi-player-visualizer i,.lumi-player-art-orbit{animation:none!important}}
 /* LUMI HOME PLAYER */
-.lumi-home-player{margin:0 0 24px;padding:20px;border:1px solid rgba(214,177,91,.28);border-radius:20px;background:radial-gradient(ellipse at 82% 0%,rgba(214,177,91,.11),transparent 44%),linear-gradient(145deg,#282116 0%,#19191c 58%,#141416 100%);box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,241,202,.035);overflow:hidden}
+.lumi-home-player{margin:0 0 24px;padding:20px;border:1px solid rgba(190,157,91,.25);border-radius:20px;background:radial-gradient(ellipse at 78% 0%,rgba(174,139,67,.12),transparent 46%),linear-gradient(145deg,#211d17 0%,#171615 48%,#101011 100%);box-shadow:0 18px 48px rgba(0,0,0,.34),inset 0 1px rgba(255,239,197,.045);overflow:hidden}
 .lumi-player-topline,.lumi-player-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#aeb8c5;font-size:9px;font-weight:750;letter-spacing:1.8px}
 .lumi-player-live{display:flex;align-items:center;gap:7px;color:#c9b27e;letter-spacing:1.2px}
 .lumi-player-live i{width:6px;height:6px;border-radius:50%;background:#c8a45d;box-shadow:0 0 10px rgba(200,164,93,.65)}
 .lumi-player-main{display:flex;align-items:center;gap:16px;margin:18px 0 10px}
-.lumi-player-art{position:relative;flex:0 0 76px;width:76px;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:15px;border:1px solid rgba(200,164,93,.3);background:radial-gradient(circle at 50% 35%,rgba(200,164,93,.23),transparent 58%),linear-gradient(145deg,#282a30,#101216);color:#e2c88f;font-size:32px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
-.lumi-player-art:before,.lumi-player-art:after{content:"";position:absolute;width:54px;height:54px;border:1px solid rgba(200,164,93,.16);border-radius:50%}
-.lumi-player-art:after{width:38px;height:38px;border-color:rgba(143,184,231,.18)}
-.lumi-player-art-orbit{position:absolute;inset:-20px;border:1px solid rgba(200,164,93,.18);border-radius:50%;animation:lumi-player-orbit 14s linear infinite}
+.lumi-player-art{position:relative;flex:0 0 76px;width:76px;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:17px;border:1px solid rgba(194,160,94,.42);background:radial-gradient(circle at 48% 34%,rgba(193,157,86,.18),transparent 52%),linear-gradient(145deg,#302719 0%,#191713 54%,#101011 100%);color:#d9bd7d;box-shadow:inset 0 1px rgba(255,238,193,.12),0 9px 24px rgba(0,0,0,.38),0 0 18px rgba(190,150,68,.06)}
+.lumi-player-art:before,.lumi-player-art:after{content:"";position:absolute;width:54px;height:54px;border:1px solid rgba(194,160,94,.22);border-radius:50%;box-shadow:inset 0 0 12px rgba(193,157,86,.035)}
+.lumi-player-art:after{width:38px;height:38px;border-color:rgba(194,160,94,.28)}
+.lumi-player-art-orbit{position:absolute;inset:-20px;border:1px solid rgba(194,160,94,.13);border-radius:50%;animation:lumi-player-orbit 22s linear infinite}.lumi-player-art-ring{position:absolute;inset:8px;border:1px solid rgba(194,160,94,.12);border-radius:50%;pointer-events:none}.lumi-player-note{position:relative;z-index:1;width:37px;height:37px;fill:url(#lumiPlayerMetalFill);filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
 .lumi-player-info{min-width:0}
 .lumi-player-kicker{margin:0 0 5px!important;color:#9aa8b9!important;font-size:9px!important;letter-spacing:1.7px;font-weight:700}
 .lumi-player-info h3{margin:0;color:#f1f4f8;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
 .lumi-player-info>p:last-child{margin:5px 0 0;font-size:12px;color:#aeb8c5}
 .lumi-player-visualizer{height:34px;display:flex;align-items:center;justify-content:center;gap:3px;margin:10px 0 4px;opacity:.32;transition:opacity .25s ease}
 .lumi-home-player.is-playing .lumi-player-visualizer{opacity:.95}
-.lumi-player-visualizer i{width:3px;height:6px;border-radius:4px;background:linear-gradient(180deg,#d8c18e,#7f9fbe);box-shadow:0 0 7px rgba(143,184,231,.22);animation:lumi-player-bars .72s ease-in-out infinite alternate;animation-play-state:paused}
+.lumi-player-visualizer i{width:3px;height:6px;border-radius:4px;background:linear-gradient(180deg,#e4cc91 0%,#9b7438 58%,#594321 100%);box-shadow:0 0 6px rgba(190,150,68,.12);animation:lumi-player-bars .72s ease-in-out infinite alternate;animation-play-state:paused}
 .lumi-home-player.is-playing .lumi-player-visualizer i{animation-play-state:running}
 .lumi-player-visualizer i:nth-child(3n){animation-duration:.55s}.lumi-player-visualizer i:nth-child(4n){animation-duration:.9s}.lumi-player-visualizer i:nth-child(5n){animation-delay:-.35s}
 .lumi-player-timeline{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:9px;color:#9faab8;font-size:10px;font-variant-numeric:tabular-nums}
-.lumi-player-timeline input,.lumi-player-volume input{min-height:0;height:4px;margin:0;padding:0;accent-color:#c8a45d;cursor:pointer}
+.lumi-player-timeline input,.lumi-player-volume input{min-height:0;height:4px;margin:0;padding:0;accent-color:#b89552;cursor:pointer}
 .lumi-player-controls{display:flex;align-items:center;justify-content:center;gap:13px;margin:16px 0 10px}
-.lumi-player-controls button{width:39px;min-height:39px;height:39px;padding:0;margin:0;border-radius:50%;font-size:13px;color:#d4dce7;border-color:rgba(200,164,93,.18);background:#20242b;box-shadow:none}
-.lumi-player-controls .lumi-player-play{width:52px;height:52px;min-height:52px;background:linear-gradient(145deg,#e0c78f,#a98243);color:#17191d;border:0;font-size:18px;box-shadow:0 0 0 5px rgba(200,164,93,.08),0 8px 22px rgba(0,0,0,.25)}
+.lumi-player-controls button{width:39px;min-height:39px;height:39px;padding:0;margin:0;border-radius:50%;font-size:13px;color:#d8c79e;border:1px solid rgba(190,157,91,.26);background:linear-gradient(145deg,#28231b,#151412);box-shadow:inset 0 1px rgba(255,238,193,.06),0 5px 14px rgba(0,0,0,.22)}
+.lumi-player-controls .lumi-player-play{width:52px;height:52px;min-height:52px;background:linear-gradient(155deg,#6e5934 0%,#3b2f1d 34%,#211b13 72%,#171411 100%);color:#ead39b;border:1px solid rgba(213,181,111,.56);font-size:18px;box-shadow:inset 0 1px rgba(255,239,196,.2),inset 0 -5px 12px rgba(0,0,0,.32),0 0 0 4px rgba(185,145,67,.055),0 8px 22px rgba(0,0,0,.34)}
 .lumi-player-volume{display:flex;align-items:center;gap:9px;margin:0 0 0 9px;color:#aeb8c5;font-size:8px;letter-spacing:1.2px}
 .lumi-player-volume input{width:72px}
 .lumi-player-foot{margin:8px 0 15px!important;color:#929eac!important;font-size:10px!important;text-align:center}
@@ -788,7 +788,7 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 <section class="lumi-home-player" aria-label="Tocador de música">
  <div class="lumi-player-topline"><span>NOW PLAYING</span><span class="lumi-player-live"><i></i> LUMI PLAYER</span></div>
  <div class="lumi-player-main">
-  <div class="lumi-player-art" aria-hidden="true"><span>♫</span><div class="lumi-player-art-orbit"></div></div>
+  <div class="lumi-player-art" aria-hidden="true"><span class="lumi-player-art-orbit"></span><svg class="lumi-player-note" viewBox="0 0 64 64" aria-hidden="true"><path d="M39 10v33.5a9.5 9.5 0 1 1-4-7.7V19l20-5v24.5a9.5 9.5 0 1 1-4-7.7V9z"/></svg><i class="lumi-player-art-ring"></i></div><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs><linearGradient id="lumiPlayerMetalFill" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#f1dda9"/><stop offset=".38" stop-color="#c5a15d"/><stop offset=".68" stop-color="#8c6936"/><stop offset="1" stop-color="#e2c27e"/></linearGradient></defs></svg>
   <div class="lumi-player-info"><p class="lumi-player-kicker">SUA BIBLIOTECA MUSICAL</p><h3 id="lumiPlayerTitle">Escolha uma música</h3><p id="lumiPlayerMeta">As músicas guardadas aparecerão aqui.</p></div>
  </div>
  <div class="lumi-player-visualizer" id="lumiPlayerVisualizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
