@@ -910,7 +910,7 @@ const LUMI_API_BASE = "https://lumi-music-api.studiolumimusic.workers.dev";
 const LUMI_CLOUD_API_BASE = "https://lumi-music-cloud-api.studiolumimusic.workers.dev";
 let lumiSessionToken = "";
 let lumiAccountRole = "";
-let lumiAccountId = "lumi-owner-v1";
+let lumiAccountId = "lumi-unauthenticated";
 let lumiEngineCatalog = [];
 
 function lumiStorageKey(key){
@@ -1032,7 +1032,8 @@ document.getElementById("customerLoginForm")?.addEventListener("submit",async ev
   }
   lumiSessionToken=data.token;
   lumiAccountRole=data.account?.role||"customer";
-  lumiAccountId=String(data.account?.id||"");
+  if(typeof data.account?.id!=="string"||!data.account.id){setAccessMessage("O servidor não identificou a conta. Tenta novamente.");return;}
+  lumiAccountId=data.account.id;
   try{sessionStorage.setItem("lumiSessionToken",data.token);}catch(_){}
   document.getElementById("customerPassword").value="";
   await switchLumiAccountWorkspace();
@@ -1094,7 +1095,8 @@ async function restoreLumiSession() {
   if (!response.ok) throw new Error("Sessão expirada ou inválida.");
   const verifiedSession = await response.json().catch(()=>({}));
   lumiAccountRole = verifiedSession.account?.role || "";
-  lumiAccountId = String(verifiedSession.account?.id || "");
+  if(typeof verifiedSession.account?.id!=="string"||!verifiedSession.account.id)throw new Error("A sessão não contém uma identidade de conta válida.");
+  lumiAccountId = verifiedSession.account.id;
   lumiSessionToken = savedToken;
   await switchLumiAccountWorkspace();
   document.getElementById("accessGate").remove();
@@ -1201,7 +1203,7 @@ async function loadAccountProfile(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.account)throw new Error('Perfil indisponível');
   lumiAccountRole=data.account.role||"";
-  lumiAccountId=String(data.account.id||"lumi-owner-v1");
+  if(typeof data.account.id==="string"&&data.account.id)lumiAccountId=data.account.id;
   const customerAccountsEnabled=data.account.individualCustomerAccountsEnabled===true;
   const adminPanel=document.getElementById("ownerAdminPanel");
   if(adminPanel)adminPanel.hidden=data.account.role!=="owner"||!customerAccountsEnabled;
