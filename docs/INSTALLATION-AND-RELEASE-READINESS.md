@@ -35,7 +35,8 @@ Abrir o endereço HTTPS num navegador compatível, como Chrome ou Edge, e usar a
 - Os ícones declarados no manifesto existem na branch: PNG 192×192 e SVG escalável. O Apple touch icon PNG também existe.
 - \`sw.js\` usa cache versionado, restringe pedidos armazenados a GET same-origin e ignora pedidos API e mídia cross-origin.
 - A interface tem safe areas, navegação móvel, alvos de toque, foco visível e suporte a \`prefers-reduced-motion\`.
-- O script de verificação estática valida sintaxe do JavaScript inline, manifesto, existência dos ícones, metadados de instalação, Service Worker e requisitos móveis básicos.
+- O botão de instalação apresenta o prompt nativo quando o navegador emite `beforeinstallprompt`, trata a escolha do utilizador e confirma a instalação por `appinstalled`; no iPhone, apresenta as instruções de Safari (Partilhar → Adicionar à Tela de Início), pois o Safari iOS não usa o mesmo prompt Chromium.
+- O script de verificação estática valida sintaxe do JavaScript inline, manifesto, existência dos ícones, metadados de instalação, prompt/estado de instalação, instruções iPhone, Service Worker e requisitos móveis básicos.
 - GitHub Actions run #221 passou no head \`e9f6b2a1e56ddea453dc82855e32ef3c35951839\`: sintaxe e 80 testes automatizados passaram. O smoke test de produção foi ignorado por ser pull_request.
 
 ## O que ainda não foi validado
