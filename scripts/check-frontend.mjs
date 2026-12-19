@@ -21,7 +21,7 @@ if (manifest.name !== "Lumi Music Studio AI" || manifest.short_name !== "Lumi St
 }
 
 if (!Array.isArray(manifest.icons) || !manifest.icons.some((icon) => icon.sizes === "192x192") ||
-    !manifest.icons.some((icon) => icon.type === "image/svg+xml")) {
+    !manifest.icons.some((icon) => icon.type === "image/svg+xml" && icon.sizes === "512x512")) {
   throw new Error("PWA manifest must provide a 192px icon and a scalable SVG icon.");
 }
 
@@ -34,12 +34,12 @@ for (const icon of manifest.icons) {
 
 if (!html.includes('name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"') ||
     !html.includes('name="apple-mobile-web-app-capable" content="yes"') ||
-    !html.includes('rel="apple-touch-icon"') ||
+    !html.includes('rel="apple-touch-icon" href="./icons/lumi-icon.svg"') ||
     !html.includes('rel="manifest"') || !html.includes('register("./sw.js")')) {
   throw new Error("PWA install metadata, Apple touch icon, or service worker registration is missing.");
 }
 
-if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-') ||
+if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v6"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
     !serviceWorker.includes('url.origin !== self.location.origin') ||
     !serviceWorker.includes('request.method !== "GET"') ||
     !serviceWorker.includes('if (request.mode === "navigate")')) {
@@ -91,4 +91,6 @@ if (!html.includes('const rawAudioUrl=String(item.audioUrl||"").trim()') ||
   throw new Error("Backup restore must accept locally stored tracks and validate imported audio metadata.");
 }
 
-console.log("Frontend syntax, PWA assets, install metadata, and mobile accessibility checks are valid.");
+if (!html.includes('class="lumi-brand-mark" src="./icons/lumi-icon.svg"')) throw new Error("Lumi premium brand mark is missing from the application header.");
+
+console.log("Frontend syntax, Lumi brand assets, PWA metadata, and mobile accessibility checks are valid.");
