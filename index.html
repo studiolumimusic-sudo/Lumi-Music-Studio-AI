@@ -1039,12 +1039,15 @@ document.getElementById('voiceFile')?.addEventListener('change',async e=>{
   document.getElementById('voiceStatus').textContent='Áudio carregado e guardado neste dispositivo: '+file.name+' · '+Math.round(file.size/1024)+' KB. Será incluído no próximo backup.';
  }catch(error){document.getElementById('voiceStatus').textContent='Áudio carregado para esta sessão, mas não foi possível guardá-lo para backup: '+error.message;}
 });
-let lumiRecorder=null,lumiChunks=[];
+let lumiRecorder=null,lumiChunks=[],lumiRecordingStream=null;
 document.getElementById('recordStart')?.addEventListener('click',async()=>{
  const status=document.getElementById('voiceStatus');
+ const startButton=document.getElementById('recordStart');
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent='Este navegador não oferece gravação de áudio compatível. Você ainda pode importar um arquivo.';return;}
+ startButton.disabled=true;
  try{
   const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  lumiRecordingStream=stream;
   lumiChunks=[];const preferredMimeTypes=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'];const selectedMimeType=preferredMimeTypes.find(type=>MediaRecorder.isTypeSupported?.(type));lumiRecorder=selectedMimeType?new MediaRecorder(stream,{mimeType:selectedMimeType}):new MediaRecorder(stream);
   lumiRecorder.ondataavailable=e=>{if(e.data.size)lumiChunks.push(e.data)};
   lumiRecorder.onstop=()=>{
@@ -1053,13 +1056,18 @@ document.getElementById('recordStart')?.addEventListener('click',async()=>{
    player.src=url;player.dataset.url=url;
    const link=document.getElementById('voiceDownload');lumiLatestVoiceBlob=blob;link.hidden=false;
    stream.getTracks().forEach(t=>t.stop());
+   lumiRecordingStream=null;
    const recordingExtension=(blob.type||'').includes('mp4')?'m4a':'webm';const recordingName='lumi-voice-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+recordingExtension;lumiLatestVoiceName=recordingName;
    saveLumiAudioRecord({id:'voice-'+lumiUUID(),module:'voice',name:recordingName,type:blob.type||'audio/webm',size:blob.size,blob,savedAt:new Date().toISOString()})
     .then(()=>status.textContent='Gravação concluída em '+(blob.type||'formato do navegador')+' e guardada neste dispositivo. Será incluída no próximo backup.')
     .catch(error=>status.textContent='Gravação concluída, mas não foi possível guardá-la para backup: '+error.message);
   };
   lumiRecorder.start();document.getElementById('recordStart').disabled=true;document.getElementById('recordStop').disabled=false;status.textContent='Gravando... fale próximo ao microfone.';
- }catch(_){status.textContent='Não foi possível acessar o microfone. Verifique a permissão do Safari.';}
+ }catch(_){
+  if(lumiRecordingStream){lumiRecordingStream.getTracks().forEach(track=>track.stop());lumiRecordingStream=null;}
+  startButton.disabled=false;
+  status.textContent='Não foi possível iniciar a gravação. Verifique a permissão do microfone e tente novamente.';
+ }
 });
 document.getElementById("voiceDownload")?.addEventListener("click",()=>{
  if(!lumiLatestVoiceBlob){document.getElementById("voiceStatus").textContent="Nenhum áudio disponível para guardar.";return;}
