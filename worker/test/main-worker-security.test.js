@@ -387,7 +387,7 @@ test("valid signed session token can access read-only music task route", async (
   }
 });
 
-test("music generation uses the registered MusicAPI adapter without exposing its key", async () => {
+test("owner generation is blocked before calling the MusicAPI adapter", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
   let upstreamUrl = "";
@@ -426,11 +426,10 @@ test("music generation uses the registered MusicAPI adapter without exposing its
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { task_id: "task-created-1" });
-    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/create");
-    assert.equal(upstreamBody.prompt, "Letra original de teste");
-    assert.equal(upstreamBody.title, "Teste Lumi");
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(upstreamUrl, "");
+    assert.equal(upstreamBody, null);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -543,7 +542,7 @@ test("customer generation is blocked before any provider call when Lumi credits 
   }
 });
 
-test("Owner generation bypasses Lumi internal credits but still uses the provider", async () => {
+test("Owner generation is blocked until explicit provider-cost consent is implemented", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -576,8 +575,9 @@ test("Owner generation bypasses Lumi internal credits but still uses the provide
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
       }
     );
-    assert.equal(response.status, 200);
-    assert.equal(providerCalled, true);
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
