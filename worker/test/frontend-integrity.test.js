@@ -106,7 +106,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiPendingAudio:/);
   assert.match(html, /Downloads e exportações finais permanecem reservados/);
-  assert.match(html, /Guardada em My Music/);
+  assert.match(html, /Saved in Music/);
   assert.match(html, /autoSavedCount/);
   assert.match(html, /lumiPlayerUpdateQueue\(\)/);
   assert.match(html, /Por enquanto, esta música tem apenas uma referência ao fornecedor; o link pode expirar/);
@@ -238,6 +238,7 @@ test("English-first experience settings and Music cover library are present", as
   const experience = await readFile(new URL("../../lumi-experience.js", import.meta.url), "utf8");
   assert.match(html, /card\.dataset\.songId=String\(song\.id\|\|""\)/);
   assert.match(html, /id="lumiWorkspaceTracks"/);
+  assert.doesNotMatch(html, /My Music/);
   assert.match(experience, /const languageKey="lumiLanguage"/);
   assert.match(experience, /\["en","English"\],\["pt","Português"\]/);
   assert.match(experience, /lumi-home-menu/);
