@@ -245,3 +245,12 @@ Depois desse resultado foi feita uma limpeza pequena para remover o código de p
 ## Correção complementar de backup local
 
 A revisão do importador encontrou um caso funcional: músicas guardadas apenas como ficheiro local podem ter `audioUrl` vazio; o importador anterior exigia URL HTTPS mesmo quando a faixa já estava incorporada no backup, rejeitando o próprio backup exportado. A importação agora aceita URL vazio para referências com cópia local, continua a exigir HTTPS quando um URL remoto está presente, limita tipos MIME de áudio a uma lista permitida e normaliza nomes de ficheiros para remover separadores de caminho e caracteres de controlo. A verificação estática do frontend também exige estes guardrails. A alteração foi validada no GitHub Actions run #183: sintaxe e testes automatizados passaram. O smoke test de produção foi ignorado no evento pull_request; não foram usados dados pessoais ou ficheiros reais.
+
+
+## Bloqueio global de operações com custo — 2026-12-19
+
+- A variável opcional `LUMI_COST_OPERATIONS_ENABLED` funciona como uma barreira explícita para operações que podem consumir créditos do fornecedor. Sem o valor exato `true`, o Worker devolve HTTP 423 antes de consultar saldo do fornecedor, reservar créditos Lumi ou enviar geração/pós-processamento.
+- A barreira cobre `GET /api/music/credits`, `POST /api/music/create` e as rotas pagas de stems/download/WAV, para Owner e clientes.
+- O frontend não consulta automaticamente o saldo ao entrar, trocar de motor ou abrir a biblioteca; os fluxos de geração e pós-processamento permanecem inativos porque a consulta de saldo devolve `null` sem rede.
+- A variável não está definida em `worker/wrangler.toml`; portanto o comportamento seguro padrão é bloqueado. Não definir nem ativar esta variável até a revisão final de custos e autorização explícita.
+- Os testes verificam que as rotas bloqueadas não chamam o fornecedor. A existência do gate não representa autorização para habilitá-lo.
