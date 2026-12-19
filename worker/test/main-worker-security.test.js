@@ -43,7 +43,7 @@ test("requires authentication for allowed-origin music routes", async () => {
     new Request("https://lumi.example/api/music/credits", {
       headers: { Origin: ORIGIN }
     }),
-    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_OWNER_AUTH_VERSION: "1", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 401);
 });
@@ -80,9 +80,9 @@ const ownerTestDb = {
             if (sql.includes("lumi_schema_migrations")) return { ready: 1 };
             if (sql.includes("FROM lumi_accounts")) return { account_id: "lumi-owner-v1" };
             if (sql.includes("FROM lumi_account_sessions")) {
-              const [hash, now] = values;
+              const [hash, version, now] = values;
               const row = ownerSessions.get(hash);
-              if (!row || row.revoked_at || row.expires_at <= now) return null;
+              if (!row || row.auth_version !== version || row.revoked_at || row.expires_at <= now) return null;
               return {
                 account_id: "lumi-owner-v1",
                 display_name: "Lumi Owner",
@@ -98,8 +98,8 @@ const ownerTestDb = {
           },
           async run() {
             if (sql.includes("INSERT INTO lumi_account_sessions")) {
-              const [hash, accountId, expiresAt, createdAt] = values;
-              ownerSessions.set(hash, { account_id: accountId, expires_at: expiresAt, created_at: createdAt, revoked_at: null });
+              const [hash, accountId, expiresAt, createdAt, authVersion] = values;
+              ownerSessions.set(hash, { account_id: accountId, expires_at: expiresAt, created_at: createdAt, auth_version: authVersion, revoked_at: null });
               return { meta: { changes: 1 } };
             }
             if (sql.includes("UPDATE lumi_account_sessions")) {
@@ -128,6 +128,7 @@ test("owner login creates a revocable D1 session and logout invalidates it", asy
     ALLOWED_ORIGIN: ORIGIN,
     LUMI_ACCESS_PASSWORD: "test-password",
     LUMI_DB: ownerTestDb,
+    LUMI_OWNER_AUTH_VERSION: "1",
     CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
   };
   const login = await musicWorker.fetch(
@@ -194,7 +195,7 @@ test("auth verification returns the stable Owner identity for cloud service bind
       method: "POST",
       headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
     }),
-    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_OWNER_AUTH_VERSION: "1", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 200);
   const data = await response.json();
