@@ -67,6 +67,7 @@ Keep the existing integration untouched. Do not route new user requests to a fre
 ## Current status
 
 - Registry scaffold and tests are in this branch.
+- A read-only audit of the deployed `lumi-music-api` confirmed its live source includes the HMAC session-token flow and current authentication behavior. The repository's `main` copy of `worker/src/index.js` is older and is not identical to the deployed source (9,880 vs. 12,420 characters at audit time; repository copy lacks the session-token implementation). Do not deploy the repository copy or build a provider integration on top of it until the deployed source is reconciled safely.
 - No new provider is connected.
 - No API key or account was created.
 - No generation credits were consumed.
