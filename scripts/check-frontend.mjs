@@ -67,8 +67,16 @@ if (!html.includes('id="lumiInstallButton"') ||
   throw new Error("PWA installation must provide a browser install prompt and clear iPhone Safari instructions.");
 }
 
-if (html.includes("/api/music/credits?engine_id=") || html.includes("Consultando saldo de créditos...")) {
-  throw new Error("The frontend must not query provider credits during the preparation phase.");
+if (!html.includes("async function loadCredits(engineId=\"musicapi\")") ||
+    !html.includes('if(lumiAccountRole!=="customer"||!lumiSessionToken)') ||
+    !html.includes('data.source!=="lumi"') ||
+    !html.includes("/api/music/credits?engine_id=") ||
+    html.includes("A geração para contas de cliente ainda não está habilitada")) {
+  throw new Error("Customer generation must read only the authenticated account's Lumi balance; provider balance lookup must remain disabled for Owner.");
+}
+if (!html.includes("Exportações do fornecedor e separação de faixas estão reservadas") ||
+    !html.includes("O saldo do fornecedor permanece reservado para a etapa final")) {
+  throw new Error("Provider-billed audio processing and Owner balance lookup must remain deferred.");
 }
 
 if (!html.includes('const rawAudioUrl=String(item.audioUrl||"").trim()') ||
