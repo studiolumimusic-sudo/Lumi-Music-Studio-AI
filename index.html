@@ -62,7 +62,7 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 <p class="gold">WELCOME TO YOUR CREATIVE STUDIO</p>
 <h1>Your music.<br><span class="gold">Your identity.</span></h1>
 <p>Um espaço para criar, produzir, transformar e organizar sua música.</p>
-<button onclick="show('create')">Começar a criar →</button>
+<button onclick="newProject()">Começar a criar →</button>
 </div>
 <h2>Seu estúdio</h2>
 <div class="grid">
@@ -86,7 +86,8 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 <select id="language"><option value="Português de Angola">Português de Angola</option><option value="Português do Brasil">Português do Brasil</option><option value="English">English</option><option value="Español">Español</option><option value="Français">Français</option><option value="Instrumental / sem voz">Instrumental / sem voz</option></select>
 <label for="lyrics">Letra <span id="lyricsCount" class="gold">0/5.000</span></label><textarea id="lyrics" maxlength="5000" placeholder="Escreva sua letra aqui..."></textarea>
 <label for="description">Descrição do som <span id="descriptionCount" class="gold">0/400</span></label><input id="description" maxlength="400" placeholder="Ex.: romântico, dançante, cinematográfico">
-<button onclick="save()">Salvar projeto</button>
+<button type="button" onclick="newProject()">Novo projeto</button>
+<button type="button" onclick="save()">Salvar projeto</button>
 <button id="generateButton" onclick="generateMusic()" style="margin-left:8px">Gerar música</button>
 <div id="generationStatus" class="notice" role="status" aria-live="polite">Conexão com o servidor Lumi preparada. Cada geração consome 20 créditos MusicAPI. Preencha a letra ou a descrição e toque em Gerar música.</div>
 <div id="audioToolsPreview" class="panel" style="margin-top:12px;border:1px solid #b99a55">
@@ -189,6 +190,19 @@ document.getElementById("lyrics")?.addEventListener("input",updateCreatorCounter
 document.getElementById("description")?.addEventListener("input",updateCreatorCounters);
 updateCreatorCounters();
 
+let lumiEditingProjectId=null;
+function newProject(){
+ lumiEditingProjectId=null;
+ document.getElementById("name").value="";
+ document.getElementById("style").value="Afrobeat";
+ document.getElementById("vocalType").value="Masculina";
+ document.getElementById("language").value="Português de Angola";
+ document.getElementById("lyrics").value="";
+ document.getElementById("description").value="";
+ updateCreatorCounters();
+ show("create");
+ document.getElementById("name").focus();
+}
 const LUMI_API_BASE = "https://lumi-music-api.studiolumimusic.workers.dev";
 const LUMI_CLOUD_API_BASE = "https://lumi-music-cloud-api.studiolumimusic.workers.dev";
 let lumiSessionToken = "";
@@ -882,10 +896,10 @@ function renderProjects(){
  projects.forEach((p,i)=>{
   const card=document.createElement('div');card.className='module';
   const title=document.createElement('h3');title.textContent=p.name||'Projeto sem título';
-  const meta=document.createElement('p');meta.textContent=[p.style,p.voice,p.language].filter(Boolean).join(' · ');
+  const meta=document.createElement('p');meta.textContent=[p.style,p.voice,p.language,(Array.isArray(p.history)?p.history.length:0)+1+' versão(ões)'].filter(Boolean).join(' · ');
   const lyric=document.createElement('p');lyric.textContent=(p.lyrics||p.description||'Sem letra ou descrição').slice(0,180);
   const load=document.createElement('button');load.type='button';load.textContent='Abrir projeto';
-  load.addEventListener('click',()=>{document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('language').value=p.language||'Português de Angola';document.getElementById('lyrics').value=p.lyrics||'';updateCreatorCounters();document.getElementById('description').value=p.description||'';show('create')});
+  load.addEventListener('click',()=>{lumiEditingProjectId=String(p.id);document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('language').value=p.language||'Português de Angola';document.getElementById('lyrics').value=p.lyrics||'';updateCreatorCounters();document.getElementById('description').value=p.description||'';show('create')});
   const del=document.createElement("button");del.type="button";del.textContent="Excluir";del.style.marginLeft="8px";del.addEventListener("click",async()=>{if(confirm("Excluir este projeto do dispositivo e da nuvem?")){const removed=await cloudDelete("projects",p.id);if(!removed){alert("Não foi possível confirmar a exclusão na nuvem. O projeto foi mantido.");return;}const all=readProjects().filter(item=>String(item.id)!==String(p.id));localStorage.setItem("lumiProjects",JSON.stringify(all));renderProjects();}});
   card.append(title,meta,lyric,load,del);host.appendChild(card);
  });
@@ -893,8 +907,22 @@ function renderProjects(){
 async function save(){
  const name=document.getElementById("name").value.trim();
  if(!name){alert("Digite o nome da música.");return;}
- const item={id:String(Date.now())+"-"+lumiUUID().slice(0,8),name,style:document.getElementById("style").value,voice:document.getElementById("vocalType").value,language:document.getElementById("language").value,lyrics:document.getElementById("lyrics").value,description:document.getElementById("description").value,savedAt:new Date().toISOString()};
- const projects=readProjects();projects.unshift(item);
+ const projects=readProjects();
+ const now=new Date().toISOString();
+ const fields={name,style:document.getElementById("style").value,voice:document.getElementById("vocalType").value,language:document.getElementById("language").value,lyrics:document.getElementById("lyrics").value,description:document.getElementById("description").value};
+ const existingIndex=projects.findIndex(project=>String(project.id)===String(lumiEditingProjectId));
+ let item;
+ if(existingIndex>=0){
+  const previous=projects[existingIndex];
+  const snapshot={name:previous.name||"",style:previous.style||"",voice:previous.voice||"",language:previous.language||"",lyrics:previous.lyrics||"",description:previous.description||"",savedAt:previous.savedAt||now};
+  const history=[...(Array.isArray(previous.history)?previous.history:[]),snapshot].slice(-10);
+  item={...previous,...fields,savedAt:now,history};
+  projects[existingIndex]=item;
+ }else{
+  item={id:String(Date.now())+"-"+lumiUUID().slice(0,8),...fields,savedAt:now,history:[]};
+  projects.unshift(item);
+  lumiEditingProjectId=String(item.id);
+ }
  try{
   localStorage.setItem("lumiProjects",JSON.stringify(projects));renderProjects();
   const synced=await cloudSave("projects",item);
@@ -1036,6 +1064,7 @@ function renderIdeas(){
    });
    const toCreator=document.createElement('button');toCreator.type='button';toCreator.textContent='Enviar ao Music Creator';toCreator.style.marginLeft='8px';
    toCreator.addEventListener('click',()=>{
+    lumiEditingProjectId=null;
     document.getElementById('name').value=(item.theme||'Ideia Lumi').slice(0,80);
     document.getElementById('lyrics').value=item.draft||item.theme||'';
     document.getElementById('description').value='Rascunho desenvolvido no Lumi Intelligence';
