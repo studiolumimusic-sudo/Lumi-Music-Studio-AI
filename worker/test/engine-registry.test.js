@@ -8,6 +8,7 @@ test("public engine metadata excludes adapter functions and credentials", () => 
     name: "MusicAPI Sonic",
     status: ENGINE_STATUS.ACTIVE,
     capabilities: ["lyrics-to-music", "unsupported"],
+    generationCost: 20,
     apiKey: "never-public",
     generate: async () => ({ ok: true })
   }]);
@@ -41,6 +42,26 @@ test("active adapter receives validated input and server context", async () => {
   }]);
   assert.deepEqual(await registry.generate("musicapi", { prompt: "original" }, { serverOnly: true }), {
     ok: true, prompt: "original", serverOnly: true
+  });
+});
+
+test("task and credit operations are delegated through the selected active adapter", async () => {
+  const registry = createEngineRegistry([{
+    id: "musicapi",
+    name: "MusicAPI Sonic",
+    status: ENGINE_STATUS.ACTIVE,
+    capabilities: [],
+    getTask: async (taskId, context) => ({ ok: true, taskId, owner: context.owner }),
+    getCredits: async (context) => ({ ok: true, balance: 42, owner: context.owner })
+  }]);
+  assert.deepEqual(await registry.getTask("musicapi", "task-1", { owner: "lumi" }), {
+    ok: true, taskId: "task-1", owner: "lumi"
+  });
+  assert.deepEqual(await registry.getCredits("musicapi", { owner: "lumi" }), {
+    ok: true, balance: 42, owner: "lumi"
+  });
+  assert.deepEqual(await registry.getTask("musicapi", "task-1"), {
+    ok: false, code: "ENGINE_TASK_NOT_SUPPORTED"
   });
 });
 
