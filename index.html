@@ -1831,39 +1831,45 @@ function openLumiAudioDB(){
   request.onerror=()=>reject(request.error||new Error("Não foi possível abrir o armazenamento de áudio."));
  });
 }
-async function saveLumiAudioRecord(record){
+async function saveLumiAudioRecord(record,accountId=lumiAccountId){
+ const targetAccountId=String(accountId);
+ if(!targetAccountId||targetAccountId==="lumi-unauthenticated")throw new Error("Entre numa conta antes de guardar áudio.");
  const db=await openLumiAudioDB();
  return await new Promise((resolve,reject)=>{
   const tx=db.transaction(LUMI_AUDIO_STORE,"readwrite");
-  tx.objectStore(LUMI_AUDIO_STORE).put({...record,accountId:lumiAccountId,storageKey:lumiAccountId+"::"+String(record.id)});
+  tx.objectStore(LUMI_AUDIO_STORE).put({...record,accountId:targetAccountId,storageKey:targetAccountId+"::"+String(record.id)});
   tx.oncomplete=()=>{db.close();resolve(true);};
   tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao guardar o áudio."));};
   tx.onabort=()=>{db.close();reject(tx.error||new Error("O armazenamento de áudio foi interrompido."));};
  });
 }
-async function saveLumiAudioRecords(records){
+async function saveLumiAudioRecords(records,accountId=lumiAccountId){
  if(!Array.isArray(records)||!records.length)return true;
+ const targetAccountId=String(accountId);
+ if(!targetAccountId||targetAccountId==="lumi-unauthenticated")throw new Error("Entre numa conta antes de restaurar áudios.");
  const db=await openLumiAudioDB();
  return await new Promise((resolve,reject)=>{
   const tx=db.transaction(LUMI_AUDIO_STORE,"readwrite");
   const store=tx.objectStore(LUMI_AUDIO_STORE);
-  records.forEach(record=>store.put({...record,accountId:lumiAccountId,storageKey:lumiAccountId+"::"+String(record.id)}));
+  records.forEach(record=>store.put({...record,accountId:targetAccountId,storageKey:targetAccountId+"::"+String(record.id)}));
   tx.oncomplete=()=>{db.close();resolve(true);};
   tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao restaurar os áudios."));};
   tx.onabort=()=>{db.close();reject(tx.error||new Error("A restauração dos áudios foi cancelada."));};
  });
 }
-async function deleteLumiAudioRecord(id){
+async function deleteLumiAudioRecord(id,accountId=lumiAccountId){
+ const targetAccountId=String(accountId);
+ if(!targetAccountId||targetAccountId==="lumi-unauthenticated")throw new Error("Entre numa conta antes de remover áudio.");
  const db=await openLumiAudioDB();
  return await new Promise((resolve,reject)=>{
   const tx=db.transaction(LUMI_AUDIO_STORE,"readwrite");
   const store=tx.objectStore(LUMI_AUDIO_STORE);
-  const storageKey=lumiAccountId+"::"+String(id);
+  const storageKey=targetAccountId+"::"+String(id);
   const request=store.get(storageKey);
   let accessError=null;
   request.onsuccess=()=>{
    const record=request.result;
-   if(!record||String(record.accountId||"lumi-owner-v1")!==String(lumiAccountId)){
+   if(!record||String(record.accountId||"lumi-owner-v1")!==targetAccountId){
     accessError=new Error("Este áudio não pertence à conta ativa.");
     tx.abort();
     return;
@@ -1875,12 +1881,14 @@ async function deleteLumiAudioRecord(id){
   tx.onabort=()=>{db.close();reject(accessError||tx.error||new Error("A remoção do áudio foi interrompida."));};
  });
 }
-async function listLumiAudioRecords(){
+async function listLumiAudioRecords(accountId=lumiAccountId){
+ const targetAccountId=String(accountId);
+ if(!targetAccountId||targetAccountId==="lumi-unauthenticated")return [];
  const db=await openLumiAudioDB();
  return await new Promise((resolve,reject)=>{
   const tx=db.transaction(LUMI_AUDIO_STORE,"readonly");
   const request=tx.objectStore(LUMI_AUDIO_STORE).getAll();
-  request.onsuccess=()=>resolve((request.result||[]).filter(record=>String(record.accountId||"lumi-owner-v1")===String(lumiAccountId)));
+  request.onsuccess=()=>resolve((request.result||[]).filter(record=>String(record.accountId||"lumi-owner-v1")===targetAccountId));
   request.onerror=()=>reject(request.error||new Error("Não foi possível listar os áudios."));
   tx.oncomplete=()=>db.close();
   tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao ler os áudios."));};
@@ -1888,7 +1896,10 @@ async function listLumiAudioRecords(){
 }
 let lumiLatestVoiceBlob=null,lumiLatestVoiceName="lumi-voice-recording.webm";
 const lumiGeneratedAudioUrls=new Map();
+let lumiAudioRestoreVersion=0;
 async function restoreLumiAudioLibrary(){
+ const targetAccountId=lumiAccountId;
+ const restoreVersion=++lumiAudioRestoreVersion;
  try{
   for(const url of lumiGeneratedAudioUrls.values())URL.revokeObjectURL(url);
   lumiGeneratedAudioUrls.clear();
@@ -1897,7 +1908,8 @@ async function restoreLumiAudioLibrary(){
   if(player){if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);player.removeAttribute("src");delete player.dataset.url;player.load();}
   const downloadLink=document.getElementById("voiceDownload");if(downloadLink)downloadLink.hidden=true;
   const voiceStatus=document.getElementById("voiceStatus");if(voiceStatus)voiceStatus.textContent="Ainda não há gravações do Voice Lab nesta conta.";
-  const records=await listLumiAudioRecords();
+  const records=await listLumiAudioRecords(targetAccountId);
+  if(targetAccountId!==lumiAccountId||restoreVersion!==lumiAudioRestoreVersion)return;
   const generatedRecords=records.filter(x=>x.module==="generated"&&x.blob);
   generatedRecords.forEach(record=>lumiGeneratedAudioUrls.set(record.id,URL.createObjectURL(record.blob)));
   if(generatedRecords.length)renderGeneratedSongs();
@@ -1961,12 +1973,15 @@ async function saveGeneratedSongLocally(songId,button,note){
   if(!response.ok)throw new Error("O serviço não permitiu descarregar o áudio.");
   const blob=await response.blob();
   if(!blob.size||blob.size>30*1024*1024)throw new Error("O ficheiro excede o limite local de 30 MB.");
-  const records=await listLumiAudioRecords();
+  const targetAccountId=lumiAccountId;
+  const records=await listLumiAudioRecords(targetAccountId);
+  if(targetAccountId!==lumiAccountId)throw new Error("A conta mudou durante a preparação do áudio. Tente novamente.");
   const totalBytes=records.reduce((sum,record)=>sum+(record.blob?.size||0),0);
   if(records.length>=100||totalBytes+blob.size>30*1024*1024)throw new Error("O armazenamento local atingiu o limite de 100 áudios ou 30 MB. Exporte um backup ou remova uma faixa.");
   localAudioId="generated-"+lumiUUID();
   const mimeType=blob.type||"audio/mpeg";
-  await saveLumiAudioRecord({id:localAudioId,module:"generated",name:(song.title||"lumi-generated-audio")+".mp3",mimeType,blob,savedAt:new Date().toISOString(),source:song.provider||"MusicAPI"});
+  await saveLumiAudioRecord({id:localAudioId,module:"generated",name:(song.title||"lumi-generated-audio")+".mp3",mimeType,blob,savedAt:new Date().toISOString(),source:song.provider||"MusicAPI"},targetAccountId);
+  if(targetAccountId!==lumiAccountId)throw new Error("A conta mudou durante a gravação. O áudio foi guardado na conta de origem.");
   objectUrl=URL.createObjectURL(blob);
   lumiGeneratedAudioUrls.set(localAudioId,objectUrl);
   if(!updateGeneratedSong(song.id,{localAudioId,audioUrl:""}))throw new Error("O áudio foi guardado, mas não foi possível atualizar a referência da música. Tente novamente.");
