@@ -342,7 +342,7 @@ test("unknown engine selection is rejected before any provider request", async (
   }
 });
 
-test("read-only credit lookup delegates to the selected engine adapter", async () => {
+test("provider credit lookup is blocked without making an upstream request", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
   let upstreamUrl = "";
@@ -357,9 +357,9 @@ test("read-only credit lookup delegates to the selected engine adapter", async (
       }),
       { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
     );
-    assert.equal(response.status, 200);
-    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/get-credits");
-    assert.deepEqual(await response.json(), { credits: 35, extra_credits: 5, source: "provider", generationCost: 20 });
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
+    assert.equal(upstreamUrl, "");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -431,7 +431,7 @@ test("owner generation is blocked before calling the MusicAPI adapter", async ()
       }
     );
     assert.equal(response.status, 403);
-    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
     assert.equal(upstreamUrl, "");
     assert.equal(upstreamBody, null);
   } finally {
