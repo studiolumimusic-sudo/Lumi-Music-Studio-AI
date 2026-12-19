@@ -960,11 +960,12 @@ function renderProjects(){
   const card=document.createElement('div');card.className='module';
   const title=document.createElement('h3');title.textContent=p.name||'Projeto sem título';
   const meta=document.createElement('p');meta.textContent=[p.style,p.voice,p.language,(Array.isArray(p.history)?p.history.length:0)+1+' versão(ões)'].filter(Boolean).join(' · ');
+  const credits=document.createElement('p');credits.textContent=[p.lyricist?'Letra: '+p.lyricist:'',p.composer?'Composição: '+p.composer:'',p.producer?'Produção: '+p.producer:''].filter(Boolean).join(' · ');
   const lyric=document.createElement('p');lyric.textContent=(p.lyrics||p.description||'Sem letra ou descrição').slice(0,180);
   const load=document.createElement('button');load.type='button';load.textContent='Abrir projeto';
   load.addEventListener('click',()=>{lumiEditingProjectId=String(p.id);document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('language').value=p.language||'Português de Angola';document.getElementById('lyrics').value=p.lyrics||'';updateCreatorCounters();document.getElementById('description').value=p.description||'';document.getElementById('lyricist').value=p.lyricist||'';document.getElementById('composer').value=p.composer||'';document.getElementById('producer').value=p.producer||'';document.getElementById('rightsNotes').value=p.rightsNotes||'';show('create')});
   const del=document.createElement("button");del.type="button";del.textContent="Excluir";del.style.marginLeft="8px";del.addEventListener("click",async()=>{if(confirm("Excluir este projeto do dispositivo e da nuvem?")){const removed=await cloudDelete("projects",p.id);if(!removed){alert("Não foi possível confirmar a exclusão na nuvem. O projeto foi mantido.");return;}const all=readProjects().filter(item=>String(item.id)!==String(p.id));localStorage.setItem("lumiProjects",JSON.stringify(all));renderProjects();}});
-  card.append(title,meta,lyric,load,del);
+  card.append(title,meta,credits,lyric,load,del);
   if(Array.isArray(p.history)&&p.history.length){
    const historyBox=document.createElement("details");historyBox.style.marginTop="12px";
    const summary=document.createElement("summary");summary.textContent="Histórico de versões ("+p.history.length+")";summary.style.cursor="pointer";summary.style.color="#d6b15b";
