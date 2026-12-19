@@ -259,3 +259,20 @@ test("home player exposes playlist controls, media session and accessible motion
   assert.match(html, /--lumi-body:#d5dbe3/);
   assert.match(html, /font-family:Inter,-apple-system,BlinkMacSystemFont/);
 });
+
+test("cinematic studio refresh keeps the Home player in a dedicated rail and adds contextual scenes", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /class="lumi-home-stage"/);
+  assert.match(html, /\.lumi-home-stage\{display:grid;grid-template-columns:minmax\(0,1fr\) minmax\(310px,360px\)/);
+  assert.match(html, /class="lumi-home-player"/);
+  for (const scene of ["create", "player", "voice", "mixer", "library", "ideas"]) {
+    assert.match(html, new RegExp("lumi-scene-" + scene));
+  }
+  assert.match(html, /class="lumi-quiet-disclosure"/);
+  assert.match(html, /<summary>Privacidade e sincronização<\/summary>/);
+  assert.match(html, /<summary>Sobre o Mixer<\/summary>/);
+  assert.match(html, /<summary>Informações da reprodução<\/summary>/);
+  assert.match(html, /@media\(max-width:820px\)/);
+  assert.match(html, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(html, /lumi-scene-glide/);
+});
