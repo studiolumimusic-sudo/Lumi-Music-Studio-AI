@@ -9,6 +9,7 @@ import {
   reserveGenerationCredits,
   attachGenerationTask,
   settleGenerationTask,
+  refundReservedGeneration,
   revokeAccountSession,
   getAccountCreditBalance
 } from "./account-auth.js";
@@ -319,12 +320,21 @@ export default {
     // Read-only balance check. This endpoint never starts a paid task.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
       const engineId = url.searchParams.get("engine_id") || "musicapi";
+      const engine = engines.get(engineId);
+      if (!engine || engine.status !== "active") {
+        return json({error:"O motor selecionado não está disponível.",code:"ENGINE_NOT_AVAILABLE"},503,origin);
+      }
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O saldo Lumi ainda não está configurado."},503,origin);
+        const balance = await getAccountCreditBalance(env.LUMI_DB, accountSession.id);
+        return json({credits:balance,extra_credits:0,source:"lumi",generationCost:engine.generationCost},200,origin);
+      }
       const result = await engines.getCredits(engineId);
       if (!result.ok) {
         const status = result.httpStatus || (result.code === "ENGINE_NOT_FOUND" ? 404 : 503);
         return json({ error: "Não foi possível consultar o saldo do motor selecionado.", code: result.code }, status, origin);
       }
-      return json(result.data, result.httpStatus || 200, origin);
+      return json({...result.data,source:"provider",generationCost:engine.generationCost}, result.httpStatus || 200, origin);
     }
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
@@ -399,14 +409,45 @@ export default {
       if (!selectedEngine || selectedEngine.status !== "active") {
         return json({ error: "O motor selecionado não está disponível.", code: "ENGINE_NOT_AVAILABLE" }, 400, origin);
       }
+      if (!Number.isSafeInteger(selectedEngine.generationCost) || selectedEngine.generationCost < 0) {
+        return json({error:"O custo do motor não está confirmado. Nenhuma geração foi enviada."},503,origin);
+      }
+      let reservation = null;
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O sistema de créditos Lumi ainda não está configurado."},503,origin);
+        const idempotencyKey = request.headers.get("Idempotency-Key") || body.idempotency_key;
+        reservation = await reserveGenerationCredits(env.LUMI_DB, {
+          accountId:accountSession.id,
+          engineId,
+          credits:selectedEngine.generationCost,
+          idempotencyKey
+        });
+        if (!reservation.ok) {
+          const status = reservation.code === "INSUFFICIENT_LUMI_CREDITS" ? 402 : 409;
+          const message = status === 402
+            ? "Saldo insuficiente de créditos Lumi. Nenhuma geração foi enviada."
+            : "Este pedido já foi processado ou não pode ser repetido. Atualize o estúdio antes de tentar novamente.";
+          return json({error:message,code:reservation.code},status,origin);
+        }
+      }
       const result = await engines.generate(engineId, payload);
       if (!result.ok) {
+        if (reservation) await refundReservedGeneration(env.LUMI_DB,{accountId:accountSession.id,chargeId:reservation.chargeId});
         const message = result.code === "PROVIDER_RATE_LIMITED"
-          ? "O motor musical está temporariamente limitado. Aguarde e tente novamente."
+          ? "O motor musical está temporariamente limitado. Os créditos Lumi reservados foram devolvidos."
           : result.code === "PROVIDER_AUTH_FAILED"
             ? "A autenticação do motor musical falhou. O administrador precisa verificar a configuração."
-            : "Não foi possível iniciar a geração musical. Tente novamente mais tarde.";
+            : "Não foi possível iniciar a geração musical. Os créditos Lumi reservados foram devolvidos.";
         return json({ error: message, code: result.code }, result.httpStatus || 502, origin);
+      }
+      if (reservation) {
+        const taskId = result.data?.task_id || result.data?.id || result.data?.data?.task_id;
+        if (!taskId || !(await attachGenerationTask(env.LUMI_DB,{
+          accountId:accountSession.id,chargeId:reservation.chargeId,taskId:String(taskId)
+        }))) {
+          await refundReservedGeneration(env.LUMI_DB,{accountId:accountSession.id,chargeId:reservation.chargeId});
+          return json({error:"Não foi possível associar a tarefa à conta. Os créditos Lumi foram devolvidos.",code:"TASK_ASSOCIATION_FAILED"},502,origin);
+        }
       }
       return json(result.data, result.httpStatus || 200, origin);
     }
