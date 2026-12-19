@@ -901,7 +901,30 @@ function renderProjects(){
   const load=document.createElement('button');load.type='button';load.textContent='Abrir projeto';
   load.addEventListener('click',()=>{lumiEditingProjectId=String(p.id);document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('language').value=p.language||'Português de Angola';document.getElementById('lyrics').value=p.lyrics||'';updateCreatorCounters();document.getElementById('description').value=p.description||'';show('create')});
   const del=document.createElement("button");del.type="button";del.textContent="Excluir";del.style.marginLeft="8px";del.addEventListener("click",async()=>{if(confirm("Excluir este projeto do dispositivo e da nuvem?")){const removed=await cloudDelete("projects",p.id);if(!removed){alert("Não foi possível confirmar a exclusão na nuvem. O projeto foi mantido.");return;}const all=readProjects().filter(item=>String(item.id)!==String(p.id));localStorage.setItem("lumiProjects",JSON.stringify(all));renderProjects();}});
-  card.append(title,meta,lyric,load,del);host.appendChild(card);
+  card.append(title,meta,lyric,load,del);
+  if(Array.isArray(p.history)&&p.history.length){
+   const historyBox=document.createElement("details");historyBox.style.marginTop="12px";
+   const summary=document.createElement("summary");summary.textContent="Histórico de versões ("+p.history.length+")";summary.style.cursor="pointer";summary.style.color="#d6b15b";
+   historyBox.appendChild(summary);
+   p.history.forEach((version,index)=>{
+    const row=document.createElement("div");row.style.marginTop="8px";
+    const label=document.createElement("p");label.textContent="Versão "+(index+1)+" · "+new Date(version.savedAt||0).toLocaleString("pt-BR");
+    const restore=document.createElement("button");restore.type="button";restore.textContent="Abrir esta versão";
+    restore.addEventListener("click",()=>{
+     lumiEditingProjectId=String(p.id);
+     document.getElementById("name").value=version.name||"";
+     document.getElementById("style").value=version.style||"Afrobeat";
+     document.getElementById("vocalType").value=version.voice||"Masculina";
+     document.getElementById("language").value=version.language||"Português de Angola";
+     document.getElementById("lyrics").value=version.lyrics||"";
+     document.getElementById("description").value=version.description||"";
+     updateCreatorCounters();show("create");
+    });
+    row.append(label,restore);historyBox.appendChild(row);
+   });
+   card.appendChild(historyBox);
+  }
+  host.appendChild(card);
  });
 }
 async function save(){
