@@ -418,3 +418,27 @@ export async function changeCustomerPassword(db, {
   if ((result?.meta?.changes || 0) !== 1) return { ok: false, code: "ACCOUNT_NOT_ACTIVE" };
   return { ok: true };
 }
+
+/**
+ * Owner sessions use the same opaque, hashed, revocable session store as
+ * customer sessions. The owner account is seeded by migration 0002.
+ */
+export async function createOwnerSession(db, now = new Date()) {
+  const owner = await db.prepare(
+    "SELECT account_id FROM lumi_accounts WHERE account_id = ? AND role = 'owner' AND status = 'active' LIMIT 1"
+  ).bind("lumi-owner-v1").first();
+  if (!owner) throw new Error("OWNER_ACCOUNT_NOT_READY");
+  return createAccountSession(db, owner.account_id, now);
+}
+
+export async function resolveOwnerSession(db, token, now = new Date()) {
+  if (!db) return null;
+  const account = await resolveAccountSession(db, token, now);
+  return account?.role === "owner" && account.id === "lumi-owner-v1" ? account : null;
+}
+
+export async function revokeOwnerSession(db, token, now = new Date()) {
+  if (!db) return false;
+  return revokeAccountSession(db, token, now);
+}
+
