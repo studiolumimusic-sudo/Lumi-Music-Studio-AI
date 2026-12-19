@@ -101,3 +101,18 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 - Não foram executadas consultas de saldo, gerações pagas nem consumo de créditos nesta revisão.
 - Permanecem fora desta fase: cartões, checkout, pagamentos, integrações financeiras, emissão/exportação administrativa, ativação da geração para clientes e operações pagas avançadas.
 - Antes da abertura comercial, continuam obrigatórias a revisão jurídica dos textos, confirmação dos termos/licenças dos fornecedores e testes reais de instalação/atualização da versão publicada no dispositivo final.
+
+
+## Atualização após PR #61 — geração de clientes com créditos Lumi
+
+Esta secção substitui as afirmações anteriores deste documento que diziam que a geração de clientes e a leitura do saldo Lumi estavam desativadas.
+
+- Clientes autenticados podem consultar exclusivamente o saldo interno Lumi da própria conta. Esta rota não consulta saldo do fornecedor.
+- Clientes podem gerar música com créditos Lumi suficientes. O backend reserva os créditos de forma idempotente antes de chamar o motor, associa a tarefa à conta e mantém os mecanismos existentes de devolução/regularização em falhas.
+- Saldo insuficiente impede a chamada ao fornecedor.
+- Owner continua sem consulta automática do saldo do fornecedor; a geração Owner exige confirmação explícita do custo por pedido e reserva persistente de idempotência.
+- As operações cobradas diretamente pelo fornecedor — stems, download e WAV avançado — continuam bloqueadas e ocultas na interface até revisão específica de custo, idempotência e reconciliação.
+- Cartões, pagamentos, checkout, documentos administrativos e exportações finais permanecem fora desta etapa.
+- Nenhuma geração real nem consulta de saldo do fornecedor foi executada durante a implementação e os testes automatizados usam respostas simuladas.
+
+Importante para produção: a geração de clientes só funcionará para contas com convite, aprovação e créditos Lumi atribuídos pelo Owner. A existência da funcionalidade não significa que existam clientes ativos ou saldo atribuído neste momento. A primeira geração real deve ser feita apenas após confirmação consciente de que o fornecedor tem créditos suficientes e de que o custo por geração está aceite.
