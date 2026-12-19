@@ -32,6 +32,16 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /api\/admin\/invitations/);
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /data\.source==='lumi'/);
+  assert.match(html, /function lumiStorageKey\(key\)/);
+  assert.match(html, /let lumiAccountId = "lumi-unauthenticated"/);
+  assert.match(html, /lumiAccountId==="lumi-owner-v1"/);
+  assert.match(html, /accountId:lumiAccountId/);
+  assert.match(html, /storageKey:lumiAccountId/);
+  assert.match(html, /indexedDB\.open\(LUMI_AUDIO_DB_NAME,2\)/);
+  assert.match(html, /keyPath:"storageKey"/);
+  assert.match(html, /record\.accountId\|\|"lumi-owner-v1"/);
+  assert.match(html, /switchLumiAccountWorkspace/);
+  assert.doesNotMatch(html, /localStorage\.(?:getItem|setItem|removeItem)\(["']lumi(?:Projects|Ideas|GeneratedSongs)["']/);
   assert.match(html, /overflow-x:hidden;overflow-y:auto/);
   assert.match(html, /Number\.isSafeInteger\(engine\.generationCost\)/);
   assert.match(html, /O custo do motor não foi confirmado/);
@@ -103,9 +113,15 @@ test("Owner profile loads once after login and also after session restoration", 
   assert.ok(loginStart >= 0 && restoreStart > loginStart && profileStart > restoreStart);
   const customerLoginStart = html.indexOf('document.getElementById("customerLoginForm")');
   const loginSection = html.slice(loginStart, customerLoginStart);
+  const customerSection = html.slice(customerLoginStart, restoreStart);
   const restoreSection = html.slice(restoreStart, profileStart);
   assert.ok(customerLoginStart > loginStart && customerLoginStart < restoreStart);
   assert.equal((loginSection.match(/loadAccountProfile\(\);/g) || []).length, 1);
+  assert.match(loginSection, /await switchLumiAccountWorkspace\(\)/);
+  assert.ok(loginSection.indexOf("await switchLumiAccountWorkspace()") < loginSection.indexOf('getElementById("accessGate").remove()'));
+  assert.match(customerSection, /await switchLumiAccountWorkspace\(\)/);
+  assert.ok(customerSection.indexOf("await switchLumiAccountWorkspace()") < customerSection.indexOf('getElementById("accessGate").remove()'));
+  assert.match(restoreSection, /await switchLumiAccountWorkspace\(\)/);
   assert.match(restoreSection, /loadAccountProfile\(\);/);
   assert.match(html, /individualCustomerAccountsEnabled===true/);
   assert.match(html, /Contas individuais de clientes ainda não estão ativas/);
@@ -160,19 +176,4 @@ test("Voice Lab releases microphone tracks on startup failure and prevents overl
   assert.match(html, /lumiRecorder\.onstop=\(\)=>\{[\s\S]*?lumiRecordingStream=null;[\s\S]*?recordStart'\)\.disabled=false/);
   assert.match(html, /if\(lumiRecorder&&lumiRecorder\.state!=='inactive'\)\{\s*stopButton\.disabled=true;\s*lumiRecorder\.stop\(\);/);
   assert.match(html, /Não foi possível iniciar a gravação/);
-});
-
-test("local browser data is isolated by authenticated account", async () => {
-  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
-  assert.match(html, /function lumiStorageKey\(key\)/);
-  assert.match(html, /accountId==="lumi-owner-v1"\?key:/);
-  assert.match(html, /lumi:"\+encodeURIComponent\(accountId\)/);
-  assert.match(html, /function getLumiAudioDBName\(\)/);
-  assert.match(html, /LUMI_AUDIO_DB_NAME\+"-"/);
-  assert.match(html, /async function initializeLocalWorkspace\(\)/);
-  assert.match(html, /lumiLocalAccountId = "lumi-owner-v1"/);
-  assert.match(html, /lumiLocalAccountId=typeof data\.account\?\.id==="string"\?data\.account\.id:""/);
-  assert.match(html, /lumiLocalAccountId = typeof verifiedSession\.account\?\.id==="string"\?verifiedSession\.account\.id:""/);
-  assert.equal((html.match(/localStorage\.(?:getItem|setItem|removeItem)\(/g) || []).length, 3);
-  assert.doesNotMatch(html, /renderProjects\(\);renderIdeas\(\);renderGeneratedSongs\(\);restoreLumiAudioLibrary\(\);/);
 });
