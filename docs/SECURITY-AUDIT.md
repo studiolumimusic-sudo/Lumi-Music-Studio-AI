@@ -260,3 +260,12 @@ A revisão do importador encontrou um caso funcional: músicas guardadas apenas 
 - Foram acrescentados testes para confirmar que GET só devolve documentos do proprietário autenticado, colisões de IDs não permitem sobrescrever documentos de outra conta e uma conta não consegue apagar o documento de outra.
 - Também se verifica a normalização de IDs inválidos e a rejeição de payloads acima do limite.
 - GitHub Actions run #201 passou no head `7ea96df`: sintaxe e os 80 testes automatizados passaram; smoke test de produção foi ignorado por ser pull_request.
+
+
+## Isolamento assíncrono entre contas — 2026-12-19
+
+- As operações de IndexedDB capturam o identificador da conta antes de aguardar a abertura da base; gravação, listagem e exclusão não mudam de proprietário se a sessão mudar durante a operação.
+- A restauração da biblioteca de áudio usa um contador de versão e descarta resultados atrasados de uma sessão anterior, evitando que a interface mostre gravações da conta anterior após a troca.
+- A cópia local de áudio gerado mantém a conta de origem capturada antes do download e cancela a atualização da biblioteca se a sessão mudar.
+- A sincronização cloud e a exportação/importação de backups verificam identidade e token da sessão após operações assíncronas. Os backups agora preservam também as cópias locais de áudio gerado e os respetivos IDs de referência.
+- Os testes estáticos de integridade verificam as barreiras de conta e o suporte a áudio gerado nos backups. A validação CI do head com estas alterações está pendente.
