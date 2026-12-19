@@ -279,6 +279,15 @@ export async function reserveOwnerGenerationRequest(db, {
       typeof requestHash !== "string" || !/^[a-f0-9]{64}$/.test(requestHash)) {
     return { ok: false, code: "INVALID_OWNER_GENERATION_REQUEST" };
   }
+  let ledger;
+  try {
+    ledger = await db.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+    ).bind("lumi_owner_generation_requests").first();
+  } catch {
+    return { ok: false, code: "OWNER_GENERATION_LEDGER_UNAVAILABLE" };
+  }
+  if (!ledger) return { ok: false, code: "OWNER_GENERATION_LEDGER_UNAVAILABLE" };
   const requestId = crypto.randomUUID();
   const timestamp = now.toISOString();
   try {
