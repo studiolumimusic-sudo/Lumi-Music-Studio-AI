@@ -125,3 +125,11 @@ CREATE TABLE IF NOT EXISTS lumi_generation_charges (
 
 CREATE INDEX IF NOT EXISTS idx_lumi_generation_charges_account
   ON lumi_generation_charges(account_id, created_at);
+
+CREATE TABLE IF NOT EXISTS lumi_schema_migrations (
+  version TEXT PRIMARY KEY,
+  applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+INSERT OR IGNORE INTO lumi_schema_migrations (version)
+VALUES ('0002_lumi_accounts_and_billing');
