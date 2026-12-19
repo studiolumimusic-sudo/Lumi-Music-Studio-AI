@@ -248,6 +248,7 @@ export default {
     // Paid audio post-processing endpoints. Each action is explicit and requires a clip_id.
     const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (audioAction && request.method === "POST") {
+      if (!env.MUSICAPI_KEY) return json({ error: "O motor de áudio não está configurado." }, 503, origin);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
       if (!success) {
