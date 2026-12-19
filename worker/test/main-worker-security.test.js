@@ -64,6 +64,7 @@ test("preflight is restricted to the configured frontend origin", async () => {
     { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN }
   );
   assert.equal(allowed.status, 204);
+  assert.match(allowed.headers.get("Access-Control-Allow-Headers") || "", /Idempotency-Key/);
   assert.equal(rejected.status, 403);
 });
 
