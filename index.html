@@ -1637,14 +1637,14 @@ nav button.is-current:after{display:none}
 <script>
 const lumiOwnerEntry=document.querySelector(".lumi-entry-owner");
 if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1"){lumiOwnerEntry.hidden=false;lumiOwnerEntry.open=true;}
-// Acesso privado no aplicativo instalado: cinco toques no logotipo revelam apenas o formulário de senha Owner.
+// Acesso privado no aplicativo instalado: cinco toques no logotipo visível revelam apenas a senha Owner.
 let lumiOwnerTapCount=0;
 let lumiOwnerLastTap=0;
-const lumiOwnerPrivateTrigger=document.querySelector(".logo");
-if(lumiOwnerPrivateTrigger){
- lumiOwnerPrivateTrigger.addEventListener("click",()=>{
+const lumiOwnerPrivateTriggers=document.querySelectorAll(".logo,.lumi-entry-wordmark");
+lumiOwnerPrivateTriggers.forEach((trigger)=>{
+ trigger.addEventListener("click",()=>{
   const now=Date.now();
-  if(now-lumiOwnerLastTap>2500)lumiOwnerTapCount=0;
+  if(now-lumiOwnerLastTap>3000)lumiOwnerTapCount=0;
   lumiOwnerLastTap=now;
   lumiOwnerTapCount++;
   if(lumiOwnerTapCount>=5&&lumiOwnerEntry){
@@ -1655,7 +1655,7 @@ if(lumiOwnerPrivateTrigger){
    if(ownerPassword)ownerPassword.focus();
   }
  });
-}
+});
 function renderSavedMusicStudio(){
  const host=document.getElementById("studioVersionList");if(!host)return;
  const songs=readGeneratedSongs();
