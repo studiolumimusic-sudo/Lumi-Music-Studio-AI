@@ -1180,12 +1180,12 @@ async function loadAccountProfile(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.account)throw new Error('Perfil indisponível');
   lumiAccountRole=data.account.role||"";
+  const customerAccountsEnabled=data.account.individualCustomerAccountsEnabled===true;
   const adminPanel=document.getElementById("ownerAdminPanel");
-  if(adminPanel)adminPanel.hidden=data.account.role!=="owner";
+  if(adminPanel)adminPanel.hidden=data.account.role!=="owner"||!customerAccountsEnabled;
   if(data.account.role==='owner'){
-   const customerAccountsEnabled=data.account.individualCustomerAccountsEnabled===true;
    display.textContent='Conta Owner · Acesso sem cobrança de créditos internos do Lumi. As gerações continuam a consumir créditos do fornecedor selecionado.'+(customerAccountsEnabled?' Contas individuais de clientes estão ativas.':' Contas individuais de clientes ainda não estão ativas.');
-   loadAdminAccounts();
+   if(customerAccountsEnabled)loadAdminAccounts();
   }else{
    display.textContent='Conta de cliente · Plano '+(data.account.plan||"Free")+' · Créditos Lumi: '+(data.account.creditBalance??0)+'.';
   }
