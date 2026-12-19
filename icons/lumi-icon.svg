@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0b0b0d"/>
+  <path d="M256 76 292 146 370 158 313 213 326 292 256 255 186 292 199 213 142 158 220 146Z" fill="#d6b15b"/>
+  <path d="M132 326h248v38H132z" fill="#d6b15b"/>
+  <path d="M132 392h248v18H132z" fill="#8c7139"/>
+  <text x="256" y="480" fill="#f5f2eb" font-family="Arial,sans-serif" font-size="38" font-weight="700" text-anchor="middle" letter-spacing="8">LUMI</text>
+</svg>
