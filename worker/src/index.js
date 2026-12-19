@@ -340,12 +340,8 @@ export default {
       }, 200, origin);
     }
 
-    // Customers may read their own Lumi credit balance and generate against
-    // internal credits. Owner provider-balance lookup stays disabled until
-    // the separately authorized cost-review stage.
-    if (url.pathname === "/api/music/credits" && request.method === "GET" && accountSession.role === "owner") {
-      return json({error:"A consulta de saldo do fornecedor está reservada para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
-    }
+    // Customers read only their own Lumi ledger; Owner may perform a read-only
+    // provider balance lookup. This endpoint never starts a paid operation.
     const pausedAudioAction = url.pathname.match(/^\/api\/music\/(download|wav)$/);
     if (pausedAudioAction && request.method === "POST") {
       return json({error:"As exportações finais do fornecedor estão reservadas para a última etapa.",code:"FINAL_EXPORTS_DEFERRED"},423,origin);
@@ -359,7 +355,7 @@ export default {
       return json({ ok: true, engines: engines.list() }, 200, origin);
     }
 
-    // Provider balance checks are disabled unless the final cost-review gate is explicitly enabled.
+    // Read-only balance lookup: customer ledger for customers, provider balance for Owner.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
       const engineId = url.searchParams.get("engine_id") || "musicapi";
       const engine = engines.get(engineId);
