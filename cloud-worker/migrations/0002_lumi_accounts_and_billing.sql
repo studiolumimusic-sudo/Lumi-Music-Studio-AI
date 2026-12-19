@@ -61,7 +61,7 @@ CREATE INDEX IF NOT EXISTS idx_lumi_account_sessions_account
 CREATE TABLE IF NOT EXISTS lumi_account_invites (
   token_hash TEXT PRIMARY KEY,
   created_by TEXT NOT NULL REFERENCES lumi_accounts(account_id),
-  invited_email TEXT,
+  invited_email TEXT NOT NULL,
   plan_id TEXT NOT NULL DEFAULT 'free' REFERENCES lumi_plans(plan_id),
   expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
