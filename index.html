@@ -688,7 +688,7 @@ nav button.is-current:after{
     </form>
    </details>
   </div>
-  <details class="lumi-entry-customer lumi-entry-owner">
+  <details class="lumi-entry-customer lumi-entry-owner" hidden>
    <summary>Acesso reservado ao proprietário</summary>
    <form id="accessForm" class="lumi-entry-form">
     <label class="lumi-entry-label" for="accessPassword">SENHA DO PROPRIETÁRIO</label>
@@ -923,6 +923,8 @@ nav button.is-current:after{
 <button onclick="show('legal')">Direitos</button>
 </nav>
 <script>
+const lumiOwnerEntry=document.querySelector(".lumi-entry-owner");
+if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1")lumiOwnerEntry.hidden=false;
 function show(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('tab'))return;
