@@ -186,15 +186,24 @@ h1{font-size:clamp(28px,8vw,38px)}
 <h2>Studio System</h2>
 <div class="panel">
 <h3 class="gold">Centro de controlo Lumi</h3>
-<p>O Studio System reúne os módulos disponíveis do estúdio num único painel. Escolha uma área para continuar o trabalho.</p>
+<p>O teu ponto de partida para organizar o processo musical. Abre qualquer módulo abaixo e continua o trabalho onde precisares.</p>
+<div class="notice" style="margin:14px 0"><strong>Estado do estúdio:</strong> módulos principais disponíveis. As funções assinaladas como em desenvolvimento não bloqueiam o acesso às ferramentas existentes.</div>
+<h3>Fluxo de produção</h3>
 <div class="grid">
-<div class="module" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criar uma música por letra e estilo.</p></div>
-<div class="module" onclick="show('voice')"><h3>🎙 Voice Lab</h3><p>Gravar, importar e ouvir voz.</p></div>
-<div class="module" onclick="show('mixer')"><h3>≋ Studio Mixer</h3><p>Organizar e ouvir faixas locais.</p></div>
-<div class="module" onclick="show('library')"><h3>▤ My Music</h3><p>Abrir os projetos guardados.</p></div>
-<div class="module" onclick="show('ideas')"><h3>✧ Lumi Intelligence</h3><p>Desenvolver ideias e rascunhos.</p></div>
+<div class="module" style="cursor:default"><h3>01 · Criar</h3><p>Desenvolve a música, define o estilo e organiza a letra.</p><button type="button" onclick="show('create')">Abrir criação</button></div>
+<div class="module" style="cursor:default"><h3>02 · Gravar</h3><p>Grava ou importa os teus próprios áudios e vozes autorizadas.</p><button type="button" onclick="show('voice')">Abrir Voice Lab</button></div>
+<div class="module" style="cursor:default"><h3>03 · Misturar</h3><p>Organiza faixas, ajusta volumes e ouve a prévia.</p><button type="button" onclick="show('mixer')">Abrir Mixer</button></div>
+<div class="module" style="cursor:default"><h3>04 · Guardar</h3><p>Consulta os projetos e as músicas que já guardaste.</p><button type="button" onclick="show('library')">Abrir biblioteca</button></div>
 </div>
-<p class="notice">Nota: este painel central liga as ferramentas que já estão implementadas. Recursos avançados de produção integrada e exportação final ainda serão desenvolvidos.</p>
+<h3 style="margin-top:22px">Ferramentas do estúdio</h3>
+<div class="grid">
+<div class="module" role="button" tabindex="0" onclick="show('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('create')}"><h3>♫ Music Creator</h3><p>Criação musical por letra, estilo e descrição.</p><span class="gold">Disponível</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('voice')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('voice')}"><h3>🎙 Voice Lab</h3><p>Gravação, importação e edição local de áudio.</p><span class="gold">Disponível</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('mixer')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('mixer')}"><h3>≋ Studio Mixer</h3><p>Prévia e organização de até quatro faixas locais.</p><span class="gold">Disponível · Exportação final em desenvolvimento</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('library')}"><h3>▤ My Music</h3><p>Biblioteca privada de projetos e músicas.</p><span class="gold">Disponível</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('ideas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('ideas')}"><h3>✧ Lumi Intelligence</h3><p>Desenvolvimento e organização de ideias e rascunhos.</p><span class="gold">Disponível</span></div>
+</div>
+<p class="notice" style="margin-top:14px"><strong>Sobre as funções em desenvolvimento:</strong> a integração avançada entre módulos e a exportação de uma mixagem final completa ainda serão acrescentadas. Podes continuar a usar normalmente as ferramentas que já estão disponíveis.</p>
 </div>
 </section>
 </main>
