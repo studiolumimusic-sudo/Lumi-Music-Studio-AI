@@ -19,3 +19,13 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.doesNotMatch(html, /SOUNDZA_API_KEY\s*[:=]/i);
   assert.doesNotMatch(html, /api\.soundza\.com/i);
 });
+
+test("PWA shell does not cache API, cross-origin, or write requests", async () => {
+  const worker = await readFile(new URL("../../sw.js", import.meta.url), "utf8");
+  const manifest = JSON.parse(await readFile(new URL("../../manifest.webmanifest", import.meta.url), "utf8"));
+  assert.match(worker, /request\.method !== "GET"/);
+  assert.match(worker, /url\.origin !== self\.location\.origin/);
+  assert.match(worker, /request\.mode === "navigate"/);
+  assert.equal(manifest.display, "standalone");
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
+});
