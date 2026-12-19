@@ -550,14 +550,23 @@ async function syncCloudData(){
  const status=document.getElementById("cloudSyncStatus");
  if(status)status.textContent="Sincronizando projetos e ideias com a nuvem...";
  try{
-  const [remoteProjects,remoteIdeas]=await Promise.all([cloudRequest("projects"),cloudRequest("ideas")]);
-  const localProjects=readProjects().map(p=>({...p,id:String(p.id??lumiUUID())}));
+  const [remoteProjects,remoteIdeas,remoteDeletions]=await Promise.all([
+   cloudRequest("projects"),cloudRequest("ideas"),cloudRequest("deletions")
+  ]);
+  const deleted=new Set((remoteDeletions.items||[]).map(item=>String(item.kind)+":"+String(item.id)));
+  let localProjects=readProjects().map(p=>({...p,id:String(p.id??lumiUUID())}));
   let localIdeas=[];try{localIdeas=JSON.parse(localStorage.getItem("lumiIdeas")||"[]")}catch(_){}
   localIdeas=localIdeas.map(item=>({...item,id:String(item.id??lumiUUID()),savedAt:item.savedAt||new Date().toISOString()}));
   async function merge(kind,local,remote,key){
+   const isDeleted=id=>deleted.has(kind+":"+String(id));
+   const aliveLocal=local.filter(item=>!isDeleted(item.id));
+   if(aliveLocal.length!==local.length)localStorage.setItem(key,JSON.stringify(aliveLocal));
    const map=new Map();
-   (remote.items||[]).forEach(row=>{if(row&&row.id&&row.payload)map.set(String(row.id),{...row.payload,id:String(row.id),_cloudUpdatedAt:row.updatedAt||""})});
-   for(const item of local){
+   (remote.items||[]).forEach(row=>{
+    if(row&&row.id&&row.payload&&!isDeleted(row.id))
+     map.set(String(row.id),{...row.payload,id:String(row.id),_cloudUpdatedAt:row.updatedAt||""});
+   });
+   for(const item of aliveLocal){
     const id=String(item.id);
     const cloud=map.get(id);
     const localTime=new Date(item.savedAt||item.updatedAt||0).getTime()||0;
@@ -575,7 +584,7 @@ async function syncCloudData(){
   await merge("projects",localProjects,remoteProjects,"lumiProjects");
   await merge("ideas",localIdeas,remoteIdeas,"lumiIdeas");
   renderProjects();renderIdeas();
-  if(status)status.textContent="Sincronização concluída. Seus projetos e ideias estão guardados na nuvem e neste dispositivo.";
+  if(status)status.textContent="Sincronização concluída. Projetos e ideias estão atualizados; exclusões também foram sincronizadas.";
  }catch(error){
   if(status)status.textContent="A biblioteca local foi preservada. Sincronização pendente: "+error.message;
  }
@@ -781,7 +790,7 @@ function renderProjects(){
   const lyric=document.createElement('p');lyric.textContent=(p.lyrics||p.description||'Sem letra ou descrição').slice(0,180);
   const load=document.createElement('button');load.type='button';load.textContent='Abrir projeto';
   load.addEventListener('click',()=>{document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('lyrics').value=p.lyrics||'';document.getElementById('description').value=p.description||'';show('create')});
-  const del=document.createElement("button");del.type="button";del.textContent="Excluir";del.style.marginLeft="8px";del.addEventListener("click",async()=>{if(confirm("Excluir este projeto do dispositivo e da nuvem?")){const removed=await cloudDelete("projects",p.id);if(!removed){alert("Não foi possível confirmar a exclusão na nuvem. O projeto foi mantido.");return;}const all=readProjects();all.splice(i,1);localStorage.setItem("lumiProjects",JSON.stringify(all));renderProjects();}});
+  const del=document.createElement("button");del.type="button";del.textContent="Excluir";del.style.marginLeft="8px";del.addEventListener("click",async()=>{if(confirm("Excluir este projeto do dispositivo e da nuvem?")){const removed=await cloudDelete("projects",p.id);if(!removed){alert("Não foi possível confirmar a exclusão na nuvem. O projeto foi mantido.");return;}const all=readProjects().filter(item=>String(item.id)!==String(p.id));localStorage.setItem("lumiProjects",JSON.stringify(all));renderProjects();}});
   card.append(title,meta,lyric,load,del);host.appendChild(card);
  });
 }
@@ -937,7 +946,16 @@ function renderIdeas(){
     show('create');
     document.getElementById('name').focus();
    });
-   card.append(title,preview,open,toCreator);host.appendChild(card);
+   const remove=document.createElement('button');remove.type='button';remove.textContent='Excluir ideia';remove.style.marginLeft='8px';
+   remove.addEventListener('click',async()=>{
+    if(!confirm('Excluir esta ideia do dispositivo e da nuvem?'))return;
+    const removed=await cloudDelete('ideas',item.id);
+    if(!removed){alert('Não foi possível confirmar a exclusão na nuvem. A ideia foi mantida.');return;}
+    const remaining=JSON.parse(localStorage.getItem('lumiIdeas')||'[]').filter(entry=>String(entry.id)!==String(item.id));
+    localStorage.setItem('lumiIdeas',JSON.stringify(remaining));
+    renderIdeas();
+   });
+   card.append(title,preview,open,toCreator,remove);host.appendChild(card);
   });
  });
 }
