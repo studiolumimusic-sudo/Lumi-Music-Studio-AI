@@ -1593,32 +1593,16 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      controls.style.flexWrap='wrap';
      controls.style.gap='8px';
 
-     const actions=[
-      ['download','Exportar MP3 (2 créditos)','mp3'],
-      ['download','Exportar WAV (2 créditos)','wav'],
-      ['download','Exportar MP3 + WAV (2 créditos)','mp3+wav'],
-      ['stems/basic','Separar voz + instrumental (30 créditos)',''],
-      ['stems/full','Separação completa multi-faixas (75 créditos)','']
-     ];
-     actions.forEach(([action,label,format])=>{
-      const actionButton=document.createElement('button');
-      actionButton.type='button';
-      actionButton.textContent=label;
-      actionButton.style.fontSize='12px';
-      actionButton.style.padding='10px';
-      actionButton.addEventListener('click',()=>processAudio(action,song.clip_id,song.title||('Versão '+(index+1)),format||'wav'));
-      controls.appendChild(actionButton);
-     });
-     const mp3Note=document.createElement('p');
-     mp3Note.className='notice';
-     mp3Note.textContent='MP3 e WAV são exportações reais e custam 2 créditos cada. A separação básica custa 30 créditos; a completa custa 75. As faixas processadas podem ser adicionadas ao Mixer.';
-     audioBox.append(heading,player,saveTrack,controls,mp3Note);
+     const processingNote=document.createElement('p');
+     processingNote.className='notice';
+     processingNote.textContent='Exportações do fornecedor e separação de faixas estão reservadas para a etapa final de custos. Pode guardar a referência da música e usar as ferramentas locais gratuitas do estúdio.';
+     audioBox.append(heading,player,saveTrack,processingNote);
     });
     const processing=document.createElement('div');
     processing.id='audioProcessingResult';
     processing.className='notice';
     processing.style.marginTop='12px';
-    processing.textContent='Ferramentas de separação e exportação disponíveis para cada música. Elas podem consumir créditos MusicAPI.';
+    processing.textContent='As operações pagas de exportação e separação continuam desativadas nesta etapa.';
     audioBox.appendChild(processing);
     result.insertAdjacentElement('afterend',audioBox);
    }
