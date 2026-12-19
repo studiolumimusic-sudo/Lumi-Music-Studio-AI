@@ -1323,6 +1323,28 @@ nav button.is-current:after{display:none}
 .lumi-credit-entry:last-child{border-bottom:0}
 .lumi-credit-entry strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.lumi-connectivity{backdrop-filter:none}}
+
+/* Lumi Music Workspace — queue-first creation destination */
+.lumi-music-workspace{margin:18px 0 22px;padding:clamp(14px,2.5vw,22px);border:1px solid rgba(214,177,91,.2);border-radius:20px;background:linear-gradient(145deg,rgba(24,21,17,.96),rgba(9,12,17,.98) 62%,rgba(25,20,13,.94));box-shadow:0 18px 55px rgba(0,0,0,.22)}
+.lumi-workspace-heading,.lumi-workspace-library-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.lumi-workspace-heading h3,.lumi-workspace-library-head h3{margin:4px 0;color:#f0dfb4;font-size:clamp(19px,3vw,25px)}
+.lumi-workspace-heading p:not(.lumi-player-topline){margin:5px 0;color:#aeb5bf;font-size:13px}
+.lumi-workspace-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
+.lumi-workspace-stats>div{padding:12px;border:1px solid rgba(214,177,91,.13);border-radius:13px;background:rgba(255,255,255,.025)}
+.lumi-workspace-stats strong,.lumi-workspace-stats span{display:block}.lumi-workspace-stats strong{font-size:21px;color:#f0d79e}.lumi-workspace-stats span{font-size:11px;color:#aeb5bf;margin-top:3px}
+.lumi-workspace-pending{display:flex;align-items:center;gap:12px;padding:14px;margin:12px 0;border:1px solid rgba(214,177,91,.4);border-radius:14px;background:rgba(214,177,91,.07)}
+.lumi-workspace-pending[hidden]{display:none}.lumi-workspace-pending strong{color:#f1dfb5}.lumi-workspace-pending p{margin:4px 0 0;color:#b8bdc5;font-size:12px}
+.lumi-workspace-live{margin-left:auto;color:#d8b96e;font-size:9px;letter-spacing:.12em;white-space:nowrap}
+.lumi-workspace-spinner{width:24px;height:24px;flex:0 0 24px;border:2px solid rgba(214,177,91,.2);border-top-color:#d6b15b;border-radius:50%;animation:lumiWorkspaceSpin 1s linear infinite}
+@keyframes lumiWorkspaceSpin{to{transform:rotate(360deg)}}
+.lumi-workspace-library-head{margin:20px 0 12px}.lumi-workspace-tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
+.lumi-workspace-track{overflow:hidden;border:1px solid rgba(214,177,91,.16);border-radius:15px;background:rgba(255,255,255,.025)}
+.lumi-workspace-art{position:relative;display:grid;place-items:center;aspect-ratio:1.35;background:radial-gradient(circle at 70% 25%,rgba(232,199,127,.34),transparent 32%),linear-gradient(135deg,#352a1b,#11151d 58%,#090b10);overflow:hidden}
+.lumi-workspace-art:before{content:"";position:absolute;width:64%;aspect-ratio:1;border:1px solid rgba(235,207,151,.38);border-radius:50%;box-shadow:0 0 0 12px rgba(214,177,91,.05),0 0 0 28px rgba(214,177,91,.035)}
+.lumi-workspace-art:after{content:"♫";position:relative;color:#e7ce98;font:42px Georgia,serif;text-shadow:0 0 22px rgba(214,177,91,.45)}
+.lumi-workspace-track-body{padding:12px}.lumi-workspace-track-body strong{display:block;color:#f0dfb4;overflow-wrap:anywhere}.lumi-workspace-track-body p{font-size:11px;color:#aeb5bf;margin:5px 0 10px}
+.lumi-workspace-track-body button{font-size:11px;padding:8px 11px;margin:2px}
+@media(max-width:520px){.lumi-workspace-live{width:100%;margin:0 0 0 36px}.lumi-workspace-heading>button{width:100%}}
 </style>
 </head>
 <body>
@@ -1481,6 +1503,13 @@ nav button.is-current:after{display:none}
  <div class="lumi-studio-header">
   <div><p class="lumi-player-topline">LUMI MUSIC STUDIO · NOW PLAYING</p><h2>Music Player Studio</h2><p>As tuas versões geradas, organizadas num só lugar.</p></div>
   <div class="lumi-studio-actions"><button type="button" onclick="show('create')">＋ Nova música</button><button type="button" onclick="show('library')">▤ My Music</button></div>
+ </div>
+ <div class="lumi-music-workspace">
+  <div class="lumi-workspace-heading"><div><p class="lumi-player-topline">YOUR MUSIC · WORKSPACE</p><h3>As tuas criações</h3><p>Processamento, versões e coleções num só espaço.</p></div><button type="button" onclick="show('create')">＋ Criar música</button></div>
+  <div class="lumi-workspace-stats"><div><strong id="lumiWorkspaceTrackCount">0</strong><span>Músicas</span></div><div><strong id="lumiWorkspaceCollectionCount">0</strong><span>Coleções</span></div><div><strong id="lumiWorkspaceProjectCount">0</strong><span>Projetos</span></div></div>
+  <div id="lumiWorkspacePending" class="lumi-workspace-pending" hidden><span class="lumi-workspace-spinner" aria-hidden="true"></span><div><strong id="lumiWorkspacePendingTitle">A preparar a tua música</strong><p id="lumiWorkspacePendingStatus">O pedido está a ser processado.</p></div><span class="lumi-workspace-live">EM PROCESSAMENTO</span></div>
+  <div class="lumi-workspace-library-head"><h3>Biblioteca</h3><button type="button" onclick="show('library')">Abrir My Music ↗</button></div>
+  <div id="lumiWorkspaceTracks" class="lumi-workspace-tracks"><p class="notice">As tuas músicas guardadas aparecerão aqui.</p></div>
  </div>
  <div class="panel lumi-studio-player-panel">
   <p class="lumi-player-topline">A REPRODUZIR</p>
