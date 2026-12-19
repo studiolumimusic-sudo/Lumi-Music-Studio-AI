@@ -962,6 +962,12 @@ nav button.is-current:after{
 #studioGenerationDetails{max-height:420px;overflow:auto}
 @media(max-width:600px){.lumi-studio-header{display:block}.lumi-studio-actions{margin-top:10px}.lumi-studio-actions button{flex:1}}
 
+
+nav button{white-space:nowrap!important;flex:0 0 auto!important}
+.lumi-saved-track-card{padding:14px!important;border-color:rgba(190,157,91,.2)!important;background:linear-gradient(145deg,rgba(49,39,24,.5),rgba(17,17,18,.95))!important}
+.lumi-saved-track-card h3{margin:0 0 6px!important;color:#ead8ac!important;font-size:14px!important}
+.lumi-saved-track-card>button{margin:6px 0!important}
+
 </style>
 </head>
 <body>
@@ -1261,15 +1267,55 @@ nav button.is-current:after{
 </main><nav aria-label="Navegação principal">
 <button onclick="show('home')">⌂ Home</button>
 <button onclick="show('create')">♫ Create</button>
+<button onclick="show('playerStudio')">♫ Minhas músicas</button>
 <button onclick="show('voice')">Voice</button>
 <button onclick="show('mixer')">Mixer</button>
-<button onclick="show('library')">Library</button>
+<button onclick="show('library')">Biblioteca</button>
 <button onclick="show('ideas')">✧ Ideias</button>
 <button onclick="show('legal')">Direitos</button>
 </nav>
 <script>
 const lumiOwnerEntry=document.querySelector(".lumi-entry-owner");
 if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1")lumiOwnerEntry.hidden=false;
+function renderSavedMusicStudio(){
+ const host=document.getElementById("studioVersionList");if(!host)return;
+ const songs=readGeneratedSongs();
+ host.replaceChildren();
+ if(!songs.length){
+  const empty=document.createElement("p");empty.className="notice";empty.textContent="Ainda não há músicas guardadas. Depois de gerar uma música, ela aparecerá aqui. Também podes abrir My Music para consultar a biblioteca.";
+  host.appendChild(empty);
+  const go=document.createElement("button");go.type="button";go.textContent="Abrir biblioteca";go.addEventListener("click",()=>show("library"));host.appendChild(go);
+  document.getElementById("studioPlayerTitle").textContent="As tuas músicas";
+  document.getElementById("studioPlayerMeta").textContent="As versões guardadas aparecerão nesta área.";
+  return;
+ }
+ document.getElementById("studioWorkspaceStatus").textContent=songs.length+" música(s) guardada(s). Escolhe uma faixa e toca em Reproduzir.";
+ songs.forEach((song,index)=>{
+  const card=document.createElement("article");card.className="module lumi-saved-track-card";card.style.cursor="default";
+  const title=document.createElement("h3");title.textContent=song.title||"Música sem título";
+  const meta=document.createElement("p");meta.textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ")||"Música gerada";
+  const localUrl=song.localAudioId?lumiGeneratedAudioUrls.get(song.localAudioId)||"": "";
+  const audioUrl=localUrl||song.audioUrl||"";
+  const play=document.createElement("button");play.type="button";play.textContent="▶ Ouvir música";play.disabled=!audioUrl;
+  play.addEventListener("click",async()=>{
+   const player=document.getElementById("studioMainAudio");
+   player.src=audioUrl;player.load();
+   document.getElementById("studioPlayerTitle").textContent=song.title||"Música sem título";
+   document.getElementById("studioPlayerMeta").textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ");
+   try{await player.play();}catch(_){document.getElementById("studioWorkspaceStatus").textContent="Toque no botão Reproduzir do leitor para ouvir esta faixa.";}
+  });
+  const note=document.createElement("p");note.className="notice";note.textContent=song.localAudioId?"Cópia de áudio guardada neste dispositivo.":audioUrl?"O áudio depende da validade do link do fornecedor.":"Esta entrada não tem um endereço de áudio disponível.";
+  const actions=createGeneratedSongActions(song,{note});
+  card.append(title,meta,play,note,actions);host.appendChild(card);
+ });
+ const first=songs[0],firstUrl=first?(first.localAudioId?lumiGeneratedAudioUrls.get(first.localAudioId)||"":first.audioUrl||""):"";
+ if(firstUrl){
+  const player=document.getElementById("studioMainAudio");
+  if(!player.src||player.src!==firstUrl){player.src=firstUrl;player.load();}
+  document.getElementById("studioPlayerTitle").textContent=first.title||"Música sem título";
+  document.getElementById("studioPlayerMeta").textContent=[first.style,first.voice,first.language].filter(Boolean).join(" · ");
+ }
+}
 function show(id){
  const target=document.getElementById(id);
  if(!target||!target.classList.contains('tab'))return;
@@ -1283,6 +1329,7 @@ function show(id){
   else button.removeAttribute('aria-current');
  });
  if(id==='library'){renderProjects();renderIdeas();renderGeneratedSongs();}
+ if(id==='playerStudio'){renderSavedMusicStudio();}
  if(id==='home'&&typeof lumiPlayerUpdateQueue==='function')lumiPlayerUpdateQueue();
  window.scrollTo(0,0);
 }
