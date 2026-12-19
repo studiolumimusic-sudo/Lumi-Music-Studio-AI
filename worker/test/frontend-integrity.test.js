@@ -245,6 +245,7 @@ test("English-first experience settings and Music cover library are present", as
   assert.match(experience, /lumi-settings-panel/);
   assert.match(experience, /function decorateMusicCards\(\)/);
   assert.match(experience, /lumiTrackCover::/);
+  assert.match(experience, /typeof lumiAccountId!=="undefined"\?lumiAccountId:"guest"/);
   assert.match(experience, /lumi-cover-play/);
   assert.match(experience, /Upload cover/);
   assert.match(experience, /Change cover/);
