@@ -112,3 +112,11 @@ A configuração Workers Builds do Worker principal tinha Preview builds habilit
 
 **Contenção aplicada:** Preview builds globais do Worker principal foram temporariamente desabilitados e o auto-build da Preview da branch de segurança foi desligado. Isto altera apenas a configuração de CI/Preview do Cloudflare; não altera código, deploy, tráfego de produção, secrets, bindings produtivos ou D1. A Preview antiga pode continuar acessível e não deve ser usada para testes com dados reais. Reativar apenas depois de provisionar e validar recursos de staging isolados para ambos os Workers.
 
+
+## Inventário read-only de recursos de staging — 2026-12-19
+
+Uma nova listagem read-only da conta Cloudflare encontrou somente o D1 `lumi-music-cloud` e os Workers `lumi-music-api` e `lumi-music-cloud-api`; não foi encontrado D1 ou Worker dedicado de staging. Portanto, ainda não existe ambiente isolado disponível para validar migrações e autenticação fora de produção.
+
+Não criei recursos: a conta/plano e os possíveis custos de provisionamento não foram confirmados, e o requisito do projeto é não gastar dinheiro. A próxima etapa de staging permanece bloqueada até existir confirmação de que os recursos necessários são gratuitos e permitidos, ou uma decisão explícita sobre custos. Não reutilizar o D1 de produção para staging.
+
+A alteração mais recente de PWA foi validada pelo GitHub Actions run #226 no commit `5b4135ac55570c56c7ae51ac0f0ef81b33b983e1`: sintaxe e 80 testes passaram, incluindo verificações de prompt nativo de instalação e instruções iPhone. O smoke test de produção foi ignorado por ser execução de pull_request.
