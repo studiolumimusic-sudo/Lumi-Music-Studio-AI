@@ -510,3 +510,37 @@ test("Owner generation bypasses Lumi internal credits but still uses the provide
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Owner remains usable while customer accounts stay disabled until the D1 schema is verified", async () => {
+  const token = await makeSessionToken("test-password");
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/account/me", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+    }),
+    {
+      ALLOWED_ORIGIN: ORIGIN,
+      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_DB: { prepare() { throw new Error("account schema not applied"); } }
+    }
+  );
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.account.role, "owner");
+  assert.equal(data.account.internalCreditsUnlimited, true);
+  assert.equal(data.account.individualCustomerAccountsEnabled, false);
+});
+
+test("invalid customer tokens fail closed when the account schema is unavailable", async () => {
+  const token = createOpaqueToken();
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/music/credits", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+    }),
+    {
+      ALLOWED_ORIGIN: ORIGIN,
+      LUMI_ACCESS_PASSWORD: "test-password",
+      LUMI_DB: { prepare() { throw new Error("account schema not applied"); } }
+    }
+  );
+  assert.equal(response.status, 401);
+});
