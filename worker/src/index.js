@@ -447,6 +447,14 @@ export default {
           return json({error:message,code:reservation.code},status,origin);
         }
       }
+      // Owner operations are deliberately disabled until a persisted cost-consent,
+      // idempotency and reconciliation ledger exists for provider-billed actions.
+      if (accountSession.role === "owner") {
+        return json({
+          error: "A geração do proprietário está temporariamente bloqueada até existir confirmação explícita de custo e proteção contra repetição.",
+          code: "OWNER_COST_APPROVAL_REQUIRED"
+        }, 403, origin);
+      }
       const result = await engines.generate(engineId, payload);
       if (!result.ok) {
         if (reservation) await refundReservedGeneration(env.LUMI_DB,{accountId:accountSession.id,chargeId:reservation.chargeId});
@@ -473,6 +481,10 @@ export default {
     const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (audioAction && request.method === "POST") {
       if (accountSession.role !== "owner") return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
+      return json({
+        error: "O pós-processamento está temporariamente bloqueado até existir confirmação explícita de custo e proteção contra repetição.",
+        code: "OWNER_COST_APPROVAL_REQUIRED"
+      }, 403, origin);
       if (!env.MUSICAPI_KEY) return json({ error: "O motor de áudio não está configurado." }, 503, origin);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       if (!(await allowRateLimit(env, "audio-processing:" + clientIp))) {
