@@ -1,7 +1,7 @@
 # Lumi Music Studio AI — instalação e prontidão de lançamento
 
 **Revisão:** 2026-12-19  
-**Branch principal:** `main`  
+**Branch principal:** `main` — revisão após PRs #58 e #59  
 **PR #57:** integrado no commit `500b632f36a0a1b5e3d4326c18550c561310c6a6`.
 
 ## Distribuição e instalação
@@ -67,3 +67,22 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 - A Central de Direitos, Privacidade e Uso Responsável é disponibilizada na entrada e dentro do estúdio, com documentos de termos, direitos autorais/IA, privacidade, consentimento de voz/imagem e uso responsável, todos descarregáveis.
 - Os textos legais são uma versão operacional inicial, não parecer jurídico. A revisão profissional e a confirmação dos dados formais do operador, prazos de conservação e fornecedores continuam obrigatórias antes da abertura comercial a clientes.
 - O repositório e os assets estáticos continuam públicos; esta alteração não promete ocultar HTML/JavaScript nem muda a visibilidade do GitHub.
+
+
+## Atualização após PRs #58 e #59 — 2026-12-19
+
+- PR #58 integrado: entrada de cliente em primeiro plano, validação explícita de papéis no Worker principal e no Cloud Worker, Central de Direitos e testes de segurança.
+- PR #59 integrado: formulário Owner oculto na entrada comum; abrir o Lumi com `?owner=1` para revelar o acesso do proprietário. A autenticação no backend continua obrigatória.
+- Central pública de direitos disponível em `/legal/`, também ligada na tela de entrada e dentro do estúdio. Os cinco documentos estão disponíveis para leitura e download.
+- Service Worker atualizado para cache `lumi-shell-v3`, para que a PWA descarte a versão anterior do shell.
+- Workers de produção: API principal versão 28 e Cloud API versão 11, ambas implantadas a 100% com os bindings existentes preservados.
+- CI run #253 passou com smoke test de produção; CI run #255 passou com sintaxe e testes automatizados para a alteração da entrada Owner e cache PWA.
+- Consulta de leitura em D1: uma conta Owner ativa, zero clientes e zero sessões de clientes ativas.
+- O utilizador confirmou o funcionamento da interface no iPhone. A navegação exata e a atualização do cache podem exigir recarregar a PWA após a publicação.
+
+## Limites que permanecem
+
+- O repositório e os ficheiros estáticos continuam públicos; não houve alteração de visibilidade nem migração para hospedagem estática privada.
+- Os documentos legais são uma base operacional inicial e exigem revisão profissional antes da abertura comercial.
+- Cartões, pagamentos, checkout, documentos administrativos e exportação final continuam fora do escopo desta entrega.
+- Geração de música para clientes e operações pagas de stems/download/WAV continuam desativadas; não foram consumidos créditos nesta etapa.
