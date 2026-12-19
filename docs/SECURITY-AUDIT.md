@@ -218,3 +218,13 @@ Foram adaptados os testes do Worker para D1 mockado e adicionado teste de integr
 **Limitações que continuam:** a rotação da senha compartilhada não tem ainda uma versão de autenticação persistida que revogue automaticamente todas as sessões owner emitidas anteriormente. A sessão atual é revogável via logout, mas a mudança da senha deve ser tratada como etapa de hardening separada antes de considerar S1 totalmente encerrado. A configuração e migração D1 implantadas não foram inspecionadas nem alteradas nesta etapa.
 
 A execução de CI mais recente após esta integração ainda precisa concluir. O smoke test de produção continua fora do escopo; nenhuma rota de geração, consulta de saldo ou pós-processamento foi chamada.
+
+## Bloqueio preventivo das operações pagas do proprietário
+
+**Estado: implementado na branch de segurança; aguarda CI.**
+
+Enquanto não existir autorização explícita e persistida do custo do fornecedor, chave de idempotência, ledger de auditoria e reconciliação/refund, o Worker agora bloqueia a geração do proprietário antes de chamar o adaptador e bloqueia stems/download/WAV antes de qualquer pedido ao fornecedor. A resposta usa o código OWNER_COST_APPROVAL_REQUIRED. As contas de cliente continuam sujeitas aos seus próprios controles de crédito Lumi.
+
+Os testes foram ajustados para provar que as rotas owner de geração e pós-processamento retornam 403 e não chamam fetch externo. Os testes usam tokens/sessões e fetch simulados; não houve qualquer chamada real à MusicAPI nem consulta de saldo.
+
+Este bloqueio é deliberado e temporário: não representa a implementação final do fluxo de consentimento/custo, mas impede consumo acidental de créditos do fornecedor enquanto o Lumi não tem mecanismo financeiro adequado. Não remover o bloqueio até concluir e testar esse mecanismo.
