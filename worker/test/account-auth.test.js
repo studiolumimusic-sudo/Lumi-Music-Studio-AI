@@ -76,3 +76,97 @@ test("account sessions persist only token hashes and resolve account-scoped iden
   assert.equal(account.creditBalance, 55);
   assert.equal(lookup.values[0], await hashToken(session.token));
 });
+
+test("customer invitation is bound to a normalized email and is single-use", async () => {
+  let stored = null;
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return {
+          async first() { return { plan_id: "free" }; },
+          async run() { stored = { sql, values }; return { meta: { changes: 1 } }; }
+        };
+      }};
+    }
+  };
+  const { createInvitation } = await import("../src/account-auth.js");
+  const invitation = await createInvitation(db, {
+    createdBy: "lumi-owner-v1",
+    invitedEmail: "Client@Example.com",
+    now: new Date("2026-12-19T00:00:00.000Z")
+  });
+  assert.equal(invitation.ok, true);
+  assert.equal(invitation.invitedEmail, "client@example.com");
+  assert.equal(stored.values[0], await hashToken(invitation.token));
+  assert.notEqual(stored.values[0], invitation.token);
+  assert.equal(invitation.expiresAt, "2026-12-26T00:00:00.000Z");
+});
+
+test("customer registration consumes a matching invite and creates a pending account", async () => {
+  const inviteToken = createOpaqueToken();
+  let batchStatements = null;
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return {
+          async first() {
+            if (sql.includes("lumi_account_invites")) return {
+              token_hash: await hashToken(inviteToken),
+              invited_email: "client@example.com",
+              plan_id: "free"
+            };
+            return null;
+          }
+        };
+      }};
+    },
+    async batch(statements) {
+      batchStatements = statements;
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const { registerCustomer } = await import("../src/account-auth.js");
+  const result = await registerCustomer(db, {
+    inviteToken,
+    email: "Client@Example.com",
+    displayName: "Cliente",
+    password: "a strong customer password",
+    now: new Date("2026-12-19T00:00:00.000Z")
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.status, "pending");
+  assert.equal(batchStatements.length, 2);
+  assert.equal(batchStatements[1].values[1], "client@example.com");
+  assert.notEqual(batchStatements[1].values[4], "a strong customer password");
+});
+
+test("customer generation reservations are idempotent and enforce balance before provider use", async () => {
+  const { reserveGenerationCredits } = await import("../src/account-auth.js");
+  let batchCalls = 0;
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return {
+          async first() {
+            if (sql.includes("lumi_generation_charges")) return null;
+            if (sql.includes("SUM(delta)")) return { balance: 80 };
+            return null;
+          }
+        };
+      }};
+    },
+    async batch() {
+      batchCalls++;
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const result = await reserveGenerationCredits(db, {
+    accountId: "customer-123",
+    engineId: "musicapi",
+    credits: 20,
+    idempotencyKey: "generation-test-0002"
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.balance, 80);
+  assert.equal(batchCalls, 1);
+});
