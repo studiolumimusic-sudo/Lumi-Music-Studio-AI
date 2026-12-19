@@ -51,6 +51,7 @@ test("task and credit operations are delegated through the selected active adapt
     name: "MusicAPI Sonic",
     status: ENGINE_STATUS.ACTIVE,
     capabilities: [],
+    generate: async () => ({ ok: true }),
     getTask: async (taskId, context) => ({ ok: true, taskId, owner: context.owner }),
     getCredits: async (context) => ({ ok: true, balance: 42, owner: context.owner })
   }]);
