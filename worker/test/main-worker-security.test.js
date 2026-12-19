@@ -127,11 +127,14 @@ test("owner account profile is available only to a valid signed session", async 
     ok: true,
     account: {
       id: "lumi-owner-v1",
+      displayName: "Lumi Owner",
+      email: null,
       role: "owner",
       plan: "owner",
       internalCreditsUnlimited: true,
+      creditBalance: null,
       providerCreditsRequired: true,
-      individualCustomerAccountsEnabled: false
+      individualCustomerAccountsEnabled: true
     }
   });
 });
