@@ -2324,7 +2324,10 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
   const task=await check.json().catch(()=>({error:'Resposta inválida ao consultar a tarefa.'}));
   showDetails(task);
 
-  const songs=Array.isArray(task.data)?task.data:[];
+  const providerSongs=Array.isArray(task.data)?task.data:[];
+  // MusicAPI returns a pair for each create call. Keep the Owner workspace to one
+  // visible/saved result; customer accounts continue to receive the full pair.
+  const songs=lumiAccountRole==="owner"?providerSongs.slice(0,1):providerSongs;
   const state=String(task.state||task.status||'').toLowerCase();
   const failed=state==='failed'||songs.some(song=>String(song&&song.state||'').toLowerCase()==='failed');
   if(failed){
