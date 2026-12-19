@@ -956,6 +956,7 @@ async function loadCredits(){
 }
 
 function addMixerRemoteTrack(url,name){
+ invalidateLumiMixerExport();
  const host=document.getElementById('mixerTracks');
  if(!host||mixerCount>=4){const status=document.getElementById('mixerStatus');if(status)status.textContent='O Mixer permite até quatro faixas. Remova uma faixa antes de adicionar outra.';return false;}
  mixerCount++;
@@ -1707,6 +1708,7 @@ document.getElementById('recordStop')?.addEventListener('click',()=>{
 });
 let mixerCount=0;
 function addMixerTrack(savedRecord=null){
+ invalidateLumiMixerExport();
  if(mixerCount>=4){document.getElementById('mixerStatus').textContent='O mixer básico permite até quatro faixas.';return;}
  const trackNumber=++mixerCount,wrap=document.createElement('div');wrap.className='module';
  const label=document.createElement('label');label.textContent='Faixa '+trackNumber+' — arquivo de áudio';
@@ -1714,7 +1716,7 @@ function addMixerTrack(savedRecord=null){
  const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.style.width='100%';
  const volumeLabel=document.createElement('label');volumeLabel.textContent='Volume: 100%';
  const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='1';volume.step='0.01';volume.value='1';
- volume.addEventListener('input',()=>{audio.volume=Number(volume.value);volumeLabel.textContent='Volume: '+Math.round(Number(volume.value)*100)+'%'});
+ volume.addEventListener('input',()=>{audio.volume=Number(volume.value);volumeLabel.textContent='Volume: '+Math.round(Number(volume.value)*100)+'%';invalidateLumiMixerExport()});
  const trackId=savedRecord?.id||('mixer-'+lumiUUID());
  const trimLabel=document.createElement('label');trimLabel.textContent='Recorte de reprodução (segundos; não altera o ficheiro original)';
  const trimControls=document.createElement('div');trimControls.style.display='grid';trimControls.style.gridTemplateColumns='1fr 1fr';trimControls.style.gap='8px';
@@ -1743,12 +1745,13 @@ function addMixerTrack(savedRecord=null){
   if(Number.isFinite(end)&&current>=end&&!audio.paused)audio.pause();
  };
  audio.addEventListener('loadedmetadata',()=>{if(!endInput.value&&Number.isFinite(audio.duration))endInput.value=String(Math.round(audio.duration*10)/10);updateTrackPlayback();});
- [startInput,endInput,fadeIn,fadeOut].forEach(input=>input.addEventListener('input',updateTrackPlayback));
+ [startInput,endInput,fadeIn,fadeOut].forEach(input=>input.addEventListener('input',()=>{updateTrackPlayback();invalidateLumiMixerExport()}));
  audio.addEventListener('timeupdate',updateTrackPlayback);
  audio.addEventListener('play',()=>{const {start,end}=trackBounds();if(audio.currentTime<start||audio.currentTime>=end)audio.currentTime=start;updateTrackPlayback();});
  if(savedRecord?.blob){const url=URL.createObjectURL(savedRecord.blob);audio.src=url;audio.dataset.url=url;label.textContent='Faixa '+trackNumber+' — '+savedRecord.name;}
  file.addEventListener('change',async()=>{
   const f=file.files&&file.files[0];if(!f)return;
+  invalidateLumiMixerExport();
   if(audio.dataset.url)URL.revokeObjectURL(audio.dataset.url);
   const url=URL.createObjectURL(f);audio.src=url;audio.dataset.url=url;audio.onerror=()=>{document.getElementById('mixerStatus').textContent='O Safari não conseguiu descodificar esta faixa ('+(audio.error?.code||0)+'). Tente MP3 ou M4A compatível.';};
   label.textContent='Faixa '+trackNumber+' — '+f.name;
@@ -1758,6 +1761,7 @@ function addMixerTrack(savedRecord=null){
   }catch(error){document.getElementById('mixerStatus').textContent='Faixa carregada nesta sessão, mas não foi possível guardá-la para backup: '+error.message;}
  });
  const remove=document.createElement('button');remove.type='button';remove.textContent='Remover faixa';remove.addEventListener('click',async()=>{
+  invalidateLumiMixerExport();
   audio.pause();
   if(audio.dataset.url){URL.revokeObjectURL(audio.dataset.url);delete audio.dataset.url;}
   try{await deleteLumiAudioRecord(trackId);wrap.remove();mixerCount=Math.max(0,mixerCount-1);document.getElementById('mixerStatus').textContent='Faixa removida do Mixer e do armazenamento local.';}
@@ -1779,12 +1783,22 @@ document.getElementById('stopMixer')?.addEventListener('click',()=>{
 
  // ===== LOCAL MIXDOWN EXPORT (no upload, no provider credits) =====
  let lumiMixerOutputUrl="",lumiMixerOutputBlob=null;
+ function invalidateLumiMixerExport(){
+  if(lumiMixerOutputUrl)URL.revokeObjectURL(lumiMixerOutputUrl);
+  lumiMixerOutputUrl="";lumiMixerOutputBlob=null;
+  const preview=document.getElementById("mixerMixPreview"),download=document.getElementById("mixerMixDownload");
+  if(preview){preview.pause();preview.removeAttribute("src");preview.hidden=true;}
+  if(download){download.removeAttribute("href");download.hidden=true;}
+  const status=document.getElementById("mixerExportStatus");
+  if(status)status.textContent="As faixas ou os ajustes foram alterados. Exporte novamente para atualizar a mixagem.";
+ }
  document.getElementById("exportMixerWav")?.addEventListener("click",async()=>{
   const button=document.getElementById("exportMixerWav");
   const status=document.getElementById("mixerExportStatus");
   const preview=document.getElementById("mixerMixPreview");
   const download=document.getElementById("mixerMixDownload");
   button.disabled=true;
+  invalidateLumiMixerExport();
   status.textContent="A preparar as faixas para mistura local...";
   let decodeContext=null;
   try{
@@ -1837,12 +1851,25 @@ document.getElementById('stopMixer')?.addEventListener('click',()=>{
     if(track.fadeOut>0){gain.gain.setValueAtTime(track.volume,Math.max(track.fadeIn,track.duration-track.fadeOut));gain.gain.linearRampToValueAtTime(0,track.duration);}
     source.connect(gain);gain.connect(offline.destination);source.start(0,track.start,track.duration);
    }
-   const rendered=await offline.startRendering(),blob=lumiEncodeWav(rendered);
+   const rendered=await offline.startRendering();
+   let peak=0;
+   for(let channel=0;channel<rendered.numberOfChannels;channel++){
+    const samples=rendered.getChannelData(channel);
+    for(let frame=0;frame<samples.length;frame++)peak=Math.max(peak,Math.abs(samples[frame]));
+   }
+   if(peak>0.98){
+    const scale=0.98/peak;
+    for(let channel=0;channel<rendered.numberOfChannels;channel++){
+     const samples=rendered.getChannelData(channel);
+     for(let frame=0;frame<samples.length;frame++)samples[frame]*=scale;
+    }
+   }
+   const blob=lumiEncodeWav(rendered);
    if(lumiMixerOutputUrl)URL.revokeObjectURL(lumiMixerOutputUrl);
    lumiMixerOutputBlob=blob;lumiMixerOutputUrl=URL.createObjectURL(blob);
    preview.src=lumiMixerOutputUrl;preview.hidden=false;
    download.href=lumiMixerOutputUrl;download.download="lumi-mixagem-"+new Date().toISOString().slice(0,10)+".wav";download.hidden=false;
-   status.textContent="Mixagem concluída: "+tracks.length+" faixa(s) · "+mixDuration.toFixed(1)+" segundos · WAV · "+Math.round(blob.size/1024)+" KB. O áudio não saiu deste dispositivo.";
+   status.textContent="Mixagem concluída: "+tracks.length+" faixa(s) · "+mixDuration.toFixed(1)+" segundos · WAV · "+Math.round(blob.size/1024)+" KB. O áudio não saiu deste dispositivo; o pico foi normalizado quando necessário para evitar clipping.";
   }catch(error){
    status.textContent="Não foi possível exportar a mixagem: "+error.message+" Os ficheiros originais permanecem intactos.";
   }finally{
