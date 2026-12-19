@@ -477,48 +477,17 @@ export default {
       return json(result.data, result.httpStatus || 200, origin);
     }
 
-    // Paid audio post-processing endpoints. Each action is explicit and requires a clip_id.
+    // Paid audio post-processing is disabled until cost consent, idempotency,
+    // and reconciliation are implemented for provider-billed operations.
     const audioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (audioAction && request.method === "POST") {
-      if (accountSession.role !== "owner") return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
+      if (accountSession.role !== "owner") {
+        return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
+      }
       return json({
         error: "O pós-processamento está temporariamente bloqueado até existir confirmação explícita de custo e proteção contra repetição.",
         code: "OWNER_COST_APPROVAL_REQUIRED"
       }, 403, origin);
-      if (!env.MUSICAPI_KEY) return json({ error: "O motor de áudio não está configurado." }, 503, origin);
-      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-      if (!(await allowRateLimit(env, "audio-processing:" + clientIp))) {
-        return json({ error: "Limite de processamento atingido. Aguarde um minuto e tente novamente." }, 429, origin);
-      }
-      const rawBody = await request.text();
-      if (rawBody.length > 2000) return json({ error: "Pedido muito grande." }, 413, origin);
-      let body;
-      try { body = JSON.parse(rawBody); }
-      catch { return json({ error: "Envie um JSON válido." }, 400, origin); }
-      const clipId = typeof body?.clip_id === "string" ? body.clip_id.trim() : "";
-      if (!/^[A-Za-z0-9-]{8,100}$/.test(clipId)) {
-        return json({ error: "clip_id inválido. Selecione uma música gerada no Lumi." }, 400, origin);
-      }
-      const upstreamPath = (audioAction[1] === "wav" || audioAction[1] === "download") ? "/sonic/download" : "/sonic/" + audioAction[1];
-      try {
-        const requestedFormats = audioAction[1] === "wav" ? ["wav"] : audioAction[1] === "download" ? (Array.isArray(body.formats) ? body.formats : ["mp3"]) : null;
-        if (requestedFormats && (!requestedFormats.length || requestedFormats.length > 3 || requestedFormats.some(format => !["mp3", "m4a", "wav"].includes(format)))) {
-          return json({ error: "Formato inválido. Use mp3, m4a e/ou wav." }, 400, origin);
-        }
-        const upstreamBody = requestedFormats ? { clip_id: clipId, formats: requestedFormats } : { clip_id: clipId };
-        const upstream = await fetch(MUSICAPI_BASE + upstreamPath, {
-          method: "POST",
-          headers: {
-            "Authorization": "Bearer " + env.MUSICAPI_KEY,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify(upstreamBody)
-        });
-        const data = await upstream.json().catch(() => ({}));
-        return json(data, upstream.status, origin);
-      } catch {
-        return json({ error: "Não foi possível comunicar com o serviço de processamento de áudio." }, 502, origin);
-      }
     }
 
     const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9_-]+)$/);
