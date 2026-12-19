@@ -56,6 +56,17 @@ if (!html.includes("@media(prefers-reduced-motion:reduce)") ||
   throw new Error("Mobile safe-area, reduced-motion, or keyboard-focus support is missing.");
 }
 
+if (!html.includes('id="lumiInstallButton"') ||
+    !html.includes('id="lumiInstallStatus"') ||
+    !html.includes('window.addEventListener("beforeinstallprompt"') ||
+    !html.includes('window.addEventListener("appinstalled"') ||
+    !html.includes("lumiInstallPrompt.prompt()") ||
+    !html.includes("lumiInstallPrompt.userChoice") ||
+    !html.includes("Partilhar") ||
+    !html.includes("Adicionar à Tela de Início")) {
+  throw new Error("PWA installation must provide a browser install prompt and clear iPhone Safari instructions.");
+}
+
 if (html.includes("/api/music/credits?engine_id=") || html.includes("Consultando saldo de créditos...")) {
   throw new Error("The frontend must not query provider credits during the preparation phase.");
 }
