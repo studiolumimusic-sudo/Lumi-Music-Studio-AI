@@ -21,6 +21,9 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.doesNotMatch(html, /innerHTML\s*=/i, "user content must be rendered with textContent or DOM nodes");
   assert.match(html, /lumiGeneratedSongs/);
   assert.match(html, /Privacidade e direitos/);
+  assert.match(html, /Créditos e direitos/);
+  assert.match(html, /rightsNotes/);
+  assert.match(html, /Preserve credits/);
   assert.match(html, /Confirma o envio e a utilização dos créditos/);
   assert.match(html, /lumiEditingProjectId/);
   assert.match(html, /trackBounds/);
