@@ -29,6 +29,10 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /customerLoginForm/);
   assert.match(html, /customerRegisterForm/);
   assert.match(html, /ownerAdminPanel/);
+  assert.match(html, /customerPasswordPanel/);
+  assert.match(html, /customerPasswordChangeForm/);
+  assert.match(html, /api\/account\/password/);
+  assert.match(html, /As outras sessões da conta foram terminadas/);
   assert.match(html, /api\/admin\/invitations/);
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /data\.source==='lumi'/);
