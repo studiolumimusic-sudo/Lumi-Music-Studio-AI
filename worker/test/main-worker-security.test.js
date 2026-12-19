@@ -57,3 +57,55 @@ test("preflight is restricted to the configured frontend origin", async () => {
   assert.equal(allowed.status, 204);
   assert.equal(rejected.status, 403);
 });
+
+import { webcrypto } from "node:crypto";
+
+async function makeSessionToken(password) {
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+  const payload = "v1." + expiresAt + "." + webcrypto.randomUUID();
+  const key = await webcrypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(password),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await webcrypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return payload + "." + Buffer.from(signature).toString("base64url");
+}
+
+test("shared password cannot be reused directly on music endpoints", async () => {
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/music/credits", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer test-password" }
+    }),
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+  );
+  assert.equal(response.status, 401);
+});
+
+test("valid signed session token can access read-only music task route", async () => {
+  const token = await makeSessionToken("test-password");
+  const originalFetch = globalThis.fetch;
+  let upstreamUrl = "";
+  globalThis.fetch = async (url) => {
+    upstreamUrl = String(url);
+    return new Response(JSON.stringify({ ok: true, state: "running" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/task/task_123", {
+        headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+      }),
+      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/task/task_123");
+    assert.deepEqual(await response.json(), { ok: true, state: "running" });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
