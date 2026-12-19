@@ -22,6 +22,10 @@ if (!html.includes('rel="manifest"') || !html.includes('register("./sw.js")')) {
   throw new Error("PWA manifest or service worker is not connected to the application.");
 }
 
+if (html.includes("/api/music/credits?engine_id=") || html.includes("Consultando saldo de créditos...")) {
+  throw new Error("The frontend must not query provider credits during the preparation phase.");
+}
+
 if (!html.includes('const rawAudioUrl=String(item.audioUrl||"").trim()') ||
     !html.includes('const allowedAudioTypes=new Set(') ||
     !html.includes('const safeName=String(item.name||')) {
