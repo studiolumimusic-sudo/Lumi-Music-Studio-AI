@@ -869,6 +869,34 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 .lumi-generation-details pre{max-height:55vh;overflow:auto;margin-top:14px;font-size:12px;line-height:1.55}
 @media(max-width:520px){.lumi-version-card{grid-template-columns:1fr}.lumi-version-card button{width:100%}.lumi-creation-art{width:88px;height:88px}}
 
+
+/* LUMI ALUMINIUM DESIGN SYSTEM — painel e controlos consistentes */
+:root{--lumi-gold:#aeb8c2!important;--lumi-gold-light:#e2e7ec!important;--lumi-line:rgba(190,199,208,.2)!important;--lumi-line-soft:rgba(190,199,208,.13)!important}
+.gold,.module h3,.lumi-studio-section-title,.lumi-player-topline,.lumi-creation-kicker,.lumi-generation-details>summary{color:#cbd2d9!important}
+button{color:#e0e5ea!important;border:1px solid rgba(190,200,210,.24)!important;background:linear-gradient(155deg,#30343a,#202328 52%,#17191d)!important;box-shadow:inset 0 1px rgba(255,255,255,.07),0 4px 12px rgba(0,0,0,.22)!important;border-radius:10px!important;font-size:12px!important;font-weight:600!important}
+button:hover:not(:disabled),button:focus-visible{color:#fff!important;border-color:rgba(215,224,232,.42)!important;background:linear-gradient(155deg,#3a4047,#242930 58%,#191c20)!important}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid rgba(196,207,218,.55)!important;outline-offset:2px!important}
+label{color:#cbd1d8!important;font-size:12px!important;font-weight:560!important}
+input,textarea,select{border:1px solid rgba(181,192,203,.22)!important;background:linear-gradient(180deg,#111418,#0d0f12)!important;border-radius:10px!important}
+.notice{color:#c3cbd3!important;border:1px solid rgba(180,192,204,.16)!important;background:rgba(170,184,198,.045)!important;border-radius:10px!important}
+.hero,.panel,.module{border-color:rgba(185,196,207,.14)!important;box-shadow:0 12px 30px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.018)!important}
+.module[role="button"]:hover,.module:not([style*="cursor:default"]):hover{border-color:rgba(195,205,215,.28)!important}
+.lumi-create-panel{padding:clamp(17px,3vw,25px)!important}.lumi-create-pair{gap:12px!important}
+.lumi-primary-action{min-height:48px!important;font-size:13px!important;letter-spacing:.02em!important}
+.lumi-project-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.lumi-project-actions button{flex:1 1 115px;margin:0;min-height:40px;padding:9px 11px!important}
+.lumi-quiet-disclosure{padding:13px 16px!important;margin:10px 0!important}
+.lumi-quiet-disclosure>summary{cursor:pointer;list-style:none;color:#cbd2d9!important;font-size:12px;font-weight:600;padding:2px 0}
+.lumi-quiet-disclosure>summary::-webkit-details-marker{display:none}.lumi-quiet-disclosure>summary:after{content:"＋";float:right;color:#9ea9b4;font-size:15px}.lumi-quiet-disclosure[open]>summary:after{content:"−"}
+.lumi-rights-last{margin-top:15px!important}
+.lumi-home-player,.lumi-creation-now{border-color:rgba(190,201,212,.2)!important;background:radial-gradient(ellipse at 50% 0%,rgba(190,201,212,.075),transparent 55%),linear-gradient(145deg,#20242a,#111418 72%)!important}
+.lumi-creation-art{background:linear-gradient(145deg,#39414a,#171b20)!important;border-color:rgba(200,211,222,.32)!important}
+.lumi-creation-art svg{fill:#d4dce4!important;filter:drop-shadow(0 0 8px rgba(190,205,220,.16))!important}
+.lumi-creation-title,.lumi-version-card strong{color:#e0e6ec!important}
+.lumi-version-card{border-color:rgba(190,201,212,.16)!important;background:linear-gradient(145deg,#242930,#14171b)!important}
+.lumi-version-card small,.lumi-generation-details>summary small{color:#aab4be!important}
+.lumi-track-actions>summary,.lumi-track-info>summary{color:#cbd3dc!important}
+@media(max-width:600px){.lumi-create-pair{grid-template-columns:1fr!important}.lumi-project-actions button{flex-basis:100%}}
+
 </style>
 </head>
 <body>
@@ -978,86 +1006,45 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 </section>
 <section id="create" class="tab">
 <h2>Music Creator</h2>
-<div class="panel">
-<label for="name">Nome da música</label><input id="name" maxlength="80" placeholder="Nome da música">
-<label for="style">Estilo musical</label>
-<select id="style"><option>Afrobeat</option><option>Kizomba</option><option>Zouk</option><option>R&B</option><option>Compa</option><option>Ndombolo</option><option>Kuduro</option><option>Gospel</option><option>Pop</option></select>
-<label for="vocalType">Tipo de voz</label>
-<select id="vocalType"><option>Masculina</option><option>Feminina</option><option>Dueto</option><option>Instrumental</option></select>
-<label for="language">Idioma principal</label>
-<select id="language"><option value="Português de Angola">Português de Angola</option><option value="Português do Brasil">Português do Brasil</option><option value="English">English</option><option value="Español">Español</option><option value="Français">Français</option><option value="Instrumental / sem voz">Instrumental / sem voz</option></select>
-<label for="engineSelect">Motor de geração</label>
-<select id="engineSelect" disabled><option value="">A carregar motores...</option></select>
-<p id="engineCatalogStatus" class="notice">Motor e custo serão confirmados antes de gerar.</p>
-<label for="lyrics">Letra <span id="lyricsCount" class="gold">0/5.000</span></label><textarea id="lyrics" maxlength="5000" placeholder="Escreva sua letra aqui..."></textarea>
-<label for="description">Descrição do som <span id="descriptionCount" class="gold">0/400</span></label><input id="description" maxlength="400" placeholder="Ex.: romântico, dançante, cinematográfico">
-<details class="module" style="cursor:default;margin-top:14px">
- <summary style="cursor:pointer;color:#d6b15b">Créditos e direitos (opcional)</summary>
+<div class="panel lumi-create-panel">
+ <label for="name">Nome da música</label><input id="name" maxlength="80" placeholder="Nome da música">
+ <label for="style">Estilo musical</label><select id="style"><option>Afrobeat</option><option>Kizomba</option><option>Zouk</option><option>R&amp;B</option><option>Compa</option><option>Ndombolo</option><option>Kuduro</option><option>Gospel</option><option>Pop</option></select>
+ <div class="grid lumi-create-pair">
+  <div><label for="vocalType">Tipo de voz</label><select id="vocalType"><option>Masculina</option><option>Feminina</option><option>Dueto</option><option>Instrumental</option></select></div>
+  <div><label for="language">Idioma principal</label><select id="language"><option value="Português de Angola">Português de Angola</option><option value="Português do Brasil">Português do Brasil</option><option value="English">English</option><option value="Español">Español</option><option value="Français">Français</option><option value="Instrumental / sem voz">Instrumental / sem voz</option></select></div>
+ </div>
+ <label for="lyrics">Letra <span id="lyricsCount" class="gold">0/5.000</span></label><textarea id="lyrics" maxlength="5000" placeholder="Escreva sua letra aqui..."></textarea>
+ <label for="description">Descrição do som <span id="descriptionCount" class="gold">0/400</span></label><input id="description" maxlength="400" placeholder="Ex.: romântico, dançante, cinematográfico">
+ <button id="generateButton" class="lumi-primary-action" onclick="generateMusic()" style="margin-top:8px;width:100%">Criar música</button>
+ <div id="generationStatus" class="notice" role="status" aria-live="polite">Pronto para criar. A geração só começa após confirmar o custo.</div>
+ <div class="lumi-project-actions"><button type="button" onclick="newProject()">＋ Novo projeto</button><button type="button" onclick="save()">Guardar projeto</button><button type="button" onclick="show('library')">Abrir biblioteca</button></div>
+</div>
+<details class="module lumi-quiet-disclosure" style="cursor:default"><summary>Motor e configurações avançadas</summary>
+ <label for="engineSelect">Motor de geração</label><select id="engineSelect" disabled><option value="">A carregar motores...</option></select>
+ <p id="engineCatalogStatus" class="notice">Motor e custo serão confirmados antes de criar.</p><p>O motor e o custo serão apresentados antes de iniciar qualquer geração.</p>
+</details>
+<details class="module lumi-quiet-disclosure" style="cursor:default"><summary>Conta, segurança e créditos</summary>
+ <div id="accountStatus" class="notice" role="status" aria-live="polite" style="margin-top:8px">A identificar o perfil de acesso...</div>
+ <button type="button" id="logoutButton" hidden>Terminar sessão</button>
+ <div id="customerPasswordPanel" class="panel" hidden style="margin-top:12px"><h4>Segurança da conta</h4><form id="customerPasswordChangeForm">
+  <label for="currentAccountPassword">Senha atual</label><input id="currentAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="current-password" required>
+  <label for="newAccountPassword">Nova senha (mínimo 12 caracteres)</label><input id="newAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+  <label for="confirmNewAccountPassword">Confirmar nova senha</label><input id="confirmNewAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+  <button type="submit" id="changeCustomerPasswordButton">Alterar senha</button></form>
+  <p id="customerPasswordStatus" class="notice" role="status" aria-live="polite">Ao alterar a senha, as outras sessões desta conta serão terminadas.</p>
+ </div>
+ <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">Consulte o saldo Lumi da conta ou o saldo do fornecedor.</div><button type="button" id="refreshCreditBalance" style="margin-top:8px">Atualizar saldo de créditos</button>
+</details>
+<details class="module lumi-quiet-disclosure" style="cursor:default"><summary>Créditos de autoria e autorizações</summary>
  <p>Registe os créditos e as autorizações relevantes. Estes dados ficam privados no projeto e entram no backup; não substituem contratos ou licenças.</p>
  <label for="lyricist">Letrista</label><input id="lyricist" maxlength="120" placeholder="Nome do autor da letra">
  <label for="composer">Compositor</label><input id="composer" maxlength="120" placeholder="Nome do compositor">
  <label for="producer">Produtor / arranjador</label><input id="producer" maxlength="120" placeholder="Nome do produtor ou arranjador">
  <label for="rightsNotes">Notas de direitos e autorizações</label><textarea id="rightsNotes" maxlength="1000" placeholder="Ex.: composição original; coautoria autorizada; licença de sample arquivada..."></textarea>
 </details>
-<div class="grid" style="margin-top:14px">
- <button type="button" onclick="newProject()">Novo projeto</button>
- <button type="button" onclick="save()">Salvar projeto</button>
-</div>
-<details class="module" style="cursor:default;margin-top:12px">
- <summary style="cursor:pointer;color:#d6b15b">Privacidade e direitos</summary>
- <p>Ao gerar, o título, a letra, o estilo, o idioma e a descrição são enviados ao motor escolhido. Envie apenas conteúdo próprio ou autorizado e não inclua dados pessoais nem vozes de terceiros sem consentimento.</p>
+<details class="module lumi-quiet-disclosure lumi-rights-last" style="cursor:default"><summary>Direitos autorais e privacidade</summary>
+ <p>Ao criar, o título, a letra, o estilo, o idioma e a descrição são enviados ao motor escolhido. Envie apenas conteúdo próprio ou autorizado e não inclua dados pessoais nem vozes de terceiros sem consentimento. Confirme as condições do motor e as licenças de terceiros antes de qualquer utilização comercial.</p>
 </details>
-<button id="generateButton" onclick="generateMusic()" style="margin-top:12px">Gerar música</button>
-<div id="generationStatus" class="notice" role="status" aria-live="polite">Pronto para criar. A geração só começa após confirmar o custo.</div>
-<details id="creatorAccountDisclosure" class="module" style="cursor:default;margin-top:12px">
- <summary style="cursor:pointer;color:#d6b15b">Conta, segurança e créditos</summary>
- <div id="accountStatus" class="notice" role="status" aria-live="polite" style="margin-top:8px">A identificar o perfil de acesso...</div>
- <button type="button" id="logoutButton" hidden>Terminar sessão</button>
- <div id="customerPasswordPanel" class="panel" hidden style="margin-top:12px">
-  <h4>Segurança da conta</h4>
-  <form id="customerPasswordChangeForm">
-   <label for="currentAccountPassword">Senha atual</label>
-   <input id="currentAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="current-password" required>
-   <label for="newAccountPassword">Nova senha (mínimo 12 caracteres)</label>
-   <input id="newAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
-   <label for="confirmNewAccountPassword">Confirmar nova senha</label>
-   <input id="confirmNewAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
-   <button type="submit" id="changeCustomerPasswordButton">Alterar senha</button>
-  </form>
-  <p id="customerPasswordStatus" class="notice" role="status" aria-live="polite">Ao alterar a senha, as outras sessões desta conta serão terminadas.</p>
- </div>
- <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">Consulte o saldo Lumi da conta ou o saldo do fornecedor.</div>
- <button type="button" id="refreshCreditBalance" style="margin-top:8px">Atualizar saldo de créditos</button>
-</details>
-</div>
-</section>
-
-<section id="playerStudio" class="tab">
- <h2>Music Player Studio</h2>
- <div class="lumi-creation-workspace">
-  <div class="lumi-creation-now">
-   <p class="lumi-creation-kicker">LUMI MUSIC STUDIO AI · NOW PLAYING</p>
-   <div class="lumi-creation-art" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M39 10v33.5a9.5 9.5 0 1 1-4-7.7V19l20-5v24.5a9.5 9.5 0 1 1-4-7.7V9z"/></svg></div>
-   <h3 class="lumi-creation-title" id="studioPlayerTitle">A tua música está prestes a nascer</h3>
-   <p class="lumi-creation-meta" id="studioPlayerMeta">O resultado e as versões geradas aparecerão aqui.</p>
-   <audio id="studioMainAudio" controls preload="metadata" playsinline></audio>
-   <p class="notice" id="studioWorkspaceStatus" role="status" aria-live="polite">A preparar o teu espaço de reprodução...</p>
-   <div class="lumi-creation-actions">
-    <button type="button" onclick="show('create')">← Voltar ao editor</button>
-    <button type="button" onclick="show('library')">Abrir minha biblioteca</button>
-   </div>
-  </div>
-  <div class="panel">
-   <h3>Versões desta música</h3>
-   <p>Ouve, compara e guarda as versões que quiseres manter na tua biblioteca Lumi.</p>
-   <div id="studioVersionList" class="lumi-version-list"><p class="notice">As versões aparecerão aqui assim que o motor concluir a geração.</p></div>
-  </div>
-  <details class="panel lumi-generation-details" id="studioGenerationDisclosure">
-   <summary><span>Informações completas da música</span><small>Abrir para ler · tocar novamente para recolher</small></summary>
-   <p class="notice">Consulta aqui os dados enviados e as respostas técnicas do motor. Esta área é apenas de leitura; para alterar título, letra ou estilo, volta ao editor.</p>
-   <pre id="studioGenerationDetails" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
-  </details>
- </div>
 </section>
 
 <section id="voice" class="tab">
@@ -1940,6 +1927,15 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
     audioBox.appendChild(processing);
     const versionHost=document.getElementById('studioVersionList');
     versionHost.replaceChildren(audioBox);
+    const firstSong=audioSongs[0];
+    const mainPlayer=document.getElementById('studioMainAudio');
+    if(firstSong&&mainPlayer){
+     mainPlayer.src=firstSong.audio_url;mainPlayer.load();
+     document.getElementById('studioPlayerTitle').textContent=firstSong.title||title||'Nova música';
+     document.getElementById('studioPlayerMeta').textContent=style+' · '+voice+' · '+language+' · '+audioSongs.length+' versão(ões)';
+     document.getElementById('studioWorkspaceStatus').textContent='A tua música está pronta. Escolhe uma versão na fila e toca em Reproduzir.';
+    }
+    show('playerStudio');
    }
    return;
   }
