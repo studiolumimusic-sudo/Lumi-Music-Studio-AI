@@ -79,7 +79,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Créditos e direitos/);
   assert.match(html, /rightsNotes/);
   assert.match(html, /lyricist:previous\.lyricist/);
-  assert.match(html, /consulta de créditos do fornecedor está reservada para a etapa final/);
+  assert.match(html, /saldo do fornecedor permanece reservado para a etapa final/);
   assert.match(html, /Confirma o envio\?/);
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiEditingProjectId/);
