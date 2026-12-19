@@ -71,6 +71,7 @@ test("preflight is restricted to the configured frontend origin", async () => {
 import { webcrypto } from "node:crypto";
 
 const ownerSessions = new Map();
+const ownerGenerationRequests = new Map();
 const ownerTestDb = {
   prepare(sql) {
     return {
@@ -100,6 +101,25 @@ const ownerTestDb = {
             return null;
           },
           async run() {
+            if (sql.includes("INSERT INTO lumi_owner_generation_requests")) {
+              const [requestId, accountId, idempotencyKey, requestHash, engineId, createdAt, updatedAt] = values;
+              if ([...ownerGenerationRequests.values()].some(row => row.account_id === accountId && row.idempotency_key === idempotencyKey)) {
+                return { meta: { changes: 0 } };
+              }
+              ownerGenerationRequests.set(requestId, { request_id: requestId, account_id: accountId, idempotency_key: idempotencyKey, request_hash: requestHash, engine_id: engineId, status: "submitting", created_at: createdAt, updated_at: updatedAt });
+              return { meta: { changes: 1 } };
+            }
+            if (sql.includes("UPDATE lumi_owner_generation_requests")) {
+              const [status, taskId, updatedAt, requestId, accountId] = values;
+              const row = ownerGenerationRequests.get(requestId);
+              if (row && row.account_id === accountId && row.status === "submitting") {
+                row.status = status;
+                row.provider_task_id = taskId;
+                row.updated_at = updatedAt;
+                return { meta: { changes: 1 } };
+              }
+              return { meta: { changes: 0 } };
+            }
             if (sql.includes("INSERT INTO lumi_account_sessions")) {
               const [hash, accountId, expiresAt, createdAt, authVersion] = values;
               ownerSessions.set(hash, { account_id: accountId, expires_at: expiresAt, created_at: createdAt, auth_version: authVersion, revoked_at: null });
