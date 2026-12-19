@@ -145,6 +145,27 @@ test("owner account profile rejects an unauthenticated request", async () => {
   assert.equal(response.status, 401);
 });
 
+test("engine catalog remains available but marks the provider planned when its key is absent", async () => {
+  const token = await makeSessionToken("test-password");
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/music/engines", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+    }),
+    { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    ok: true,
+    engines: [{
+      id: "musicapi",
+      name: "MusicAPI Sonic",
+      status: "planned",
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental"],
+      generationCost: 20
+    }]
+  });
+});
+
 test("unknown engine selection is rejected before any provider request", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
