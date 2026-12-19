@@ -746,6 +746,19 @@ nav button.is-current:after{
 </div>
 <div id="accountStatus" class="notice" role="status" aria-live="polite" style="margin-top:8px">A identificar o perfil de acesso...</div>
  <button type="button" id="logoutButton" hidden>Terminar sessão</button>
+ <div id="customerPasswordPanel" class="panel" hidden style="margin-top:12px">
+  <h4>Segurança da conta</h4>
+  <form id="customerPasswordChangeForm">
+   <label for="currentAccountPassword">Senha atual</label>
+   <input id="currentAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="current-password" required>
+   <label for="newAccountPassword">Nova senha (mínimo 12 caracteres)</label>
+   <input id="newAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+   <label for="confirmNewAccountPassword">Confirmar nova senha</label>
+   <input id="confirmNewAccountPassword" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+   <button type="submit" id="changeCustomerPasswordButton">Alterar senha</button>
+  </form>
+  <p id="customerPasswordStatus" class="notice" role="status" aria-live="polite">Ao alterar a senha, as outras sessões desta conta serão terminadas.</p>
+ </div>
  <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">O saldo do fornecedor será consultado ao entrar no estúdio.</div>
 <pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
 </div>
@@ -1011,6 +1024,33 @@ function setAccessMessage(text){
  message.setAttribute("role","alert");
 }
 
+document.getElementById("customerPasswordChangeForm")?.addEventListener("submit",async event=>{
+ event.preventDefault();
+ const form=event.currentTarget;
+ const button=document.getElementById("changeCustomerPasswordButton");
+ const status=document.getElementById("customerPasswordStatus");
+ const currentPassword=document.getElementById("currentAccountPassword").value;
+ const newPassword=document.getElementById("newAccountPassword").value;
+ const confirmation=document.getElementById("confirmNewAccountPassword").value;
+ if(newPassword!==confirmation){status.textContent="A confirmação não corresponde à nova senha.";return;}
+ button.disabled=true;button.textContent="A alterar senha...";
+ try{
+  const response=await fetch(LUMI_API_BASE+"/api/account/password",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+lumiSessionToken},
+   body:JSON.stringify({current_password:currentPassword,new_password:newPassword})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){status.textContent=data.error||"Não foi possível alterar a senha.";return;}
+  form.reset();
+  status.textContent="Senha alterada com sucesso. As outras sessões da conta foram terminadas.";
+ }catch(_){
+  status.textContent="Falha de conexão. Tenta novamente.";
+ }finally{
+  button.disabled=false;button.textContent="Alterar senha";
+ }
+});
+
 document.getElementById("customerLoginForm")?.addEventListener("submit",async event=>{
  event.preventDefault();
  const form=event.currentTarget;
@@ -1205,6 +1245,8 @@ async function loadAccountProfile(){
   lumiAccountRole=data.account.role||"";
   if(typeof data.account.id==="string"&&data.account.id)lumiAccountId=data.account.id;
   const customerAccountsEnabled=data.account.individualCustomerAccountsEnabled===true;
+  const passwordPanel=document.getElementById("customerPasswordPanel");
+  if(passwordPanel)passwordPanel.hidden=data.account.role!=="customer";
   const adminPanel=document.getElementById("ownerAdminPanel");
   if(adminPanel)adminPanel.hidden=data.account.role!=="owner"||!customerAccountsEnabled;
   if(data.account.role==='owner'){

@@ -171,3 +171,66 @@ test("customer generation reservations are idempotent and enforce balance before
   assert.equal(result.balance, 60);
   assert.equal(batchCalls, 1);
 });
+
+test("customer password change verifies the current password and stores a fresh hash", async () => {
+  const previous = await hashPassword("old customer password 123");
+  let updated = null;
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return {
+          async first() {
+            if (sql.includes("SELECT password_hash")) return {
+              password_hash: previous.passwordHash,
+              password_salt: previous.passwordSalt,
+              password_iterations: previous.passwordIterations
+            };
+            return null;
+          },
+          async run() { updated = values; return { meta: { changes: 1 } }; }
+        };
+      }};
+    }
+  };
+  const { changeCustomerPassword } = await import("../src/account-auth.js");
+  const result = await changeCustomerPassword(db, {
+    accountId: "customer-123",
+    currentPassword: "old customer password 123",
+    newPassword: "new customer password 456",
+    now: new Date("2026-12-19T00:00:00.000Z")
+  });
+  assert.equal(result.ok, true);
+  assert.notEqual(updated[0], previous.passwordHash);
+  assert.equal(updated[4], "customer-123");
+});
+
+test("customer password change rejects a wrong current password without updating", async () => {
+  const previous = await hashPassword("old customer password 123");
+  let updated = false;
+  const db = {
+    prepare(sql) {
+      return { bind() {
+        return {
+          async first() {
+            if (sql.includes("SELECT password_hash")) return {
+              password_hash: previous.passwordHash,
+              password_salt: previous.passwordSalt,
+              password_iterations: previous.passwordIterations
+            };
+            return null;
+          },
+          async run() { updated = true; return { meta: { changes: 1 } }; }
+        };
+      }};
+    }
+  };
+  const { changeCustomerPassword } = await import("../src/account-auth.js");
+  const result = await changeCustomerPassword(db, {
+    accountId: "customer-123",
+    currentPassword: "wrong current password 123",
+    newPassword: "new customer password 456"
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "CURRENT_PASSWORD_INVALID");
+  assert.equal(updated, false);
+});

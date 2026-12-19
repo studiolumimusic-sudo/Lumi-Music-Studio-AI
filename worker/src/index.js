@@ -2,6 +2,8 @@ import { createEngineRegistry } from "./engines/registry.js";
 import { createMusicApiAdapter } from "./engines/musicapi.js";
 import {
   createInvitation,
+  changeCustomerPassword,
+  revokeOtherAccountSessions,
   grantAccountCredits,
   loginCustomer,
   registerCustomer,
@@ -303,6 +305,30 @@ export default {
       });
       if (!grant.ok) return json({error:"Não foi possível adicionar créditos.",code:grant.code},400,origin);
       return json({ok:true,account_id:targetId,balance:grant.balance},200,origin);
+    }
+
+    if (url.pathname === "/api/account/password" && request.method === "POST") {
+      if (accountSession.role !== "customer") {
+        return json({error:"A alteração de senha por este formulário está disponível apenas para contas de cliente."},403,origin);
+      }
+      const raw = await request.text();
+      if (raw.length > 4000) return json({error:"Pedido muito grande."},413,origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({error:"Dados de senha inválidos."},400,origin); }
+      const result = await changeCustomerPassword(env.LUMI_DB,{
+        accountId:accountSession.id,
+        currentPassword:body?.current_password,
+        newPassword:body?.new_password
+      });
+      if (!result.ok) {
+        const status = result.code === "CURRENT_PASSWORD_INVALID" ? 401 : 400;
+        const message = result.code === "CURRENT_PASSWORD_INVALID"
+          ? "A senha atual não está correta."
+          : "A nova senha deve ter entre 12 e 128 caracteres.";
+        return json({error:message,code:result.code},status,origin);
+      }
+      await revokeOtherAccountSessions(env.LUMI_DB,accountSession.id,suppliedCredential);
+      return json({ok:true,message:"Senha alterada. As outras sessões da conta foram terminadas."},200,origin);
     }
 
     if (url.pathname === "/api/account/me" && request.method === "GET") {

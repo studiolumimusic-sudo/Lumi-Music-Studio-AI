@@ -42,34 +42,38 @@ export async function hashToken(token) {
   return bytesToHex(new Uint8Array(digest));
 }
 
-export async function hashPassword(password, saltBytes = crypto.getRandomValues(new Uint8Array(16))) {
+export async function hashPassword(password, saltBytes = crypto.getRandomValues(new Uint8Array(16)), iterations = PASSWORD_ITERATIONS) {
   if (typeof password !== "string" || password.length < 12 || password.length > 128) {
     throw new TypeError("A senha deve ter entre 12 e 128 caracteres.");
   }
   if (!(saltBytes instanceof Uint8Array) || saltBytes.length !== 16) {
     throw new TypeError("Salt de senha inválido.");
   }
+  if (!Number.isSafeInteger(iterations) || iterations < 100000 || iterations > 1000000) {
+    throw new TypeError("Custo de derivação de senha inválido.");
+  }
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const derived = await crypto.subtle.deriveBits({
     name: "PBKDF2",
     salt: saltBytes,
-    iterations: PASSWORD_ITERATIONS,
+    iterations,
     hash: "SHA-256"
   }, key, 256);
   return {
     passwordHash: encodeBase64Url(new Uint8Array(derived)),
     passwordSalt: encodeBase64Url(saltBytes),
-    passwordIterations: PASSWORD_ITERATIONS
+    passwordIterations: iterations
   };
 }
 
 export async function verifyPassword(password, stored) {
-  if (typeof password !== "string" || !stored || stored.passwordIterations !== PASSWORD_ITERATIONS ||
+  if (typeof password !== "string" || !stored ||
+      !Number.isSafeInteger(stored.passwordIterations) || stored.passwordIterations < 100000 || stored.passwordIterations > 1000000 ||
       typeof stored.passwordHash !== "string" || typeof stored.passwordSalt !== "string") return false;
   try {
     const salt = decodeBase64Url(stored.passwordSalt);
     if (salt.length !== 16) return false;
-    const calculated = await hashPassword(password, salt);
+    const calculated = await hashPassword(password, salt, stored.passwordIterations);
     return constantTimeEqual(
       decodeBase64Url(calculated.passwordHash),
       decodeBase64Url(stored.passwordHash)
@@ -190,6 +194,10 @@ export async function registerCustomer(db, { inviteToken, email: rawEmail, displ
 export async function loginCustomer(db, { email: rawEmail, password, now = new Date() }) {
   const email = normalizeEmail(rawEmail);
   if (!email || typeof password !== "string" || password.length > 128) {
+    return { ok: false, code: "INVALID_CREDENTIALS" };
+  }
+  if (password.length < 12) {
+    await hashPassword(password.padEnd(12, "x"));
     return { ok: false, code: "INVALID_CREDENTIALS" };
   }
   const row = await db.prepare(`
@@ -366,4 +374,47 @@ export async function refundReservedGeneration(db, { accountId, chargeId, now = 
     )
   ]);
   return true;
+}
+
+export async function revokeOtherAccountSessions(db, accountId, currentToken, now = new Date()) {
+  const currentTokenHash = await hashToken(currentToken);
+  if (!currentTokenHash) return false;
+  await db.prepare(
+    "UPDATE lumi_account_sessions SET revoked_at = ? WHERE account_id = ? AND token_hash <> ? AND revoked_at IS NULL"
+  ).bind(now.toISOString(), accountId, currentTokenHash).run();
+  return true;
+}
+
+export async function changeCustomerPassword(db, {
+  accountId,
+  currentPassword,
+  newPassword,
+  now = new Date()
+}) {
+  if (typeof currentPassword !== "string" || currentPassword.length < 12 || currentPassword.length > 128 ||
+      typeof newPassword !== "string" || newPassword.length < 12 || newPassword.length > 128) {
+    return { ok: false, code: "INVALID_PASSWORD" };
+  }
+  const row = await db.prepare(
+    "SELECT password_hash, password_salt, password_iterations FROM lumi_accounts WHERE account_id = ? AND role = 'customer' AND status = 'active' LIMIT 1"
+  ).bind(accountId).first();
+  if (!row || !(await verifyPassword(currentPassword, {
+    passwordHash: row.password_hash,
+    passwordSalt: row.password_salt,
+    passwordIterations: row.password_iterations
+  }))) {
+    return { ok: false, code: "CURRENT_PASSWORD_INVALID" };
+  }
+  const credentials = await hashPassword(newPassword);
+  const result = await db.prepare(
+    "UPDATE lumi_accounts SET password_hash = ?, password_salt = ?, password_iterations = ?, updated_at = ? WHERE account_id = ? AND role = 'customer' AND status = 'active'"
+  ).bind(
+    credentials.passwordHash,
+    credentials.passwordSalt,
+    credentials.passwordIterations,
+    now.toISOString(),
+    accountId
+  ).run();
+  if ((result?.meta?.changes || 0) !== 1) return { ok: false, code: "ACCOUNT_NOT_ACTIVE" };
+  return { ok: true };
 }
