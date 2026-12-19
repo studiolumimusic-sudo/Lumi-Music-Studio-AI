@@ -12,12 +12,12 @@ Ainda existem bloqueadores e riscos que devem ser resolvidos antes de disponibil
 
 ## Achados confirmados
 
-### S1 — Sessão do proprietário não é revogável individualmente
-**Severidade: alta**
+### S1 — Sessão do proprietário passou a ser persistida e versionada
+**Severidade: alta — correção de código adicionada, migração ainda pendente**
 
-O caminho de autenticação do proprietário cria um token HMAC stateless de oito horas com `LUMI_ACCESS_PASSWORD`. `resolveRequestAccount()` valida esse token sem consultar uma sessão persistida. A rota de logout revoga sessões de clientes no D1, mas não invalida o token do proprietário. Portanto, um token de proprietário copiado/roubado pode continuar válido até expirar ou até a senha compartilhada ser alterada.
+O Owner agora usa sessão opaca persistida por hash, com expiração e revogação individual. A migração aditiva `0003_owner_session_auth_version.sql` adiciona `auth_version`; o Worker compara essa versão com `LUMI_OWNER_AUTH_VERSION`. Incrementar a variável ao trocar `LUMI_ACCESS_PASSWORD` invalida todas as sessões Owner anteriores sem revogar sessões de clientes. O login falha fechado se a migração 0003 não estiver aplicada.
 
-**Correção recomendada:** substituir o token stateless por sessão opaca persistida (hash no D1), com expiração, revogação, rotação e logout efetivo. Se a migração não for imediata, tratar o token de proprietário como credencial de alto impacto e não considerar logout como revogação.
+**Pendência:** migration 0003 ainda não foi aplicada no D1 de produção e o Worker não foi implantado. A correção não deve ser considerada ativa em produção até migração, configuração e deploy aprovados.
 
 ### S2 — Rate limiter falha aberto em parte do código
 **Severidade: alta, dependente da configuração de produção**
@@ -97,6 +97,8 @@ Antes do lançamento:
 - revisar dependências e permissões de deploy.
 
 ## Plano de correção prioritário
+
+- A migração `0003_owner_session_auth_version.sql` e a comparação da versão Owner foram adicionadas à branch de segurança. O schema de produção ainda não foi alterado; o login Owner ficará indisponível após a adoção do código até a migração ser aplicada.
 
 1. Persistir e revogar sessões do proprietário; tornar logout efetivo.
 2. Falhar fechado quando o rate limiter não estiver configurado.
