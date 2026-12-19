@@ -485,3 +485,76 @@ test("Owner generation bypasses Lumi internal credits but still uses the provide
     globalThis.fetch = originalFetch;
   }
 });
+
+test("customer generation reserves Lumi credits before calling the provider", async () => {
+  const token = createOpaqueToken();
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => {
+    providerCalled = true;
+    return new Response(JSON.stringify({ task_id: "customer-task-123" }), { status: 200 });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/create", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "generation-customer-0001"
+        },
+        body: JSON.stringify({
+          engine_id: "musicapi",
+          title: "Geração de cliente",
+          custom_mode: true,
+          mv: "sonic-v6-1",
+          prompt: "Letra original de teste",
+          tags: ""
+        })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
+        LUMI_DB: mockCustomerDb({ balance: 80, reservationChanges: 1 })
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(providerCalled, true);
+    assert.equal((await response.json()).task_id, "customer-task-123");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("customer accounts cannot invoke paid provider post-processing endpoints", async () => {
+  const token = createOpaqueToken();
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("must not process"); };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/wav", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ clip_id: "clip-12345678" })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_DB: mockCustomerDb()
+      }
+    );
+    assert.equal(response.status, 403);
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
