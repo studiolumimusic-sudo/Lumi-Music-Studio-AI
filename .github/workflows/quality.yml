@@ -23,3 +23,17 @@ jobs:
         run: npm run check
       - name: Run automated tests
         run: npm test
+      - name: Smoke test deployed API security boundaries
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          LUMI_API_URL: https://lumi-music-api.studiolumimusic.workers.dev
+          LUMI_CLOUD_API_URL: https://lumi-music-cloud-api.studiolumimusic.workers.dev
+          LUMI_ORIGIN: https://studiolumimusic-sudo.github.io
+        run: |
+          curl --fail --silent --show-error "$LUMI_API_URL/api/health" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);if(v.ok!==true)process.exit(1)})'
+          blocked=$(curl --silent --show-error -o /dev/null -w "%{http_code}" -H "Origin: https://attacker.example" "$LUMI_API_URL/api/music/credits")
+          test "$blocked" = "403"
+          unauthenticated=$(curl --silent --show-error -o /dev/null -w "%{http_code}" -H "Origin: $LUMI_ORIGIN" "$LUMI_API_URL/api/music/credits")
+          test "$unauthenticated" = "401"
+          cloud_unauthenticated=$(curl --silent --show-error -o /dev/null -w "%{http_code}" -H "Origin: $LUMI_ORIGIN" "$LUMI_CLOUD_API_URL/api/cloud/projects")
+          test "$cloud_unauthenticated" = "401"
