@@ -28,7 +28,7 @@ Não é certificação independente nem prova de segurança em produção. Não 
 - Contas de cliente continuam sem geração e recebem HTTP 423 antes de qualquer reserva ou chamada externa.
 - Stems, download e WAV continuam bloqueados em HTTP 423, assim como consultas de saldo. Cartões/pagamentos e documentos continuam fora desta alteração.
 - Testes automatizados usam um `fetch` simulado para provar que o Owner só alcança o adaptador após consentimento; nenhum pedido real foi enviado à MusicAPI.
-- Limitação ainda aberta: a chave de pedido do Owner é validada, mas ainda não tem deduplicação persistente em D1. A interface não repete automaticamente o pedido; não implementar retries automáticos até existir registo persistente/reconciliação.
+- A migração `0004_owner_generation_requests.sql` cria um registo D1 durável e único por conta/chave, reservado antes da chamada ao fornecedor; respostas ambíguas ficam marcadas como `unknown` e não são repetidas automaticamente. A interface conserva a mesma chave na sessão após falhas ambíguas. A migração 0004 ainda NÃO foi aplicada à D1 de produção; sem ela a geração falha fechada com HTTP 503.
 
 ### Isolamento local e assíncrono entre contas
 
@@ -102,7 +102,7 @@ O código declara os bindings esperados, mas esta auditoria não confirma valore
 1. Cartões de crédito, pagamentos e integrações financeiras.
 2. Geração, emissão e exportação final de documentos.
 
-A geração musical do proprietário está implementada na branch e protegida por confirmação explícita por pedido. A ativação em produção continua pendente de validação da configuração implantada, da migração de autenticação já identificada e de revisão do mecanismo de deduplicação. Nenhuma geração real, consulta de saldo, operação paga, alteração de D1, alteração de secrets ou deploy foi executado. O PR permanece draft, aberto e não mesclado.
+A geração musical do proprietário está implementada na branch e protegida por confirmação explícita por pedido e reserva de idempotência em D1. A ativação em produção continua pendente de validação CI da última revisão e da aplicação coordenada das migrações 0003 e 0004. Nenhuma geração real, consulta de saldo, operação paga, alteração de D1, alteração de secrets ou deploy foi executado. O PR permanece draft, aberto e não mesclado.
 
 ## Configuração Cloudflare observada e contenção de Preview — 2026-12-19
 
