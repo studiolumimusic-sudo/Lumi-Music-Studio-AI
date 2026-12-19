@@ -64,7 +64,7 @@ A central pública `/legal/` e a área interna do estúdio disponibilizam leitur
 ## PWA e testes
 
 - A PWA mantém instalação pelo Safari e funcionamento pelo navegador no computador.
-- O Service Worker foi atualizado para `lumi-shell-v3`, invalidando o cache anterior e permitindo obter a nova interface.
+- O Service Worker foi atualizado para `lumi-shell-v4`, invalidando o cache anterior e permitindo obter a nova interface.
 - O utilizador confirmou que a experiência no iPhone funciona; a verificação física mais recente não foi repetida por esta auditoria.
 - GitHub Actions run #253: sintaxe, testes automatizados e smoke test de produção concluídos com sucesso.
 - GitHub Actions run #255: sintaxe e testes automatizados concluídos com sucesso para a alteração da entrada Owner/cache PWA.
