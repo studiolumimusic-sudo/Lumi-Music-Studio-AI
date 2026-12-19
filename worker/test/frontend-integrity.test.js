@@ -276,3 +276,19 @@ test("cinematic studio refresh keeps the Home player in a dedicated rail and add
   assert.match(html, /@media\(prefers-reduced-motion:reduce\)/);
   assert.match(html, /lumi-scene-glide/);
 });
+
+test("minimal musical surfaces keep Home player cinematic and studio actions unboxed", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /#home \.lumi-home-player\{[\s\S]*?linear-gradient\(145deg,#171411 0%,#0e0e10 46%,#19150f 100%\)!important/);
+  assert.match(html, /#playerStudio \.lumi-studio-actions button[\s\S]*?background:transparent!important;border:0!important;border-radius:0!important/);
+  assert.match(html, /#playerStudio \.lumi-studio-actions button:first-child:before\{content:"＋"/);
+  assert.match(html, /#playerStudio \.lumi-studio-actions button:nth-child\(2\):before\{content:"♫"/);
+  assert.match(html, /@keyframes lumi-line-sweep/);
+  assert.match(html, /#home \.lumi-tool-link\{padding:14px 0!important;border-bottom/);
+  assert.match(html, /@media\(prefers-reduced-motion:reduce\)[\s\S]*?lumi-line-sweep/);
+  const actionStart = html.indexOf("function createGeneratedSongActions");
+  const actionEnd = html.indexOf("function renderGeneratedSongs", actionStart);
+  const actions = html.slice(actionStart, actionEnd);
+  assert.match(actions, /add\("Descarregar MP3"/);
+  assert.match(actions, /options\.removeButton\)add\("Remover da biblioteca"/);
+});
