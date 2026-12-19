@@ -642,6 +642,68 @@ nav button.is-current:after{
  .lumi-entry-wordmark:after{display:none}
 }
 
+ 
+/* LUMI READING SYSTEM — high contrast, editorial typography, no handwritten text */
+:root{--lumi-text:#f3f5f8;--lumi-muted:#c1c9d4;--lumi-body:#d5dbe3;--lumi-gold:#c8a45d;--lumi-gold-light:#e5d2a3;--lumi-blue:#8fb8e7}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.65;color:var(--lumi-text)}
+.tab>h2,#home>h2{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-style:normal;font-weight:720;letter-spacing:-.035em;color:#f1f4f8;background:none;-webkit-text-fill-color:#f1f4f8;filter:none;animation:none}
+.tab>h2:after,#home>h2:after{background:linear-gradient(90deg,#c8a45d,rgba(143,184,231,.28),transparent);background-size:auto;animation:none;box-shadow:none}
+h1,h2,h3,h4{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-style:normal;letter-spacing:-.025em}
+.module h3{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-style:normal;font-weight:680;color:#e5eaf1;text-shadow:none}
+.module h3:after{display:none}
+p,.panel p,.module p{color:#c1c9d4;line-height:1.72}
+label{color:#e0e6ee;font-weight:650}
+.notice{color:#d3dce8;background:rgba(143,184,231,.065);border-color:rgba(143,184,231,.24)}
+.notice strong{color:#f0f4fa}
+a{color:#a9c9ee;text-underline-offset:3px}
+a:hover{color:#d5e7ff}
+.gold{color:#e3c98f}
+input,textarea,select{color:#f1f4f8}
+input::placeholder,textarea::placeholder{color:#8994a3}
+.lumi-signature-label,.lumi-signature-caption{color:#a6afbb}
+.lumi-signature-name{font-family:Georgia,"Times New Roman",serif}
+#legal .panel h3,#legal .panel h4{color:#e7edf5}
+#legal .panel li{color:#d0d8e2;line-height:1.85;margin:.45rem 0}
+#legal .panel a{color:#a9c9ee}
+@media(prefers-reduced-motion:reduce){.lumi-player-visualizer i,.lumi-player-art-orbit{animation:none!important}}
+/* LUMI HOME PLAYER */
+.lumi-home-player{margin:0 0 24px;padding:20px;border:1px solid rgba(200,164,93,.28);border-radius:20px;background:radial-gradient(ellipse at 82% 0%,rgba(143,184,231,.09),transparent 42%),linear-gradient(145deg,#1d2026,#111317 72%);box-shadow:0 18px 48px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035);overflow:hidden}
+.lumi-player-topline,.lumi-player-queue-head{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#aeb8c5;font-size:9px;font-weight:750;letter-spacing:1.8px}
+.lumi-player-live{display:flex;align-items:center;gap:7px;color:#c9b27e;letter-spacing:1.2px}
+.lumi-player-live i{width:6px;height:6px;border-radius:50%;background:#c8a45d;box-shadow:0 0 10px rgba(200,164,93,.65)}
+.lumi-player-main{display:flex;align-items:center;gap:16px;margin:18px 0 10px}
+.lumi-player-art{position:relative;flex:0 0 76px;width:76px;height:76px;display:grid;place-items:center;overflow:hidden;border-radius:15px;border:1px solid rgba(200,164,93,.3);background:radial-gradient(circle at 50% 35%,rgba(200,164,93,.23),transparent 58%),linear-gradient(145deg,#282a30,#101216);color:#e2c88f;font-size:32px;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+.lumi-player-art:before,.lumi-player-art:after{content:"";position:absolute;width:54px;height:54px;border:1px solid rgba(200,164,93,.16);border-radius:50%}
+.lumi-player-art:after{width:38px;height:38px;border-color:rgba(143,184,231,.18)}
+.lumi-player-art-orbit{position:absolute;inset:-20px;border:1px solid rgba(200,164,93,.18);border-radius:50%;animation:lumi-player-orbit 14s linear infinite}
+.lumi-player-info{min-width:0}
+.lumi-player-kicker{margin:0 0 5px!important;color:#9aa8b9!important;font-size:9px!important;letter-spacing:1.7px;font-weight:700}
+.lumi-player-info h3{margin:0;color:#f1f4f8;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.lumi-player-info>p:last-child{margin:5px 0 0;font-size:12px;color:#aeb8c5}
+.lumi-player-visualizer{height:34px;display:flex;align-items:center;justify-content:center;gap:3px;margin:10px 0 4px;opacity:.32;transition:opacity .25s ease}
+.lumi-home-player.is-playing .lumi-player-visualizer{opacity:.95}
+.lumi-player-visualizer i{width:3px;height:6px;border-radius:4px;background:linear-gradient(180deg,#d8c18e,#7f9fbe);box-shadow:0 0 7px rgba(143,184,231,.22);animation:lumi-player-bars .72s ease-in-out infinite alternate;animation-play-state:paused}
+.lumi-home-player.is-playing .lumi-player-visualizer i{animation-play-state:running}
+.lumi-player-visualizer i:nth-child(3n){animation-duration:.55s}.lumi-player-visualizer i:nth-child(4n){animation-duration:.9s}.lumi-player-visualizer i:nth-child(5n){animation-delay:-.35s}
+.lumi-player-timeline{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:center;gap:9px;color:#9faab8;font-size:10px;font-variant-numeric:tabular-nums}
+.lumi-player-timeline input,.lumi-player-volume input{min-height:0;height:4px;margin:0;padding:0;accent-color:#c8a45d;cursor:pointer}
+.lumi-player-controls{display:flex;align-items:center;justify-content:center;gap:13px;margin:16px 0 10px}
+.lumi-player-controls button{width:39px;min-height:39px;height:39px;padding:0;margin:0;border-radius:50%;font-size:13px;color:#d4dce7;border-color:rgba(200,164,93,.18);background:#20242b;box-shadow:none}
+.lumi-player-controls .lumi-player-play{width:52px;height:52px;min-height:52px;background:linear-gradient(145deg,#e0c78f,#a98243);color:#17191d;border:0;font-size:18px;box-shadow:0 0 0 5px rgba(200,164,93,.08),0 8px 22px rgba(0,0,0,.25)}
+.lumi-player-volume{display:flex;align-items:center;gap:9px;margin:0 0 0 9px;color:#aeb8c5;font-size:8px;letter-spacing:1.2px}
+.lumi-player-volume input{width:72px}
+.lumi-player-foot{margin:8px 0 15px!important;color:#929eac!important;font-size:10px!important;text-align:center}
+.lumi-player-queue-head{padding-top:13px;border-top:1px solid rgba(255,255,255,.07)}
+.lumi-player-queue{display:grid;gap:5px;margin-top:9px;max-height:185px;overflow:auto}
+.lumi-player-track{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px 10px;margin:0;text-align:left;border:1px solid transparent;border-radius:10px;background:rgba(255,255,255,.025);color:#d5dce5;box-shadow:none}
+.lumi-player-track:hover,.lumi-player-track.is-current{background:rgba(200,164,93,.09);border-color:rgba(200,164,93,.2);transform:none!important}
+.lumi-player-track-number{flex:0 0 20px;color:#9ca8b7;font-size:10px}
+.lumi-player-track-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:620}
+.lumi-player-track-play{margin-left:auto;color:#d6bd87;font-size:11px}
+@keyframes lumi-player-bars{from{height:4px;opacity:.55}to{height:29px;opacity:1}}
+@keyframes lumi-player-orbit{to{transform:rotate(360deg)}}
+@media(max-width:600px){.lumi-home-player{padding:17px;border-radius:16px}.lumi-player-main{gap:12px}.lumi-player-art{width:66px;height:66px;flex-basis:66px}.lumi-player-info h3{font-size:17px}.lumi-player-controls{gap:10px}.lumi-player-volume{gap:6px;margin-left:3px}.lumi-player-volume input{width:56px}.lumi-player-visualizer{gap:2px}}
+
 </style>
 </head>
 <body>
@@ -720,6 +782,25 @@ nav button.is-current:after{
 <p class="lumi-hero-footnote">CREATE&nbsp; · &nbsp;PRODUCE&nbsp; · &nbsp;FEEL&nbsp; · &nbsp;SHARE</p>
 </div>
 </div>
+<section class="lumi-home-player" aria-label="Tocador de música">
+ <div class="lumi-player-topline"><span>NOW PLAYING</span><span class="lumi-player-live"><i></i> LUMI PLAYER</span></div>
+ <div class="lumi-player-main">
+  <div class="lumi-player-art" aria-hidden="true"><span>♫</span><div class="lumi-player-art-orbit"></div></div>
+  <div class="lumi-player-info"><p class="lumi-player-kicker">SUA BIBLIOTECA MUSICAL</p><h3 id="lumiPlayerTitle">Escolha uma música</h3><p id="lumiPlayerMeta">As músicas guardadas aparecerão aqui.</p></div>
+ </div>
+ <div class="lumi-player-visualizer" id="lumiPlayerVisualizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="lumi-player-timeline"><span id="lumiPlayerCurrent">0:00</span><input id="lumiPlayerSeek" type="range" min="0" max="1000" value="0" aria-label="Posição da música"><span id="lumiPlayerDuration">0:00</span></div>
+ <div class="lumi-player-controls">
+  <button type="button" id="lumiPlayerPrev" aria-label="Música anterior" title="Anterior">|◀</button>
+  <button type="button" id="lumiPlayerToggle" class="lumi-player-play" aria-label="Reproduzir" title="Reproduzir">▶</button>
+  <button type="button" id="lumiPlayerNext" aria-label="Próxima música" title="Próxima">▶|</button>
+  <label class="lumi-player-volume"><span>VOLUME</span><input id="lumiPlayerVolume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Volume"></label>
+ </div>
+ <p class="lumi-player-foot" id="lumiPlayerStatus" role="status" aria-live="polite">As músicas guardadas em My Music serão carregadas neste tocador.</p>
+ <audio id="lumiHomeAudio" preload="metadata" playsinline></audio>
+ <div class="lumi-player-queue-head"><strong>PLAYLIST</strong><span id="lumiPlayerCount">0 faixas</span></div>
+ <div id="lumiPlayerQueue" class="lumi-player-queue"><p>Guarde uma música em My Music para começar a sua playlist.</p></div>
+</section>
 <h2>Seu estúdio</h2>
 <div class="grid">
 <div class="module" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criação musical por letra e estilo.</p><span class="gold">Preparado · geração requer 20 créditos</span></div>
@@ -2616,7 +2697,52 @@ document.getElementById("audioEditorDownload")?.addEventListener("click",async(e
  }
 });
 
-renderProjects();renderIdeas();renderGeneratedSongs();restoreLumiAudioLibrary();
+
+// ===== LUMI HOME PLAYER + MEDIA SESSION =====
+let lumiHomeQueue=[],lumiHomeIndex=-1;
+const lumiHomeAudio=document.getElementById("lumiHomeAudio");
+const lumiPlayerStatus=document.getElementById("lumiPlayerStatus");
+function lumiPlayerTime(value){if(!Number.isFinite(value)||value<0)return "0:00";const m=Math.floor(value/60),sec=Math.floor(value%60);return m+":"+String(sec).padStart(2,"0");}
+function lumiPlayerSource(song){return song?.localAudioId?(lumiGeneratedAudioUrls.get(song.localAudioId)||""):(song?.audioUrl||"");}
+function lumiPlayerUpdateQueue(){
+ const host=document.getElementById("lumiPlayerQueue"),count=document.getElementById("lumiPlayerCount");
+ if(!host)return;
+ host.replaceChildren();lumiHomeQueue=readGeneratedSongs().filter(song=>!!lumiPlayerSource(song));
+ if(count)count.textContent=lumiHomeQueue.length+" faixa(s)";
+ if(!lumiHomeQueue.length){const empty=document.createElement("p");empty.textContent="Guarde uma música em My Music para começar a sua playlist.";host.appendChild(empty);return;}
+ lumiHomeQueue.forEach((song,index)=>{const row=document.createElement("button");row.type="button";row.className="lumi-player-track"+(index===lumiHomeIndex?" is-current":"");row.setAttribute("aria-label","Reproduzir "+(song.title||"Música sem título"));const number=document.createElement("span");number.className="lumi-player-track-number";number.textContent=String(index+1).padStart(2,"0");const name=document.createElement("span");name.className="lumi-player-track-name";name.textContent=song.title||"Música sem título";const action=document.createElement("span");action.className="lumi-player-track-play";action.textContent=index===lumiHomeIndex&&!lumiHomeAudio.paused?"Ⅱ":"▶";row.append(number,name,action);row.addEventListener("click",()=>lumiPlayerPlay(index));host.appendChild(row);});
+}
+function lumiPlayerSetSong(index,autoplay){
+ if(!lumiHomeQueue.length)return;
+ lumiHomeIndex=(index+lumiHomeQueue.length)%lumiHomeQueue.length;
+ const song=lumiHomeQueue[lumiHomeIndex],source=lumiPlayerSource(song);
+ if(!source){if(lumiPlayerStatus)lumiPlayerStatus.textContent="O áudio desta música não está disponível neste dispositivo.";return;}
+ if(lumiHomeAudio.src!==new URL(source,location.href).href){lumiHomeAudio.src=source;lumiHomeAudio.load();}
+ document.getElementById("lumiPlayerTitle").textContent=song.title||"Música sem título";
+ document.getElementById("lumiPlayerMeta").textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ")||"Produção Lumi";
+ if(lumiPlayerStatus)lumiPlayerStatus.textContent="Pronta para reprodução. O áudio pode depender da disponibilidade do endereço original.";
+ if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title||"Música Lumi",artist:"Lumi Music Studio",album:song.collection||"Minha playlist",artwork:[{src:new URL("./icons/lumi-icon-192.png",location.href).href,sizes:"192x192",type:"image/png"}]});}catch(_){}}
+ lumiPlayerUpdateQueue();
+ if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir. Os controlos de mídia do dispositivo podem controlar esta faixa.";}).catch(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="Toque em reproduzir novamente. O navegador pode exigir uma interação direta para iniciar o áudio.";});
+}
+function lumiPlayerPlay(index){lumiPlayerUpdateQueue();if(index!==undefined){lumiPlayerSetSong(index,true);return;}if(lumiHomeIndex<0){lumiPlayerSetSong(0,true);return;}if(lumiHomeAudio.paused)lumiHomeAudio.play().catch(()=>{});else lumiHomeAudio.pause();}
+function lumiPlayerNext(){if(!lumiHomeQueue.length)return;lumiPlayerSetSong(lumiHomeIndex<0?0:lumiHomeIndex+1,true);}
+function lumiPlayerPrev(){if(lumiHomeAudio.currentTime>3){lumiHomeAudio.currentTime=0;return;}if(!lumiHomeQueue.length)return;lumiPlayerSetSong(lumiHomeIndex<=0?lumiHomeQueue.length-1:lumiHomeIndex-1,true);}
+document.getElementById("lumiPlayerToggle")?.addEventListener("click",()=>lumiPlayerPlay());
+document.getElementById("lumiPlayerNext")?.addEventListener("click",lumiPlayerNext);
+document.getElementById("lumiPlayerPrev")?.addEventListener("click",lumiPlayerPrev);
+document.getElementById("lumiPlayerVolume")?.addEventListener("input",event=>{lumiHomeAudio.volume=Number(event.target.value);});
+document.getElementById("lumiPlayerSeek")?.addEventListener("input",event=>{if(Number.isFinite(lumiHomeAudio.duration)&&lumiHomeAudio.duration>0)lumiHomeAudio.currentTime=(Number(event.target.value)/1000)*lumiHomeAudio.duration;});
+lumiHomeAudio.volume=.85;
+lumiHomeAudio.addEventListener("play",()=>{document.querySelector(".lumi-home-player")?.classList.add("is-playing");document.getElementById("lumiPlayerToggle").textContent="Ⅱ";document.getElementById("lumiPlayerToggle").setAttribute("aria-label","Pausar");lumiPlayerUpdateQueue();if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";});
+lumiHomeAudio.addEventListener("pause",()=>{document.querySelector(".lumi-home-player")?.classList.remove("is-playing");document.getElementById("lumiPlayerToggle").textContent="▶";document.getElementById("lumiPlayerToggle").setAttribute("aria-label","Reproduzir");lumiPlayerUpdateQueue();if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused";});
+lumiHomeAudio.addEventListener("timeupdate",()=>{const seek=document.getElementById("lumiPlayerSeek");if(seek&&Number.isFinite(lumiHomeAudio.duration)&&lumiHomeAudio.duration>0)seek.value=String(Math.round(lumiHomeAudio.currentTime/lumiHomeAudio.duration*1000));document.getElementById("lumiPlayerCurrent").textContent=lumiPlayerTime(lumiHomeAudio.currentTime);});
+lumiHomeAudio.addEventListener("loadedmetadata",()=>{document.getElementById("lumiPlayerDuration").textContent=lumiPlayerTime(lumiHomeAudio.duration);});
+lumiHomeAudio.addEventListener("ended",lumiPlayerNext);
+lumiHomeAudio.addEventListener("error",()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="Não foi possível carregar esta faixa. O endereço do áudio pode ter expirado ou estar indisponível.";});
+if("mediaSession" in navigator){for(const [action,handler] of [["play",()=>lumiPlayerPlay()],["pause",()=>lumiHomeAudio.pause()],["previoustrack",lumiPlayerPrev],["nexttrack",lumiPlayerNext],["seekbackward",details=>{lumiHomeAudio.currentTime=Math.max(0,lumiHomeAudio.currentTime-(details.seekOffset||10));}],["seekforward",details=>{lumiHomeAudio.currentTime=Math.min(lumiHomeAudio.duration||Infinity,lumiHomeAudio.currentTime+(details.seekOffset||10));}],["seekto",details=>{if(Number.isFinite(details.seekTime))lumiHomeAudio.currentTime=details.seekTime;}]]){try{navigator.mediaSession.setActionHandler(action,handler);}catch(_){}}}
+
+renderProjects();renderIdeas();renderGeneratedSongs();restoreLumiAudioLibrary().then(()=>lumiPlayerUpdateQueue()).catch(()=>lumiPlayerUpdateQueue());
 
 document.querySelectorAll(".module[onclick]").forEach((module)=>{
  module.setAttribute("role","button");
