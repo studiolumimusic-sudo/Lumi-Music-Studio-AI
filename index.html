@@ -745,11 +745,20 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
     savedAt:item.savedAt||backup.exportedAt||new Date().toISOString()
    });
   }
-  // Validate everything before changing the existing library.
-  localStorage.setItem("lumiProjects",JSON.stringify(projects));
-  localStorage.setItem("lumiIdeas",JSON.stringify(ideas));
-  localStorage.setItem("lumiGeneratedSongs",JSON.stringify(generatedSongs));
-  for(const record of decodedAudio)await saveLumiAudioRecord(record);
+  // Commit localStorage and IndexedDB as one guarded import operation.
+  const keys=["lumiProjects","lumiIdeas","lumiGeneratedSongs"];
+  const previous=Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)]));
+  try{
+   localStorage.setItem("lumiProjects",JSON.stringify(projects));
+   localStorage.setItem("lumiIdeas",JSON.stringify(ideas));
+   localStorage.setItem("lumiGeneratedSongs",JSON.stringify(generatedSongs));
+   await saveLumiAudioRecords(decodedAudio);
+  }catch(importError){
+   for(const key of keys){
+    try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key]);}catch(_){}
+   }
+   throw new Error("A importação foi cancelada e a biblioteca anterior foi preservada: "+importError.message);
+  }
   renderProjects();renderIdeas();renderGeneratedSongs();
   await restoreLumiAudioLibrary();
   lumiBackupStatus("Importação concluída: "+incomingProjects.length+" projeto(s), "+incomingIdeas.length+" ideia(s) e "+decodedAudio.length+" áudio(s) recuperados. A sincronizar projetos e ideias com a nuvem...");
@@ -776,6 +785,18 @@ async function saveLumiAudioRecord(record){
   tx.oncomplete=()=>{db.close();resolve(true);};
   tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao guardar o áudio."));};
   tx.onabort=()=>{db.close();reject(tx.error||new Error("O armazenamento de áudio foi interrompido."));};
+ });
+}
+async function saveLumiAudioRecords(records){
+ if(!Array.isArray(records)||!records.length)return true;
+ const db=await openLumiAudioDB();
+ return await new Promise((resolve,reject)=>{
+  const tx=db.transaction(LUMI_AUDIO_STORE,"readwrite");
+  const store=tx.objectStore(LUMI_AUDIO_STORE);
+  records.forEach(record=>store.put(record));
+  tx.oncomplete=()=>{db.close();resolve(true);};
+  tx.onerror=()=>{db.close();reject(tx.error||new Error("Falha ao restaurar os áudios."));};
+  tx.onabort=()=>{db.close();reject(tx.error||new Error("A restauração dos áudios foi cancelada."));};
  });
 }
 async function deleteLumiAudioRecord(id){
