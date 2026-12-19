@@ -39,7 +39,11 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Créditos e direitos/);
   assert.match(html, /rightsNotes/);
   assert.match(html, /lyricist:previous\.lyricist/);
-  assert.match(html, /Confirma o envio e a utilização dos créditos/);
+  assert.match(html, /créditos do fornecedor/);
+  assert.match(html, /créditos Lumi da tua conta/);
+  assert.match(html, /o Lumi não desconta créditos internos/);
+  assert.match(html, /Confirma o envio\?/);
+  assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiEditingProjectId/);
   assert.match(html, /trackBounds/);
   assert.match(html, /fadeInSeconds/);
