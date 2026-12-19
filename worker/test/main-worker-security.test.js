@@ -97,13 +97,13 @@ test("valid signed session token can access read-only music task route", async (
   };
   try {
     const response = await musicWorker.fetch(
-      new Request("https://lumi.example/api/music/task/task_123", {
+      new Request("https://lumi.example/api/music/task/task-123", {
         headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
       }),
       { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
     );
     assert.equal(response.status, 200);
-    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/task/task_123");
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/task/task-123");
     assert.deepEqual(await response.json(), { ok: true, state: "running" });
   } finally {
     globalThis.fetch = originalFetch;
