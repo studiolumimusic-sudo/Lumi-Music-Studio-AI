@@ -153,7 +153,7 @@ window.scrollTo(0,0);
 }
 // Identificadores compatíveis com navegadores sem lumiUUID().
 function lumiUUID(){
- if(typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function")return lumiUUID();
+ if(typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function")return crypto.randomUUID();
  if(typeof crypto!=="undefined"&&typeof crypto.getRandomValues==="function"){
   const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
   bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
