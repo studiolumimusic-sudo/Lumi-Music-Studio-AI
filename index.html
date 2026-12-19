@@ -740,7 +740,7 @@ document.getElementById("exportLumiBackup")?.addEventListener("click",async()=>{
   link.href=url;link.download="lumi-backup-"+new Date().toISOString().slice(0,10)+".json";
   document.body.appendChild(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),3000);
-  lumiBackupStatus("Backup exportado com sucesso: "+backup.projects.length+" projeto(s), "+backup.ideas.length+" ideia(s) e "+audioFiles.length+" ficheiro(s) de áudio. Guarde o JSON num local seguro.");
+  lumiBackupStatus("Backup exportado com sucesso: "+backup.projects.length+" projeto(s), "+backup.ideas.length+" ideia(s), "+backup.generatedSongs.length+" música(s) guardadas e "+audioFiles.length+" ficheiro(s) de áudio. Guarde o JSON num local seguro.");
  }catch(error){lumiBackupStatus("Não foi possível exportar o backup: "+error.message);}
  finally{button.disabled=false;}
 });
