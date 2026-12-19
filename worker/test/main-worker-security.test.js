@@ -473,6 +473,32 @@ function mockCustomerDb({ balance = 100, reservationChanges = 1 } = {}) {
   };
 }
 
+test("owner audio post-processing is blocked before any provider request", async () => {
+  const token = await makeSessionToken();
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("provider must not be called"); };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/stems/basic", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ clip_id: "clip-12345678" })
+      }),
+      { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb, MUSICAPI_KEY: "test-only-key" }
+    );
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("customer credit balance is private to the account and never exposes provider balance", async () => {
   const token = createOpaqueToken();
   const originalFetch = globalThis.fetch;
