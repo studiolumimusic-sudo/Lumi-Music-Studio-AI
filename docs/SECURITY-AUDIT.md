@@ -103,3 +103,12 @@ O código declara os bindings esperados, mas esta auditoria não confirma valore
 3. Geração, emissão e exportação final de documentos.
 
 **Estado operacional:** nenhuma implantação de produção, alteração de D1, alteração de secrets, operação paga ou chamada à MusicAPI foi executada. O PR permanece draft, aberto e não mesclado.
+
+## Configuração Cloudflare observada e contenção de Preview — 2026-12-19
+
+A leitura da configuração implantada confirmou que o Worker principal e o Cloud Worker apontam o binding \`LUMI_DB\` para o D1 de produção; o Cloud Worker usa Service Binding \`MAIN_AUTH\` para o Worker principal em ambiente \`production\`. A inspeção da tabela \`lumi_schema_migrations\` confirmou apenas \`0002_lumi_accounts_and_billing\`; a migração 0003 ainda não consta como aplicada. As consultas foram somente SELECT/PRAGMA e não escreveram dados.
+
+A configuração Workers Builds do Worker principal tinha Preview builds habilitados, com raiz de Preview \`/\` e raiz de produção \`worker\`. A Preview da branch de segurança estava com auto-build ativo e os últimos builds falharam antes de implantar. O Cloud Worker não tem configuração própria de Workers Builds e os seus Preview builds estão desabilitados.
+
+**Contenção aplicada:** Preview builds globais do Worker principal foram temporariamente desabilitados e o auto-build da Preview da branch de segurança foi desligado. Isto altera apenas a configuração de CI/Preview do Cloudflare; não altera código, deploy, tráfego de produção, secrets, bindings produtivos ou D1. A Preview antiga pode continuar acessível e não deve ser usada para testes com dados reais. Reativar apenas depois de provisionar e validar recursos de staging isolados para ambos os Workers.
+
