@@ -279,6 +279,17 @@ const ptToEn={
 "Instalação confirmada pelo navegador.":"Installation confirmed by the browser.",
 "A instalação não foi concluída. Pode tentar novamente pelo menu do navegador.":"Installation was not completed. You can try again from the browser menu.",
 "O navegador não concluiu a instalação. Use a opção de instalação no menu.":"The browser did not complete installation. Use the install option in the menu."
+,
+"Sem ligação · projetos e ferramentas locais continuam disponíveis":"Offline · projects and local tools remain available",
+"Sem ligação · projetos e ferramentas locais continuam disponíveis; geração online indisponível":"Offline · projects and local tools remain available; online generation is unavailable",
+"Afrobeat moderno, groove dançante, baixo quente e percussão orgânica.":"Modern Afrobeat, danceable groove, warm bass and organic percussion.",
+"Semba angolano com guitarra rítmica, percussão viva e energia tradicional contemporânea.":"Angolan Semba with rhythmic guitar, lively percussion and contemporary traditional energy.",
+"Rascunho local recuperado. Ainda não foi enviado para nenhum motor.":"Local draft restored. It has not been sent to any engine.",
+"Alternar repetição: desligada, playlist ou faixa atual":"Toggle repeat: off, playlist or current track",
+"⤨ Aleatório":"⤨ Shuffle",
+"Ativar ou desativar reprodução aleatória":"Toggle shuffle playback",
+"⤨ Aleatório ativo":"⤨ Shuffle on",
+"Espaço local: informação não disponível neste navegador.":"Local storage: information is unavailable in this browser."
 };
 const enToPt=new Map(Object.entries(ptToEn).map(([pt,en])=>[en,pt]));
 function translate(value){const trimmed=value.trim();if(!trimmed)return value;const replacement=language==="en"?ptToEn[trimmed]:enToPt.get(trimmed);if(!replacement)return value;const start=value.indexOf(trimmed);return value.slice(0,start)+replacement+value.slice(start+trimmed.length);}
