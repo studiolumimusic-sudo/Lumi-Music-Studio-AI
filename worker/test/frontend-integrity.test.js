@@ -323,7 +323,7 @@ test("free studio enhancements add local draft recovery, archive health, offline
   assert.match(enhancements, /lumiPlayerModes/);
   assert.match(enhancements, /repeatMode==="one"/);
   assert.match(enhancements, /setActionHandler\("play",\(\)=>\{if\(audio\.paused\)/);
-  assert.match(enhancements, /lumiPlayerUpdateQueue==="function"\)lumiPlayerUpdateQueue\(\);[\s\S]*?lumiPlayerNext=function/);
+  assert.match(enhancements, /lumiPlayerNext=function\(\)\{[\s\S]*?lumiPlayerUpdateQueue\(\);/);
   assert.match(enhancements, /navigator\.storage\?\.estimate/);
   assert.match(enhancements, /Exportar backup agora/);
   assert.match(enhancements, /api\/account\/credits\/history/);
