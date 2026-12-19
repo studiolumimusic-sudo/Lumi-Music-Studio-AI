@@ -12,6 +12,8 @@ import {
   resolveOwnerSession,
   revokeOwnerSession,
   reserveGenerationCredits,
+  reserveOwnerGenerationRequest,
+  updateOwnerGenerationRequest,
   attachGenerationTask,
   settleGenerationTask,
   refundReservedGeneration,
@@ -471,8 +473,9 @@ export default {
           return json({error:message,code:reservation.code},status,origin);
         }
       }
-      // Owner generation is allowed only after the frontend's explicit per-request
-      // confirmation. The idempotency key is mandatory; never infer consent from login.
+      let ownerRequestReservation = null;
+      // Owner generation requires explicit per-request cost consent and a durable
+      // D1 idempotency reservation before the provider can be called.
       if (accountSession.role === "owner") {
         const providerCostConsent = body.provider_cost_consent === true;
         const idempotencyKey = request.headers.get("Idempotency-Key") || body.idempotency_key || "";
@@ -488,16 +491,48 @@ export default {
             code: "IDEMPOTENCY_KEY_REQUIRED"
           }, 400, origin);
         }
+        if (!env.LUMI_DB) {
+          return json({error:"O registo seguro de pedidos ainda não está configurado.",code:"OWNER_GENERATION_LEDGER_UNAVAILABLE"},503,origin);
+        }
+        const requestBytes = new TextEncoder().encode(JSON.stringify(payload));
+        const requestDigest = await crypto.subtle.digest("SHA-256", requestBytes);
+        const requestHash = Array.from(new Uint8Array(requestDigest), byte => byte.toString(16).padStart(2,"0")).join("");
+        ownerRequestReservation = await reserveOwnerGenerationRequest(env.LUMI_DB, {
+          accountId: accountSession.id, engineId, idempotencyKey, requestHash
+        });
+        if (!ownerRequestReservation.ok) {
+          return json({
+            error: "Este pedido já foi registado ou o registo de segurança ainda não está disponível. Não repita a geração; verifique o histórico primeiro.",
+            code: ownerRequestReservation.code
+          }, 409, origin);
+        }
       }
       const result = await engines.generate(engineId, payload);
       if (!result.ok) {
         if (reservation) await refundReservedGeneration(env.LUMI_DB,{accountId:accountSession.id,chargeId:reservation.chargeId});
+        if (ownerRequestReservation) {
+          await updateOwnerGenerationRequest(env.LUMI_DB, {
+            accountId: accountSession.id, requestId: ownerRequestReservation.requestId, status: "unknown"
+          });
+        }
         const message = result.code === "PROVIDER_RATE_LIMITED"
           ? "O motor musical está temporariamente limitado. Os créditos Lumi reservados foram devolvidos."
           : result.code === "PROVIDER_AUTH_FAILED"
             ? "A autenticação do motor musical falhou. O administrador precisa verificar a configuração."
-            : "Não foi possível iniciar a geração musical. Os créditos Lumi reservados foram devolvidos.";
+            : "Não foi possível confirmar o resultado no motor musical. Verifique o histórico antes de tentar novamente.";
         return json({ error: message, code: result.code }, result.httpStatus || 502, origin);
+      }
+      if (ownerRequestReservation) {
+        const ownerTaskId = result.data?.task_id || result.data?.id || result.data?.data?.task_id;
+        if (!ownerTaskId || !(await updateOwnerGenerationRequest(env.LUMI_DB, {
+          accountId: accountSession.id, requestId: ownerRequestReservation.requestId,
+          status: "pending", taskId: String(ownerTaskId)
+        }))) {
+          await updateOwnerGenerationRequest(env.LUMI_DB, {
+            accountId: accountSession.id, requestId: ownerRequestReservation.requestId, status: "unknown"
+          });
+          return json({error:"O motor recebeu o pedido, mas o Lumi não conseguiu registar a tarefa com segurança. Não repita a geração até verificar o histórico.",code:"OWNER_TASK_ASSOCIATION_UNKNOWN"},502,origin);
+        }
       }
       if (reservation) {
         const taskId = result.data?.task_id || result.data?.id || result.data?.data?.task_id;
