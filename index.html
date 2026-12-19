@@ -1057,6 +1057,8 @@ document.getElementById('recordStart')?.addEventListener('click',async()=>{
    const link=document.getElementById('voiceDownload');lumiLatestVoiceBlob=blob;link.hidden=false;
    stream.getTracks().forEach(t=>t.stop());
    lumiRecordingStream=null;
+   document.getElementById('recordStart').disabled=false;
+   document.getElementById('recordStop').disabled=true;
    const recordingExtension=(blob.type||'').includes('mp4')?'m4a':'webm';const recordingName='lumi-voice-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+recordingExtension;lumiLatestVoiceName=recordingName;
    saveLumiAudioRecord({id:'voice-'+lumiUUID(),module:'voice',name:recordingName,type:blob.type||'audio/webm',size:blob.size,blob,savedAt:new Date().toISOString()})
     .then(()=>status.textContent='Gravação concluída em '+(blob.type||'formato do navegador')+' e guardada neste dispositivo. Será incluída no próximo backup.')
@@ -1082,8 +1084,14 @@ document.getElementById("voiceDownload")?.addEventListener("click",()=>{
  }
 });
 document.getElementById('recordStop')?.addEventListener('click',()=>{
- if(lumiRecorder&&lumiRecorder.state!=='inactive')lumiRecorder.stop();
- document.getElementById('recordStart').disabled=false;document.getElementById('recordStop').disabled=true;
+ const stopButton=document.getElementById('recordStop');
+ if(lumiRecorder&&lumiRecorder.state!=='inactive'){
+  stopButton.disabled=true;
+  lumiRecorder.stop();
+ }else{
+  document.getElementById('recordStart').disabled=false;
+  stopButton.disabled=true;
+ }
 });
 let mixerCount=0;
 function addMixerTrack(savedRecord=null){
