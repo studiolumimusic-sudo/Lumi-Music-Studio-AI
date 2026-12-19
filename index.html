@@ -125,6 +125,24 @@ h1{font-size:clamp(28px,8vw,38px)}
 <section id="voice" class="tab">
 <h2>Voice Lab</h2>
 <div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*,video/webm,.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><button type="button" id="voiceDownload" hidden style="width:100%;margin:8px 0">Guardar áudio no iPhone</button><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
+<div class="panel" style="margin-top:14px">
+ <h3>Editor de áudio local</h3>
+ <p>Recorte o início e o fim, ajuste o volume e aplique fade-in/fade-out. O processamento acontece neste dispositivo; o áudio não é enviado para servidores.</p>
+ <label for="audioEditorFile">Escolher áudio para editar</label>
+ <input id="audioEditorFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac">
+ <p id="audioEditorInfo" class="notice">Escolha um ficheiro de até 25 MB e cinco minutos.</p>
+ <div class="grid">
+  <div><label for="audioEditorStart">Início (segundos)</label><input id="audioEditorStart" type="number" min="0" step="0.1" value="0"></div>
+  <div><label for="audioEditorEnd">Fim (segundos)</label><input id="audioEditorEnd" type="number" min="0" step="0.1" value="0"></div>
+  <div><label for="audioEditorVolume">Volume (%)</label><input id="audioEditorVolume" type="number" min="0" max="200" step="1" value="100"></div>
+  <div><label for="audioEditorFadeIn">Fade-in (segundos)</label><input id="audioEditorFadeIn" type="number" min="0" step="0.1" value="0"></div>
+  <div><label for="audioEditorFadeOut">Fade-out (segundos)</label><input id="audioEditorFadeOut" type="number" min="0" step="0.1" value="0"></div>
+ </div>
+ <button type="button" id="audioEditorProcess">Processar e exportar WAV</button>
+ <audio id="audioEditorPreview" controls hidden style="width:100%;margin-top:12px"></audio>
+ <a id="audioEditorDownload" hidden download="lumi-audio-editado.wav" style="display:block;margin-top:10px;color:#d6b15b">Guardar WAV editado</a>
+ <p id="audioEditorStatus" class="notice" role="status" aria-live="polite">O editor é local e gratuito. Não utiliza créditos de geração.</p>
+</div>
 </section>
 <section id="mixer" class="tab">
 <h2>Studio Mixer</h2>
@@ -1142,6 +1160,77 @@ function renderIdeas(){
   });
  });
 }
+// ===== LOCAL AUDIO EDITOR (no upload, no provider credits) =====
+let lumiEditorBuffer=null,lumiEditorSourceName="",lumiEditorOutputUrl="";
+const editorFile=document.getElementById("audioEditorFile");
+editorFile?.addEventListener("change",async()=>{
+ const file=editorFile.files?.[0];if(!file)return;
+ const status=document.getElementById("audioEditorStatus");
+ lumiEditorBuffer=null;
+ if(file.size>25*1024*1024){status.textContent="Ficheiro superior a 25 MB. Escolha um áudio menor para proteger a memória do iPhone.";editorFile.value="";return;}
+ status.textContent="A preparar o áudio neste dispositivo...";
+ let context;
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)throw new Error("Este navegador não oferece descodificação de áudio compatível.");
+  context=new AudioContextClass();
+  const decoded=await context.decodeAudioData(await file.arrayBuffer());
+  if(decoded.duration>300)throw new Error("O editor aceita áudios de até cinco minutos nesta versão.");
+  lumiEditorBuffer=decoded;lumiEditorSourceName=file.name||"audio";
+  document.getElementById("audioEditorStart").value="0";
+  document.getElementById("audioEditorEnd").value=decoded.duration.toFixed(1);
+  document.getElementById("audioEditorEnd").max=String(decoded.duration);
+  document.getElementById("audioEditorStart").max=String(decoded.duration);
+  document.getElementById("audioEditorInfo").textContent=file.name+" · "+decoded.duration.toFixed(1)+" segundos · "+decoded.numberOfChannels+" canal(is) · "+decoded.sampleRate+" Hz";
+  status.textContent="Áudio pronto. Defina o recorte, volume e fades e toque em Processar.";
+ }catch(error){lumiEditorBuffer=null;status.textContent="Não foi possível abrir este áudio: "+error.message;}
+ finally{if(context)try{await context.close();}catch(_){}}
+});
+function lumiEncodeWav(buffer){
+ const channels=buffer.numberOfChannels,frames=buffer.length,bytesPerSample=2,blockAlign=channels*bytesPerSample;
+ const output=new ArrayBuffer(44+frames*blockAlign),view=new DataView(output);
+ const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i));};
+ write(0,"RIFF");view.setUint32(4,36+frames*blockAlign,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,buffer.sampleRate,true);view.setUint32(28,buffer.sampleRate*blockAlign,true);view.setUint16(32,blockAlign,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,frames*blockAlign,true);
+ const data=Array.from({length:channels},(_,channel)=>buffer.getChannelData(channel));
+ let offset=44;
+ for(let frame=0;frame<frames;frame++)for(let channel=0;channel<channels;channel++){
+  const sample=Math.max(-1,Math.min(1,data[channel][frame]));
+  view.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2;
+ }
+ return new Blob([output],{type:"audio/wav"});
+}
+document.getElementById("audioEditorProcess")?.addEventListener("click",async()=>{
+ const status=document.getElementById("audioEditorStatus");
+ if(!lumiEditorBuffer){status.textContent="Escolha primeiro um ficheiro de áudio compatível.";return;}
+ const start=Number(document.getElementById("audioEditorStart").value);
+ const end=Number(document.getElementById("audioEditorEnd").value);
+ const volume=Number(document.getElementById("audioEditorVolume").value);
+ const fadeIn=Number(document.getElementById("audioEditorFadeIn").value);
+ const fadeOut=Number(document.getElementById("audioEditorFadeOut").value);
+ const duration=end-start;
+ if(!Number.isFinite(start)||!Number.isFinite(end)||start<0||end>lumiEditorBuffer.duration||duration<=0){status.textContent="Verifique os tempos: o fim deve ser maior que o início e não pode ultrapassar a duração do áudio.";return;}
+ if(!Number.isFinite(volume)||volume<0||volume>200||![fadeIn,fadeOut].every(value=>Number.isFinite(value)&&value>=0)||fadeIn+fadeOut>duration){status.textContent="Verifique o volume (0–200%) e os fades. A soma dos fades não pode ultrapassar o trecho selecionado.";return;}
+ const OfflineContext=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+ if(!OfflineContext){status.textContent="Este navegador não oferece processamento de áudio offline. O ficheiro original permanece intacto.";return;}
+ status.textContent="A processar localmente. Mantenha esta página aberta...";
+ try{
+  const sourceBuffer=lumiEditorBuffer,sampleRate=sourceBuffer.sampleRate,frames=Math.max(1,Math.ceil(duration*sampleRate));
+  const offline=new OfflineContext(sourceBuffer.numberOfChannels,frames,sampleRate);
+  const source=offline.createBufferSource();source.buffer=sourceBuffer;
+  const gain=offline.createGain(),maxGain=volume/100;
+  if(fadeIn>0){gain.gain.setValueAtTime(0,0);gain.gain.linearRampToValueAtTime(maxGain,Math.min(fadeIn,duration));}
+  else gain.gain.setValueAtTime(maxGain,0);
+  if(fadeOut>0){gain.gain.setValueAtTime(maxGain,Math.max(fadeIn,duration-fadeOut));gain.gain.linearRampToValueAtTime(0,duration);}
+  source.connect(gain);gain.connect(offline.destination);source.start(0,start,duration);
+  const rendered=await offline.startRendering(),blob=lumiEncodeWav(rendered);
+  if(lumiEditorOutputUrl)URL.revokeObjectURL(lumiEditorOutputUrl);
+  lumiEditorOutputUrl=URL.createObjectURL(blob);
+  const preview=document.getElementById("audioEditorPreview");preview.src=lumiEditorOutputUrl;preview.hidden=false;
+  const download=document.getElementById("audioEditorDownload");download.href=lumiEditorOutputUrl;download.download=(lumiEditorSourceName.replace(/\.[^.]+$/,"")||"lumi-audio")+"-editado.wav";download.hidden=false;
+  status.textContent="Edição concluída: "+duration.toFixed(1)+" segundos · WAV · "+Math.round(blob.size/1024)+" KB. O original não foi alterado.";
+ }catch(error){status.textContent="A edição não foi concluída: "+error.message+". O ficheiro original permanece intacto.";}
+});
+
 renderProjects();renderIdeas();renderGeneratedSongs();restoreLumiAudioLibrary();
 
 document.querySelectorAll(".module[onclick]").forEach((module)=>{
