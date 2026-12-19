@@ -54,3 +54,33 @@ test("PWA shell does not cache API, cross-origin, or write requests", async () =
   assert.equal(manifest.display, "standalone");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
 });
+
+
+test("backup restore enforces limits and rolls back local storage if audio restore fails", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /file\.size>45\*1024\*1024/);
+  assert.match(html, /totalAudioBytes>30\*1024\*1024/);
+  assert.match(html, /projects\.length>200\|\|backup\.ideas\.length>200/);
+  assert.match(html, /incomingAudio\.length>100\|\|incomingSongs\.length>200/);
+  assert.match(html, /!\/\^\(\?:\[A-Za-z0-9\+\/\]\{4\}\)\*/);
+  assert.match(html, /audioBytes>30\*1024\*1024/);
+  assert.match(html, /saveLumiAudioRecords\(decodedAudio\)/);
+  assert.match(html, /localStorage\.setItem\(key,previous\[key\]\)/);
+  assert.match(html, /db\.transaction\(LUMI_AUDIO_STORE,"readwrite"\)/);
+});
+
+test("PWA icon files are valid 192 by 192 PNGs and are precached", async () => {
+  const sw = await readFile(new URL("../../sw.js", import.meta.url), "utf8");
+  const manifest = JSON.parse(await readFile(new URL("../../manifest.webmanifest", import.meta.url), "utf8"));
+  const apple = await readFile(new URL("../../icons/apple-touch-icon.png", import.meta.url));
+  const app = await readFile(new URL("../../icons/lumi-icon-192.png", import.meta.url));
+  const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  for (const icon of [apple, app]) {
+    assert.deepEqual(icon.subarray(0, 8), pngSignature);
+    assert.equal(icon.readUInt32BE(16), 192);
+    assert.equal(icon.readUInt32BE(20), 192);
+  }
+  assert.ok(manifest.icons.some(icon => icon.src === "./icons/lumi-icon-192.png" && icon.sizes === "192x192"));
+  assert.match(sw, /\.\/icons\/apple-touch-icon\.png/);
+  assert.match(sw, /\.\/icons\/lumi-icon-192\.png/);
+});
