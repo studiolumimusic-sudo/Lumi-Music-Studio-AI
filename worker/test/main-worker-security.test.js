@@ -169,6 +169,30 @@ test("owner account profile is available only to a valid signed session", async 
   });
 });
 
+test("Owner profile enables customer accounts only after the D1 migration marker exists", async () => {
+  const token = await makeSessionToken("test-password");
+  const db = {
+    prepare(sql) {
+      return { bind(...values) {
+        return { async first() {
+          assert.match(sql, /lumi_schema_migrations/);
+          assert.deepEqual(values, ["0002_lumi_accounts_and_billing"]);
+          return { ready: 1 };
+        }};
+      }};
+    }
+  };
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/account/me", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+    }),
+    { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: db }
+  );
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.account.individualCustomerAccountsEnabled, true);
+});
+
 test("owner account profile rejects an unauthenticated request", async () => {
   const response = await musicWorker.fetch(
     new Request("https://lumi.example/api/account/me", {
