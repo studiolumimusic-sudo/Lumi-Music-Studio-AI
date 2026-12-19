@@ -1602,19 +1602,24 @@ async function cloudDelete(kind,id){
 }
 async function syncCloudData(){
  if(!lumiSessionToken)return;
+ const syncAccountId=lumiAccountId,syncToken=lumiSessionToken;
+ const isCurrentSync=()=>lumiAccountId===syncAccountId&&lumiSessionToken===syncToken;
  const status=document.getElementById("cloudSyncStatus");
  if(status)status.textContent="Sincronizando projetos e ideias com a nuvem...";
  try{
   const [remoteProjects,remoteIdeas,remoteDeletions]=await Promise.all([
    cloudRequest("projects"),cloudRequest("ideas"),cloudRequest("deletions")
   ]);
+  if(!isCurrentSync())return;
   const deleted=new Set((remoteDeletions.items||[]).map(item=>String(item.kind)+":"+String(item.id)));
   let localProjects=readProjects().map(p=>({...p,id:String(p.id??lumiUUID())}));
   let localIdeas=[];try{localIdeas=JSON.parse(lumiLocalGet("lumiIdeas")||"[]")}catch(_){}
   localIdeas=localIdeas.map(item=>({...item,id:String(item.id??lumiUUID()),savedAt:item.savedAt||new Date().toISOString()}));
   async function merge(kind,local,remote,key){
+   if(!isCurrentSync())throw new Error("A conta mudou durante a sincronização. Os dados foram mantidos.");
    const isDeleted=id=>deleted.has(kind+":"+String(id));
    const aliveLocal=local.filter(item=>!isDeleted(item.id));
+   if(!isCurrentSync())throw new Error("A conta mudou durante a sincronização. Os dados foram mantidos.");
    if(aliveLocal.length!==local.length)lumiLocalSet(key,JSON.stringify(aliveLocal));
    const map=new Map();
    (remote.items||[]).forEach(row=>{
@@ -1622,26 +1627,31 @@ async function syncCloudData(){
      map.set(String(row.id),{...row.payload,id:String(row.id),_cloudUpdatedAt:row.updatedAt||""});
    });
    for(const item of aliveLocal){
+    if(!isCurrentSync())throw new Error("A conta mudou durante a sincronização. Os dados foram mantidos.");
     const id=String(item.id);
     const cloud=map.get(id);
     const localTime=new Date(item.savedAt||item.updatedAt||0).getTime()||0;
     const cloudTime=new Date(cloud?._cloudUpdatedAt||cloud?.savedAt||0).getTime()||0;
     if(!cloud||localTime>cloudTime){
      const ok=await cloudSave(kind,item);
+     if(!isCurrentSync())throw new Error("A conta mudou durante a sincronização. Os dados foram mantidos.");
      if(!ok)throw new Error("Não foi possível enviar todos os registros para a nuvem.");
      map.set(id,{...item,_cloudUpdatedAt:new Date().toISOString()});
     }
    }
+   if(!isCurrentSync())throw new Error("A conta mudou durante a sincronização. Os dados foram mantidos.");
    const merged=[...map.values()].map(({_cloudUpdatedAt,...item})=>item);
    merged.sort((a,b)=>new Date(b.savedAt||b.updatedAt||0)-new Date(a.savedAt||a.updatedAt||0));
    lumiLocalSet(key,JSON.stringify(merged));
   }
   await merge("projects",localProjects,remoteProjects,"lumiProjects");
+  if(!isCurrentSync())return;
   await merge("ideas",localIdeas,remoteIdeas,"lumiIdeas");
+  if(!isCurrentSync())return;
   renderProjects();renderIdeas();
   if(status)status.textContent="Sincronização concluída. Projetos e ideias estão atualizados; exclusões também foram sincronizadas.";
  }catch(error){
-  if(status)status.textContent="A biblioteca local foi preservada. Sincronização pendente: "+error.message;
+  if(isCurrentSync()&&status)status.textContent="A biblioteca local foi preservada. Sincronização pendente: "+error.message;
  }
 }
 
@@ -1666,10 +1676,13 @@ function lumiBase64ToBlob(base64,type){
 }
 document.getElementById("exportLumiBackup")?.addEventListener("click",async()=>{
  const button=document.getElementById("exportLumiBackup");
+ const exportAccountId=lumiAccountId,exportToken=lumiSessionToken;
+ const exportIsCurrent=()=>lumiAccountId===exportAccountId&&lumiSessionToken===exportToken;
  button.disabled=true;
  try{
   lumiBackupStatus("A preparar projetos, ideias e ficheiros de áudio...");
-  const audioRecords=await listLumiAudioRecords();
+  const audioRecords=await listLumiAudioRecords(exportAccountId);
+  if(!exportIsCurrent())throw new Error("A conta mudou durante a preparação do backup. Inicie uma nova exportação.");
   const audioFiles=[];
   let totalAudioBytes=0;
   for(const record of audioRecords){
@@ -1682,8 +1695,10 @@ document.getElementById("exportLumiBackup")?.addEventListener("click",async()=>{
     size:record.blob.size||0,savedAt:record.savedAt||new Date().toISOString(),
     data:await lumiBlobToBase64(record.blob)
    });
+   if(!exportIsCurrent())throw new Error("A conta mudou durante a preparação do backup. Inicie uma nova exportação.");
    lumiBackupStatus("A incluir áudio "+audioFiles.length+" de "+audioRecords.length+" no backup...");
   }
+  if(!exportIsCurrent())throw new Error("A conta mudou durante a preparação do backup. Inicie uma nova exportação.");
   const backup={
    app:"Lumi Music Studio AI",format:"lumi-library-backup",version:3,
    exportedAt:new Date().toISOString(),projects:readProjects(),
