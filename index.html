@@ -732,6 +732,56 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 @keyframes lumi-player-sheen{0%,15%{left:-65%;opacity:0}35%{opacity:.8}62%,100%{left:130%;opacity:0}}
 @media(prefers-reduced-motion:reduce){.lumi-player-art-disc,.lumi-player-live:after{animation:none!important}}
 
+
+/* LUMI AMBIENT METAL — slow, restrained light movement across studio modules */
+.tab:not(#home) .panel,
+.tab:not(#home) .module{
+ isolation:isolate;
+}
+.tab:not(#home) .panel:after,
+.tab:not(#home) .module:after{
+ content:"";
+ position:absolute;
+ z-index:0;
+ top:-35%;
+ bottom:-35%;
+ left:-42%;
+ width:24%;
+ pointer-events:none;
+ opacity:0;
+ transform:skewX(-20deg);
+ background:linear-gradient(90deg,transparent 0%,rgba(239,216,165,.018) 28%,rgba(239,216,165,.085) 50%,rgba(239,216,165,.018) 72%,transparent 100%);
+ animation:lumi-module-glide 17s ease-in-out infinite;
+}
+.tab:not(#home) .panel:after{animation-duration:21s}
+.tab:not(#home) .module:nth-of-type(2n):after{animation-delay:-6s}
+.tab:not(#home) .module:nth-of-type(3n):after{animation-delay:-11s}
+.tab:not(#home) .panel>:not(style),
+.tab:not(#home) .module>:not(style){position:relative;z-index:1}
+@keyframes lumi-module-glide{
+ 0%,12%{left:-42%;opacity:0}
+ 24%{opacity:.72}
+ 46%{left:118%;opacity:.42}
+ 58%,100%{left:118%;opacity:0}
+}
+/* Existing and future audio meters share the same quiet champagne movement. */
+.tab:not(#home) .lumi-visualizer i,
+.tab:not(#home) .lumi-player-visualizer i,
+.tab:not(#home) .audio-meter i,
+.tab:not(#home) .mixer-meter i,
+.tab:not(#home) .track-meter i{
+ background:linear-gradient(180deg,#e8d29b 0%,#b18a4b 55%,#72552e 100%);
+ box-shadow:0 0 5px rgba(190,150,68,.13);
+ animation-duration:2.4s;
+}
+@media(prefers-reduced-motion:reduce){
+ .tab:not(#home) .panel:after,
+ .tab:not(#home) .module:after,
+ .tab:not(#home) .audio-meter i,
+ .tab:not(#home) .mixer-meter i,
+ .tab:not(#home) .track-meter i{animation:none!important}
+}
+
 </style>
 </head>
 <body>
