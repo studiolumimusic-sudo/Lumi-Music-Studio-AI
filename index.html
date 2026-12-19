@@ -1106,7 +1106,7 @@ async function loadAdminAccounts(){
   accounts.forEach(account=>{
    const card=document.createElement("div");card.className="module";card.style.cursor="default";
    const heading=document.createElement("h3");heading.textContent=(account.display_name||"Cliente")+" · "+(account.email_normalized||"sem e-mail");
-   const meta=document.createElement("p");meta.textContent="Estado: "+account.status+" · Plano: "+account.plan_id;
+   const meta=document.createElement("p");meta.textContent="Estado: "+account.status+" · Plano: "+account.plan_id+" · Créditos Lumi: "+(account.credit_balance??0);
    card.append(heading,meta);
    if(account.status==="pending"){
     const approve=document.createElement("button");approve.type="button";approve.textContent="Aprovar conta";
