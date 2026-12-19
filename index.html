@@ -909,6 +909,7 @@ function newProject(){
 const LUMI_API_BASE = "https://lumi-music-api.studiolumimusic.workers.dev";
 const LUMI_CLOUD_API_BASE = "https://lumi-music-cloud-api.studiolumimusic.workers.dev";
 let lumiSessionToken = "";
+let lumiAccountRole = "";
 let lumiEngineCatalog = [];
 function getLumiEngineMeta(engineId){return lumiEngineCatalog.find(engine=>engine.id===engineId)||null;}
 async function loadEngineCatalog(){
@@ -968,6 +969,7 @@ async function loadEngineCatalog(){
     return;
    }
    lumiSessionToken = data.token;
+   lumiAccountRole = "owner";
    try { sessionStorage.setItem("lumiSessionToken", data.token); } catch (_) {}
    input.value = "";
    document.getElementById("accessGate").remove();
@@ -1012,6 +1014,7 @@ document.getElementById("customerLoginForm")?.addEventListener("submit",async ev
    return;
   }
   lumiSessionToken=data.token;
+  lumiAccountRole=data.account?.role||"customer";
   try{sessionStorage.setItem("lumiSessionToken",data.token);}catch(_){}
   document.getElementById("customerPassword").value="";
   document.getElementById("accessGate").remove();
@@ -1070,6 +1073,8 @@ async function restoreLumiSession() {
    headers: { "Authorization": "Bearer " + savedToken }
   });
   if (!response.ok) throw new Error("Sessão expirada ou inválida.");
+  const verifiedSession = await response.json().catch(()=>({}));
+  lumiAccountRole = verifiedSession.account?.role || "";
   lumiSessionToken = savedToken;
   document.getElementById("accessGate").remove();
   loadAccountProfile();
@@ -1174,6 +1179,7 @@ async function loadAccountProfile(){
   const response=await fetch(LUMI_API_BASE+'/api/account/me',{headers:{'Authorization':'Bearer '+lumiSessionToken}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.account)throw new Error('Perfil indisponível');
+  lumiAccountRole=data.account.role||"";
   const adminPanel=document.getElementById("ownerAdminPanel");
   if(adminPanel)adminPanel.hidden=data.account.role!=="owner";
   if(data.account.role==='owner'){
@@ -1370,7 +1376,11 @@ try{
   status.textContent='Saldo insuficiente para criar uma música. São necessários '+generationCost+' créditos. Nenhuma geração foi enviada.';
   return;
  }
- if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descrição serão enviados ao motor '+engineName+'. A criação consome '+generationCost+' créditos. Confirma o envio e a utilização dos créditos?')){
+ if(!lumiAccountRole){status.textContent='A confirmar o perfil e os privilégios da conta. Tenta novamente em instantes.';return;}
+const creditExplanation=lumiAccountRole==="owner"
+ ? generationCost+" créditos do fornecedor "+engineName+"; o Lumi não desconta créditos internos da tua conta."
+ : generationCost+" créditos Lumi da tua conta.";
+if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descrição serão enviados ao motor '+engineName+'. A operação utiliza '+creditExplanation+' Confirma o envio?')){
   status.textContent='Geração cancelada. Nenhum crédito foi utilizado.';
   return;
  }
