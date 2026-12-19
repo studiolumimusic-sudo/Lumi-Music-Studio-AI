@@ -110,3 +110,18 @@ CREATE TABLE IF NOT EXISTS lumi_billing_events (
   processed_at TEXT,
   PRIMARY KEY (provider, provider_event_id)
 );
+
+CREATE TABLE IF NOT EXISTS lumi_generation_charges (
+  charge_id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES lumi_accounts(account_id),
+  idempotency_key TEXT NOT NULL UNIQUE,
+  engine_id TEXT NOT NULL,
+  task_id TEXT UNIQUE,
+  credits INTEGER NOT NULL CHECK (credits > 0),
+  status TEXT NOT NULL DEFAULT 'reserved' CHECK (status IN ('reserved', 'pending', 'succeeded', 'refunded')),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_lumi_generation_charges_account
+  ON lumi_generation_charges(account_id, created_at);
