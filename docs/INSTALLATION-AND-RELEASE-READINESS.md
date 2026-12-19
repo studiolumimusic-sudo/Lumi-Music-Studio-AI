@@ -76,7 +76,7 @@ No iPhone, depois da publicação HTTPS: abrir no Safari → Partilhar → Adici
 - PR #58 integrado: entrada de cliente em primeiro plano, validação explícita de papéis no Worker principal e no Cloud Worker, Central de Direitos e testes de segurança.
 - PR #59 integrado: formulário Owner oculto na entrada comum; abrir o Lumi com `?owner=1` para revelar o acesso do proprietário. A autenticação no backend continua obrigatória.
 - Central pública de direitos disponível em `/legal/`, também ligada na tela de entrada e dentro do estúdio. Os cinco documentos estão disponíveis para leitura e download.
-- Service Worker atualizado para cache `lumi-shell-v3`, para que a PWA descarte a versão anterior do shell.
+- Service Worker atualizado para cache `lumi-shell-v4`, para que a PWA descarte a versão anterior do shell.
 - Workers de produção: API principal versão 28 e Cloud API versão 11, ambas implantadas a 100% com os bindings existentes preservados.
 - CI run #253 passou com smoke test de produção; CI run #255 passou com sintaxe e testes automatizados para a alteração da entrada Owner e cache PWA.
 - Consulta de leitura em D1: uma conta Owner ativa, zero clientes e zero sessões de clientes ativas.
