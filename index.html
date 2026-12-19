@@ -1668,9 +1668,6 @@ nav button.is-current:after{display:none}
  <span class="lumi-signature-name">Afonso Daniel</span>
  <span class="lumi-signature-caption">Lumi Music Studio AI</span>
 </div>
-<script>
-(()=>{const signature=document.querySelector("main > .lumi-signature");if(!signature)return;document.querySelectorAll("main > section.tab").forEach(section=>{if(!section.querySelector(".lumi-signature")){const copy=signature.cloneNode(true);copy.removeAttribute("id");section.appendChild(copy);}});signature.hidden=true;})();
-</script>
 </main><nav aria-label="Navegação principal">
 <button onclick="show('home')">⌂ Home</button>
 <button onclick="show('create')">♫ Create</button>
@@ -1682,6 +1679,8 @@ nav button.is-current:after{display:none}
 <button onclick="show('legal')">Direitos</button>
 </nav>
 <script>
+// Keep the Lumi author signature inside every studio section.
+(()=>{const signature=document.querySelector("main > .lumi-signature");if(!signature)return;document.querySelectorAll("main > section.tab").forEach(section=>{if(!section.querySelector(".lumi-signature")){const copy=signature.cloneNode(true);copy.removeAttribute("id");section.appendChild(copy);}});signature.hidden=true;})();
 const lumiOwnerEntry=document.querySelector(".lumi-entry-owner");
 if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1"){lumiOwnerEntry.hidden=false;lumiOwnerEntry.open=true;}
 // Acesso privado no aplicativo instalado: cinco toques no logotipo visível revelam apenas a senha Owner.
