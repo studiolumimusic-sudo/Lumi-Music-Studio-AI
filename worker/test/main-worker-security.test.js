@@ -316,7 +316,7 @@ test("engine catalog remains available but marks the provider planned when its k
       id: "musicapi",
       name: "MusicAPI Sonic",
       status: "planned",
-      capabilities: ["text-to-music", "lyrics-to-music", "instrumental"],
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems"],
       generationCost: 20
     }]
   });
