@@ -746,7 +746,7 @@ nav button.is-current:after{
 </section>
 <section id="mixer" class="tab">
 <h2>Studio Mixer</h2>
-<div class="panel"><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os ficheiros ficam guardados neste dispositivo e entram no backup.</p><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><p id="mixerStatus" class="notice">A mixagem aqui é uma prévia local. Exportação de mixagem final ainda será desenvolvida.</p></div>
+<div class="panel"><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os ficheiros ficam guardados neste dispositivo e entram no backup.</p><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><div class="module" style="cursor:default;margin-top:14px"><h3>Exportação local</h3><p>Combine até quatro faixas locais num único ficheiro WAV, respeitando volume, recorte e fades. O processamento acontece no iPhone ou navegador, sem enviar áudio para servidores e sem consumir créditos.</p><button type="button" id="exportMixerWav">Exportar mixagem WAV</button><audio id="mixerMixPreview" controls hidden style="width:100%;margin-top:12px"></audio><a id="mixerMixDownload" hidden download="lumi-mixagem.wav" style="display:block;margin-top:10px;color:#d6b15b">Guardar mixagem WAV</a><p id="mixerExportStatus" class="notice" role="status" aria-live="polite">A exportação suporta até dois minutos por mixagem e tem limites de memória para proteger o telemóvel.</p></div><p id="mixerStatus" class="notice">Ajuste as faixas e ouça a prévia antes de exportar.</p></div>
 </section>
 <section id="library" class="tab">
 <h2>My Music</h2><div class="panel"><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div>
@@ -1776,7 +1776,95 @@ document.getElementById('stopMixer')?.addEventListener('click',()=>{
  document.querySelectorAll('#mixerTracks audio').forEach(a=>{a.pause();a.currentTime=Math.max(0,Number(a.dataset.startTime)||0)});
  document.getElementById('mixerStatus').textContent='Todas as faixas foram paradas.';
 });
-document.getElementById('buildIdea')?.addEventListener('click',()=>{
+
+ // ===== LOCAL MIXDOWN EXPORT (no upload, no provider credits) =====
+ let lumiMixerOutputUrl="",lumiMixerOutputBlob=null;
+ document.getElementById("exportMixerWav")?.addEventListener("click",async()=>{
+  const button=document.getElementById("exportMixerWav");
+  const status=document.getElementById("mixerExportStatus");
+  const preview=document.getElementById("mixerMixPreview");
+  const download=document.getElementById("mixerMixDownload");
+  button.disabled=true;
+  status.textContent="A preparar as faixas para mistura local...";
+  let decodeContext=null;
+  try{
+   const OfflineContext=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+   if(!OfflineContext||!AudioContextClass)throw new Error("Este navegador não oferece processamento de áudio offline compatível.");
+   const wrappers=[...document.querySelectorAll("#mixerTracks .module")];
+   if(!wrappers.length)throw new Error("Adicione pelo menos uma faixa antes de exportar.");
+   if(wrappers.length>4)throw new Error("O Mixer permite até quatro faixas.");
+   decodeContext=new AudioContextClass();
+   const tracks=[];
+   let decodedMemory=0,totalInputBytes=0;
+   for(let index=0;index<wrappers.length;index++){
+    const wrapper=wrappers[index],audio=wrapper.querySelector("audio");
+    const localUrl=audio?.dataset.url||"";
+    if(!localUrl.startsWith("blob:"))throw new Error("A faixa "+(index+1)+" é remota. Descarregue-a e importe o ficheiro para o Mixer antes de exportar a mixagem.");
+    const response=await fetch(localUrl);
+    if(!response.ok)throw new Error("Não foi possível ler a faixa "+(index+1)+".");
+    const fileBlob=await response.blob();
+    totalInputBytes+=fileBlob.size;
+    if(totalInputBytes>30*1024*1024)throw new Error("Os ficheiros ultrapassam 30 MB no total. Reduza o tamanho das faixas.");
+    const decoded=await decodeContext.decodeAudioData(await fileBlob.arrayBuffer());
+    decodedMemory+=decoded.length*decoded.numberOfChannels*4;
+    if(decodedMemory>64*1024*1024)throw new Error("As faixas descodificadas excedem o limite de memória do telemóvel.");
+    const numbers=wrapper.querySelectorAll('input[type="number"]');
+    const volumeInput=wrapper.querySelector('input[type="range"]');
+    const start=Math.max(0,Number(numbers[0]?.value)||0);
+    const enteredEnd=Number(numbers[1]?.value);
+    const end=enteredEnd>0?Math.min(decoded.duration,enteredEnd):decoded.duration;
+    const fadeIn=Math.max(0,Number(numbers[2]?.value)||0);
+    const fadeOut=Math.max(0,Number(numbers[3]?.value)||0);
+    const volume=Math.max(0,Math.min(1,Number(volumeInput?.value??1)));
+    const duration=end-start;
+    if(!Number.isFinite(start)||!Number.isFinite(end)||start>=decoded.duration||duration<=0)throw new Error("Verifique o recorte da faixa "+(index+1)+": o fim deve ser maior que o início.");
+    if(![fadeIn,fadeOut].every(Number.isFinite)||fadeIn+fadeOut>duration)throw new Error("Os fades da faixa "+(index+1)+" ultrapassam o trecho selecionado.");
+    tracks.push({buffer:decoded,start,duration,fadeIn,fadeOut,volume});
+    status.textContent="Faixa "+(index+1)+" de "+wrappers.length+" preparada...";
+   }
+   const mixDuration=Math.max(...tracks.map(track=>track.duration));
+   if(mixDuration>120)throw new Error("A mixagem pode ter no máximo dois minutos nesta versão. Ajuste os recortes das faixas.");
+   const sampleRate=44100,outputChannels=2,frames=Math.max(1,Math.ceil(mixDuration*sampleRate));
+   const estimatedWorkingBytes=frames*outputChannels*6;
+   if(estimatedWorkingBytes>64*1024*1024)throw new Error("A mixagem excede o limite de memória. Escolha trechos menores.");
+   status.textContent="A misturar "+tracks.length+" faixa(s) localmente. Mantenha esta página aberta...";
+   const offline=new OfflineContext(outputChannels,frames,sampleRate);
+   for(const track of tracks){
+    const source=offline.createBufferSource();source.buffer=track.buffer;
+    const gain=offline.createGain();gain.gain.setValueAtTime(track.volume,0);
+    if(track.fadeIn>0){gain.gain.setValueAtTime(0,0);gain.gain.linearRampToValueAtTime(track.volume,track.fadeIn);}
+    if(track.fadeOut>0){gain.gain.setValueAtTime(track.volume,Math.max(track.fadeIn,track.duration-track.fadeOut));gain.gain.linearRampToValueAtTime(0,track.duration);}
+    source.connect(gain);gain.connect(offline.destination);source.start(0,track.start,track.duration);
+   }
+   const rendered=await offline.startRendering(),blob=lumiEncodeWav(rendered);
+   if(lumiMixerOutputUrl)URL.revokeObjectURL(lumiMixerOutputUrl);
+   lumiMixerOutputBlob=blob;lumiMixerOutputUrl=URL.createObjectURL(blob);
+   preview.src=lumiMixerOutputUrl;preview.hidden=false;
+   download.href=lumiMixerOutputUrl;download.download="lumi-mixagem-"+new Date().toISOString().slice(0,10)+".wav";download.hidden=false;
+   status.textContent="Mixagem concluída: "+tracks.length+" faixa(s) · "+mixDuration.toFixed(1)+" segundos · WAV · "+Math.round(blob.size/1024)+" KB. O áudio não saiu deste dispositivo.";
+  }catch(error){
+   status.textContent="Não foi possível exportar a mixagem: "+error.message+" Os ficheiros originais permanecem intactos.";
+  }finally{
+   if(decodeContext)try{await decodeContext.close();}catch(_){}
+   button.disabled=false;
+  }
+ });
+ document.getElementById("mixerMixDownload")?.addEventListener("click",async(event)=>{
+  if(!lumiMixerOutputBlob)return;
+  const download=document.getElementById("mixerMixDownload");
+  const file=new File([lumiMixerOutputBlob],download.download||"lumi-mixagem.wav",{type:"audio/wav"});
+  if(navigator.canShare?.({files:[file]})&&navigator.share){
+   event.preventDefault();
+   try{
+    await navigator.share({files:[file],title:"Mixagem criada no Lumi"});
+    document.getElementById("mixerExportStatus").textContent="Partilha aberta. No iPhone, escolha “Guardar em Ficheiros” para conservar a mixagem WAV.";
+   }catch(error){
+    if(error.name!=="AbortError")document.getElementById("mixerExportStatus").textContent="Não foi possível abrir a partilha. A mixagem continua disponível no botão de guardar.";
+   }
+  }
+ });
+ document.getElementById('buildIdea')?.addEventListener('click',()=>{
  const theme=document.getElementById('idea').value.trim();if(!theme){alert('Escreva primeiro o tema ou sentimento.');return;}
  const structure=document.getElementById('ideaStructure').value;
  let draft=structure==='short'
