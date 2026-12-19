@@ -17,6 +17,14 @@ test("health endpoint is read-only and returns no secret material", async () => 
   assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
 
+test("health endpoint remains available when no music provider key is configured", async () => {
+  const response = await musicWorker.fetch(
+    new Request("https://lumi.example/api/health"),
+    { ALLOWED_ORIGIN: ORIGIN }
+  );
+  assert.equal(response.status, 200);
+});
+
 test("rejects unapproved browser origins before protected music routes", async () => {
   const response = await musicWorker.fetch(
     new Request("https://lumi.example/api/music/create", {
@@ -99,7 +107,8 @@ test("read-only engine catalog requires a valid session and exposes safe metadat
       id: "musicapi",
       name: "MusicAPI Sonic",
       status: "active",
-      capabilities: ["text-to-music", "lyrics-to-music", "instrumental"]
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental"],
+      generationCost: 20
     }]
   });
 });
@@ -172,6 +181,29 @@ test("unknown engine selection is rejected before any provider request", async (
       code: "ENGINE_NOT_AVAILABLE"
     });
     assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("read-only credit lookup delegates to the selected engine adapter", async () => {
+  const token = await makeSessionToken("test-password");
+  const originalFetch = globalThis.fetch;
+  let upstreamUrl = "";
+  globalThis.fetch = async (url) => {
+    upstreamUrl = String(url);
+    return new Response(JSON.stringify({ credits: 35, extra_credits: 5 }), { status: 200 });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/credits?engine_id=musicapi", {
+        headers: { Origin: ORIGIN, Authorization: "Bearer " + token }
+      }),
+      { MUSICAPI_KEY: "test-only-key", ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password" }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/get-credits");
+    assert.deepEqual(await response.json(), { credits: 35, extra_credits: 5 });
   } finally {
     globalThis.fetch = originalFetch;
   }
