@@ -1022,9 +1022,11 @@ test("completed customer tasks register clip ownership for later stem processing
       { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", MUSICAPI_KEY: "test-only-key", LUMI_DB: db }
     );
     assert.equal(response.status, 200);
-    assert.deepEqual(db.insertedClips, [[
-      "clip-12345678", "customer-123", "provider-task-01", db.insertedClips[0][3]
-    ]]);
+    assert.equal(db.insertedClips.length, 1);
+    assert.deepEqual(db.insertedClips[0].slice(0,3), [
+      "clip-12345678", "customer-123", "provider-task-01"
+    ]);
+    assert.match(db.insertedClips[0][3], /^\\d{4}-\\d{2}-\\d{2}T/);
   } finally {
     globalThis.fetch = originalFetch;
   }
