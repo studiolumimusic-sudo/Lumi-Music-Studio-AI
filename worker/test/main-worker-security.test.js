@@ -80,9 +80,12 @@ const ownerTestDb = {
             if (sql.includes("lumi_schema_migrations")) return { ready: 1 };
             if (sql.includes("FROM lumi_accounts")) return { account_id: "lumi-owner-v1" };
             if (sql.includes("FROM lumi_account_sessions")) {
-              const [hash, version, now] = values;
+              const versioned = sql.includes("s.auth_version = ?");
+              const [hash, versionOrNow, maybeNow] = values;
+              const version = versioned ? versionOrNow : null;
+              const now = versioned ? maybeNow : versionOrNow;
               const row = ownerSessions.get(hash);
-              if (!row || row.auth_version !== version || row.revoked_at || row.expires_at <= now) return null;
+              if (!row || (versioned && row.auth_version !== version) || row.revoked_at || row.expires_at <= now) return null;
               return {
                 account_id: "lumi-owner-v1",
                 display_name: "Lumi Owner",
