@@ -68,7 +68,7 @@ if (!html.includes('id="lumiInstallButton"') ||
 }
 
 if (!html.includes("async function loadCredits(engineId=\"musicapi\")") ||
-    !html.includes('if(lumiAccountRole!=="customer"||!lumiSessionToken)') ||
+    !html.includes('!lumiSessionToken||!["owner","customer"].includes(lumiAccountRole)') ||
     !html.includes('data.source!=="lumi"') ||
     !html.includes("/api/music/credits?engine_id=") ||
     html.includes("A geração para contas de cliente ainda não está habilitada")) {
@@ -79,7 +79,7 @@ if (!html.includes("Separar voz + instrumental (30 créditos)") ||
     !html.includes("provider_cost_consent=true") ||
     !html.includes("lumiPendingAudio:") ||
     !html.includes("Downloads e exportações finais permanecem reservados.") ||
-    !html.includes("O saldo do fornecedor permanece reservado para a etapa final")) {
+    !html.includes("Esta consulta não consome créditos.") || !html.includes("Atualizar saldo de créditos")) {
   throw new Error("Stem processing must use explicit Owner consent or customer Lumi credits, while final downloads stay deferred.");
 }
 
