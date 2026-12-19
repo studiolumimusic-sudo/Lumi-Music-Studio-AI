@@ -1191,12 +1191,15 @@ function renderIdeas(){
  });
 }
 // ===== LOCAL AUDIO EDITOR (no upload, no provider credits) =====
-let lumiEditorBuffer=null,lumiEditorSourceName="",lumiEditorOutputUrl="";
+let lumiEditorBuffer=null,lumiEditorSourceName="",lumiEditorOutputUrl="",lumiEditorOutputBlob=null;
 const editorFile=document.getElementById("audioEditorFile");
 editorFile?.addEventListener("change",async()=>{
  const file=editorFile.files?.[0];if(!file)return;
  const status=document.getElementById("audioEditorStatus");
- lumiEditorBuffer=null;
+ lumiEditorBuffer=null;lumiEditorOutputBlob=null;
+ if(lumiEditorOutputUrl){URL.revokeObjectURL(lumiEditorOutputUrl);lumiEditorOutputUrl="";}
+ document.getElementById("audioEditorPreview").hidden=true;
+ document.getElementById("audioEditorDownload").hidden=true;
  if(file.size>25*1024*1024){status.textContent="Ficheiro superior a 25 MB. Escolha um áudio menor para proteger a memória do iPhone.";editorFile.value="";return;}
  status.textContent="A preparar o áudio neste dispositivo...";
  let context;
@@ -1259,11 +1262,26 @@ document.getElementById("audioEditorProcess")?.addEventListener("click",async()=
   source.connect(gain);gain.connect(offline.destination);source.start(0,start,duration);
   const rendered=await offline.startRendering(),blob=lumiEncodeWav(rendered);
   if(lumiEditorOutputUrl)URL.revokeObjectURL(lumiEditorOutputUrl);
+  lumiEditorOutputBlob=blob;
   lumiEditorOutputUrl=URL.createObjectURL(blob);
   const preview=document.getElementById("audioEditorPreview");preview.src=lumiEditorOutputUrl;preview.hidden=false;
   const download=document.getElementById("audioEditorDownload");download.href=lumiEditorOutputUrl;download.download=(lumiEditorSourceName.replace(/\.[^.]+$/,"")||"lumi-audio")+"-editado.wav";download.hidden=false;
   status.textContent="Edição concluída: "+duration.toFixed(1)+" segundos · WAV · "+Math.round(blob.size/1024)+" KB. O original não foi alterado.";
  }catch(error){status.textContent="A edição não foi concluída: "+error.message+". O ficheiro original permanece intacto.";}
+});
+document.getElementById("audioEditorDownload")?.addEventListener("click",async(event)=>{
+ if(!lumiEditorOutputBlob)return;
+ const download=document.getElementById("audioEditorDownload");
+ const file=new File([lumiEditorOutputBlob],download.download||"lumi-audio-editado.wav",{type:"audio/wav"});
+ if(navigator.canShare?.({files:[file]})&&navigator.share){
+  event.preventDefault();
+  try{
+   await navigator.share({files:[file],title:"Áudio editado no Lumi"});
+   document.getElementById("audioEditorStatus").textContent="Partilha aberta. No iPhone, escolha “Guardar em Ficheiros” para conservar o WAV.";
+  }catch(error){
+   if(error.name!=="AbortError")document.getElementById("audioEditorStatus").textContent="Não foi possível abrir a partilha. O WAV continua disponível no botão de guardar.";
+  }
+ }
 });
 
 renderProjects();renderIdeas();renderGeneratedSongs();restoreLumiAudioLibrary();
