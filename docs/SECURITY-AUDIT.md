@@ -190,3 +190,14 @@ O GitHub Actions executou o workflow **Lumi quality checks**, run `50451071072`,
 - Smoke test contra API implantada: ignorado porque o evento foi `pull_request`; não foi executado teste dinâmico de produção.
 
 Este resultado valida o CI do PR, mas não substitui a revisão dos bloqueadores listados acima nem prova que as configurações de produção estejam corretas.
+
+## Etapa seguinte — base reutilizável para sessões do proprietário
+
+Foi adicionada em `worker/src/account-auth.js` uma camada explícita de helpers para criar, resolver e revogar sessões do proprietário. Ela reutiliza a tabela `lumi_account_sessions`, que já armazena apenas o hash SHA-256 do token, a conta associada, a expiração e a data de revogação. A identidade owner `lumi-owner-v1` já é criada pela migração `0002_lumi_accounts_and_billing`, portanto não foi criada uma tabela redundante nem uma migração nova.
+
+Também foi adicionado `worker/test/owner-session.test.js` com testes para criação/identidade da sessão, logout com revogação e falha fechada quando a conta owner não está disponível.
+
+**Importante: esta etapa ainda é apenas a base de implementação.** O Worker principal ainda precisa ser ligado a esses helpers no fluxo de login, verificação e logout; até essa integração, o token HMAC stateless legado continua ativo e o achado S1 permanece aberto. O teste novo ainda não tem resultado de CI associado ao commit atual. Não considerar a sessão owner corrigida nem fazer deploy com base apenas nestes helpers.
+
+A próxima alteração deverá integrar o fluxo completo, atualizar os testes do Worker para sessões D1 e só então considerar S1 resolvido. Nenhuma chamada ao fornecedor, consulta de saldo ou geração foi feita nesta etapa.
+
