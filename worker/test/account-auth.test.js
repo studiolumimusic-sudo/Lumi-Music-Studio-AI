@@ -39,12 +39,13 @@ test("opaque account tokens have high entropy and are stored only as SHA-256 dig
 test("account sessions persist only token hashes and resolve account-scoped identity", async () => {
   let inserted = null;
   let lookup = null;
+  const updates = [];
   const db = {
     prepare(sql) {
       return {
         bind(...values) {
           return {
-            async run() { inserted = { sql, values }; return { success: true }; },
+            async run() { if (sql.includes("INSERT INTO lumi_account_sessions")) inserted = { sql, values }; else updates.push({ sql, values }); return { success: true }; },
             async first() {
               lookup = { sql, values };
               return {
@@ -68,13 +69,17 @@ test("account sessions persist only token hashes and resolve account-scoped iden
   assert.ok(session.token);
   assert.equal(inserted.values[0], await hashToken(session.token));
   assert.notEqual(inserted.values[0], session.token);
-  assert.equal(session.expiresAt, "2026-12-19T08:00:00.000Z");
+  assert.equal(session.expiresAt, "2027-01-18T00:00:00.000Z");
   const account = await resolveAccountSession(db, session.token, now);
   assert.equal(account.id, "customer-123");
   assert.equal(account.role, "customer");
   assert.equal(account.internalCreditsUnlimited, false);
   assert.equal(account.creditBalance, 55);
   assert.equal(lookup.values[0], await hashToken(session.token));
+  assert.equal(updates.length, 1);
+  assert.match(updates[0].sql, /UPDATE lumi_account_sessions SET expires_at/);
+  assert.equal(updates[0].values[0], "2027-01-18T00:00:00.000Z");
+  assert.equal(updates[0].values[1], await hashToken(session.token));
 });
 
 test("customer invitation is bound to a normalized email and is single-use", async () => {
