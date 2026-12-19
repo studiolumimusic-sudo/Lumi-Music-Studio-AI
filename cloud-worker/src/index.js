@@ -10,6 +10,28 @@ async function authorized(request, env) {
   return accountId?{ok:true,accountId}:{ok:false,reason:"AUTH_ACCOUNT_ID_MISSING"};
  }catch{return {ok:false,reason:"AUTH_SERVICE_BINDING_FAILED"};}
 }
+async function readBodyLimited(request,maxBytes){
+ const declaredLength=Number(request.headers.get("Content-Length"));
+ if(Number.isFinite(declaredLength)&&declaredLength>maxBytes)return {tooLarge:true,text:""};
+ if(!request.body)return {tooLarge:false,text:""};
+ const reader=request.body.getReader();
+ const chunks=[];
+ let total=0;
+ while(true){
+  const part=await reader.read();
+  if(part.done)break;
+  total+=part.value.byteLength;
+  if(total>maxBytes){
+   try{await reader.cancel();}catch{}
+   return {tooLarge:true,text:""};
+  }
+  chunks.push(part.value);
+ }
+ const bytes=new Uint8Array(total);
+ let offset=0;
+ for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+ return {tooLarge:false,text:new TextDecoder().decode(bytes)};
+}
 function json(data,status=200){
  return new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Methods":"GET, POST, DELETE, OPTIONS","Access-Control-Allow-Headers":"Content-Type, Authorization","Vary":"Origin"}});
 }
@@ -20,7 +42,7 @@ export default {
   if(origin!==ORIGIN)return json({error:"Origem não autorizada."},403);
   const parts=new URL(request.url).pathname.split("/").filter(Boolean);
   const deletionList=parts.length===3&&parts[0]==="api"&&parts[1]==="cloud"&&parts[2]==="deletions"&&request.method==="GET";
-  const libraryRoute=parts.length>=3&&parts.length<=4&&parts[0]==="api"&&parts[1]==="cloud"&&["projects","ideas"].includes(parts[2])&&(parts[3]===undefined||/^[A-Za-z0-9_-]{1,100}$/.test(parts[3]))&&["GET","POST","DELETE"].includes(request.method);
+  const libraryRoute=parts[0]==="api"&&parts[1]==="cloud"&&["projects","ideas"].includes(parts[2])&&((parts.length===3&&["GET","POST"].includes(request.method))||(parts.length===4&&request.method==="DELETE"&&/^[A-Za-z0-9_-]{1,100}$/.test(parts[3])));
   if(!deletionList&&!libraryRoute)return json({error:"Rota não encontrada."},404);
   const auth=await authorized(request,env);
   if(!auth.ok)return json({error:"Acesso protegido. Entre novamente no Lumi."},401);
@@ -36,8 +58,9 @@ export default {
     return json({ok:true,items:(result.results||[]).map(row=>({id:row.id,payload:JSON.parse(row.payload),updatedAt:row.updated_at}))});
    }
    if(request.method==="POST"){
-    const raw=await request.text();
-    if(raw.length>150000)return json({error:"Registro muito grande."},413);
+    const limitedBody=await readBodyLimited(request,150000);
+    if(limitedBody.tooLarge)return json({error:"Registro muito grande."},413);
+    const raw=limitedBody.text;
     let body;try{body=JSON.parse(raw)}catch{return json({error:"JSON inválido."},400)}
     if(!body||typeof body!=="object"||Array.isArray(body)||!body.payload||typeof body.payload!=="object"||Array.isArray(body.payload))return json({error:"Envie um registro válido."},400);
     const id=typeof body.id==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(body.id)?body.id:crypto.randomUUID();
