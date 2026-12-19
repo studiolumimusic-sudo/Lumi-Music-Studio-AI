@@ -1,0 +1,12 @@
+{
+  "name": "lumi-music-studio-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check worker/src/index.js && node --check cloud-worker/src/index.js && node --check scripts/check-frontend.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
