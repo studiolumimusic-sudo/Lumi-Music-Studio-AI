@@ -1822,25 +1822,31 @@ let lumiLatestVoiceBlob=null,lumiLatestVoiceName="lumi-voice-recording.webm";
 const lumiGeneratedAudioUrls=new Map();
 async function restoreLumiAudioLibrary(){
  try{
+  for(const url of lumiGeneratedAudioUrls.values())URL.revokeObjectURL(url);
+  lumiGeneratedAudioUrls.clear();
+  lumiLatestVoiceBlob=null;
+  const player=document.getElementById("voicePlayer");
+  if(player){if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);player.removeAttribute("src");delete player.dataset.url;player.load();}
+  const downloadLink=document.getElementById("voiceDownload");if(downloadLink)downloadLink.hidden=true;
+  const voiceStatus=document.getElementById("voiceStatus");if(voiceStatus)voiceStatus.textContent="Ainda não há gravações do Voice Lab nesta conta.";
   const records=await listLumiAudioRecords();
   const generatedRecords=records.filter(x=>x.module==="generated"&&x.blob);
-  generatedRecords.forEach(record=>{const oldUrl=lumiGeneratedAudioUrls.get(record.id);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.set(record.id,URL.createObjectURL(record.blob));});
+  generatedRecords.forEach(record=>lumiGeneratedAudioUrls.set(record.id,URL.createObjectURL(record.blob)));
   if(generatedRecords.length)renderGeneratedSongs();
   const voiceRecords=records.filter(x=>x.module==="voice"&&x.blob).sort((a,b)=>new Date(b.savedAt||0)-new Date(a.savedAt||0));
   if(voiceRecords.length){
-   const latest=voiceRecords[0],player=document.getElementById("voicePlayer");
-   if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
+   const latest=voiceRecords[0];
    const url=URL.createObjectURL(latest.blob);player.src=url;player.dataset.url=url;
    lumiLatestVoiceBlob=latest.blob;lumiLatestVoiceName=latest.name||"lumi-voice-recording.webm";
-   const link=document.getElementById("voiceDownload");link.hidden=false;
-   document.getElementById("voiceStatus").textContent=voiceRecords.length+" áudio(s) do Voice Lab recuperado(s) neste dispositivo. Mais recente: "+latest.name;
+   if(downloadLink)downloadLink.hidden=false;
+   if(voiceStatus)voiceStatus.textContent=voiceRecords.length+" áudio(s) do Voice Lab recuperado(s) nesta conta. Mais recente: "+latest.name;
   }
   const mixerRecords=records.filter(x=>x.module==="mixer"&&x.blob).sort((a,b)=>new Date(a.savedAt||0)-new Date(b.savedAt||0)).slice(-4);
   const host=document.getElementById("mixerTracks");host.replaceChildren();mixerCount=0;
   if(mixerRecords.length)mixerRecords.forEach(record=>addMixerTrack(record));
   else addMixerTrack();
   const status=document.getElementById("mixerStatus");
-  if(mixerRecords.length)status.textContent=mixerRecords.length+" faixa(s) recuperada(s) do armazenamento local.";
+  if(status)status.textContent=mixerRecords.length?mixerRecords.length+" faixa(s) recuperada(s) do armazenamento local desta conta.":"Ainda não há faixas do Mixer nesta conta.";
   renderGeneratedSongs();
  }catch(error){
   const status=document.getElementById("backupStatus");
