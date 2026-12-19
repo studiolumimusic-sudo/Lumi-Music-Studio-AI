@@ -1,4 +1,4 @@
-const CACHE_NAME = "lumi-shell-v4";
+const CACHE_NAME = "lumi-shell-v5";
 const SHELL_URLS = ["./", "./index.html", "./manifest.webmanifest", "./icons/lumi-icon.svg", "./icons/lumi-icon-192.png", "./icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (event) => {

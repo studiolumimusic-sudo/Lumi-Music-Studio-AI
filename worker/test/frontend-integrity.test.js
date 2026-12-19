@@ -172,7 +172,7 @@ test("PWA shell does not cache API, cross-origin, or write requests", async () =
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /url\.origin !== self\.location\.origin/);
   assert.match(worker, /request\.mode === "navigate"/);
-  assert.match(worker, /lumi-shell-v4/);
+  assert.match(worker, /lumi-shell-v5/);
   assert.equal(manifest.display, "standalone");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
 });
@@ -216,4 +216,21 @@ test("Voice Lab releases microphone tracks on startup failure and prevents overl
   assert.match(html, /lumiRecorder\.onstop=\(\)=>\{[\s\S]*?lumiRecordingStream=null;[\s\S]*?recordStart'\)\.disabled=false/);
   assert.match(html, /if\(lumiRecorder&&lumiRecorder\.state!=='inactive'\)\{\s*stopButton\.disabled=true;\s*lumiRecorder\.stop\(\);/);
   assert.match(html, /Não foi possível iniciar a gravação/);
+});
+
+test("home player exposes playlist controls, media session and accessible motion states", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /class="lumi-home-player"/);
+  assert.match(html, /id="lumiPlayerQueue"/);
+  assert.match(html, /id="lumiPlayerToggle"/);
+  assert.match(html, /id="lumiPlayerSeek"/);
+  assert.match(html, /id="lumiPlayerVolume"/);
+  assert.match(html, /navigator\.mediaSession\.setActionHandler/);
+  assert.match(html, /previoustrack/);
+  assert.match(html, /nexttrack/);
+  assert.match(html, /lumiPlayerSource/);
+  assert.match(html, /lumiPlayerUpdateQueue/);
+  assert.match(html, /prefers-reduced-motion:reduce/);
+  assert.match(html, /--lumi-body:#d5dbe3/);
+  assert.match(html, /font-family:Inter,-apple-system,BlinkMacSystemFont/);
 });
