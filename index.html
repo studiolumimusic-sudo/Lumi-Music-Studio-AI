@@ -1841,7 +1841,7 @@ document.getElementById('stopMixer')?.addEventListener('click',()=>{
    if(mixDuration>120)throw new Error("A mixagem pode ter no máximo dois minutos nesta versão. Ajuste os recortes das faixas.");
    const sampleRate=44100,outputChannels=2,frames=Math.max(1,Math.ceil(mixDuration*sampleRate));
    const estimatedWorkingBytes=frames*outputChannels*6;
-   if(estimatedWorkingBytes>64*1024*1024)throw new Error("A mixagem excede o limite de memória. Escolha trechos menores.");
+   if(estimatedWorkingBytes>64*1024*1024||decodedMemory+estimatedWorkingBytes>96*1024*1024)throw new Error("A memória combinada das faixas e da mixagem excede o limite seguro deste dispositivo. Escolha trechos menores ou reduza o número de faixas.");
    status.textContent="A misturar "+tracks.length+" faixa(s) localmente. Mantenha esta página aberta...";
    const offline=new OfflineContext(outputChannels,frames,sampleRate);
    for(const track of tracks){
@@ -2018,7 +2018,8 @@ document.getElementById("audioEditorProcess")?.addEventListener("click",async()=
  try{
   const sourceBuffer=lumiEditorBuffer,sampleRate=Math.min(sourceBuffer.sampleRate,44100),outputChannels=Math.min(2,sourceBuffer.numberOfChannels),frames=Math.max(1,Math.ceil(duration*sampleRate));
   const estimatedWorkingBytes=frames*outputChannels*6;
-  if(estimatedWorkingBytes>64*1024*1024)throw new Error("O trecho excede o limite de memória. Selecione uma parte menor do áudio.");
+  const decodedMemory=sourceBuffer.length*sourceBuffer.numberOfChannels*4;
+   if(estimatedWorkingBytes>64*1024*1024||decodedMemory+estimatedWorkingBytes>96*1024*1024)throw new Error("A memória combinada do áudio e do processamento excede o limite seguro deste dispositivo. Selecione um trecho menor.");
   const offline=new OfflineContext(outputChannels,frames,sampleRate);
   const source=offline.createBufferSource();source.buffer=sourceBuffer;
   const gain=offline.createGain(),maxGain=volume/100;
