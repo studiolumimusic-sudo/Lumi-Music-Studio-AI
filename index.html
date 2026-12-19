@@ -943,7 +943,7 @@ async function loadEngineCatalog(){
    message.setAttribute("role", "alert");
   };
   button.disabled = true;
-  button.textContent = "Verificando...";
+  button.querySelector("span").textContent = "Verificando...";
   showAccessMessage("Verificando senha no servidor...");
   try {
    const response = await fetch(LUMI_API_BASE + "/api/auth/check", {
