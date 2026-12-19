@@ -7,6 +7,7 @@ function makeEnv(limit = () => ({ success: true })) {
   return {
     env: {
       MUSICAPI_KEY: "test-key",
+      ALLOWED_ORIGIN: "https://studiolumimusic-sudo.github.io",
       LUMI_ACCESS_PASSWORD: "correct-test-password",
       CREATE_RATE_LIMITER: {
         async limit({ key }) {
