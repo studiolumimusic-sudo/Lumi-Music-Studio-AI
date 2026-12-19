@@ -113,9 +113,15 @@ test("Owner profile loads once after login and also after session restoration", 
   assert.ok(loginStart >= 0 && restoreStart > loginStart && profileStart > restoreStart);
   const customerLoginStart = html.indexOf('document.getElementById("customerLoginForm")');
   const loginSection = html.slice(loginStart, customerLoginStart);
+  const customerSection = html.slice(customerLoginStart, restoreStart);
   const restoreSection = html.slice(restoreStart, profileStart);
   assert.ok(customerLoginStart > loginStart && customerLoginStart < restoreStart);
   assert.equal((loginSection.match(/loadAccountProfile\(\);/g) || []).length, 1);
+  assert.match(loginSection, /await switchLumiAccountWorkspace\(\)/);
+  assert.ok(loginSection.indexOf("await switchLumiAccountWorkspace()") < loginSection.indexOf('getElementById("accessGate").remove()'));
+  assert.match(customerSection, /await switchLumiAccountWorkspace\(\)/);
+  assert.ok(customerSection.indexOf("await switchLumiAccountWorkspace()") < customerSection.indexOf('getElementById("accessGate").remove()'));
+  assert.match(restoreSection, /await switchLumiAccountWorkspace\(\)/);
   assert.match(restoreSection, /loadAccountProfile\(\);/);
   assert.match(html, /individualCustomerAccountsEnabled===true/);
   assert.match(html, /Contas individuais de clientes ainda não estão ativas/);
