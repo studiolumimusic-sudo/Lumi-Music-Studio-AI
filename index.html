@@ -644,11 +644,29 @@ nav button.is-current:after{
   <div class="lumi-entry-divider" aria-hidden="true"><i></i></div>
   <p class="lumi-entry-caption">O teu espaço. A tua identidade sonora.</p>
   <form id="accessForm" class="lumi-entry-form">
-   <label class="lumi-entry-label" for="accessPassword">ACESSO PRIVADO AO ESTÚDIO</label>
-   <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Senha do estúdio" required>
-   <button id="accessButton" type="submit" class="lumi-entry-button"><span>Entrar no estúdio</span><b aria-hidden="true">↗</b></button>
+   <label class="lumi-entry-label" for="accessPassword">ACESSO DO PROPRIETÁRIO</label>
+   <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Senha Owner" required>
+   <button id="accessButton" type="submit" class="lumi-entry-button"><span>Entrar como Owner</span><b aria-hidden="true">↗</b></button>
   </form>
-  <p id="accessMessage" class="notice lumi-entry-message" role="status" aria-live="polite">Área privada. O acesso é protegido por senha.</p>
+  <details class="lumi-entry-customer">
+   <summary>Sou cliente do Lumi</summary>
+   <form id="customerLoginForm" class="lumi-entry-form">
+    <label for="customerEmail">E-mail da conta</label><input id="customerEmail" type="email" autocomplete="username" required placeholder="teu@email.com">
+    <label for="customerPassword">Senha da conta</label><input id="customerPassword" type="password" autocomplete="current-password" minlength="12" required placeholder="Senha pessoal">
+    <button type="submit" class="lumi-entry-button"><span>Entrar na minha conta</span><b aria-hidden="true">↗</b></button>
+   </form>
+   <details>
+    <summary>Tenho um convite para criar conta</summary>
+    <form id="customerRegisterForm" class="lumi-entry-form">
+     <label for="registerInvite">Código de convite</label><input id="registerInvite" required autocomplete="off" placeholder="Código enviado pelo Lumi">
+     <label for="registerName">Nome</label><input id="registerName" required minlength="2" maxlength="80" placeholder="Teu nome">
+     <label for="registerEmail">E-mail</label><input id="registerEmail" type="email" required maxlength="254" placeholder="teu@email.com">
+     <label for="registerPassword">Criar senha (mínimo 12 caracteres)</label><input id="registerPassword" type="password" required minlength="12" maxlength="128" autocomplete="new-password">
+     <button type="submit" class="lumi-entry-button"><span>Criar conta</span><b aria-hidden="true">↗</b></button>
+    </form>
+   </details>
+  </details>
+  <p id="accessMessage" class="notice lumi-entry-message" role="status" aria-live="polite">Área privada. O acesso do proprietário e as contas de clientes são separados.</p>
   <p class="lumi-entry-foot">CREATE · PRODUCE · FEEL · SHARE</p>
  </div>
 </div>
@@ -805,7 +823,17 @@ nav button.is-current:after{
   <div class="module" style="cursor:default"><h3>Show Mode</h3><p>Organização de entregas Full Mix, instrumental, voz principal e backing vocals; depende de stems compatíveis.</p><span class="gold">Em desenvolvimento · não disponível</span></div>
   <div class="module" style="cursor:default"><h3>Multi-Engine</h3><p>Arquitetura preparada para vários motores; neste momento, apenas MusicAPI Sonic está ativo. Outros fornecedores aguardam análise de integração, custos e licenças.</p><span class="gold">Estrutura preparada · 1 motor ativo</span></div>
  </div>
- <p class="notice" style="margin-top:14px"><strong>Outras etapas:</strong> a mixagem WAV local está implementada, mas ainda precisa de validação prática no iPhone. A integração avançada entre módulos e as ferramentas profissionais de masterização continuam em desenvolvimento. Nenhuma função paga será testada sem confirmação e créditos disponíveis.</p>
+ <div id="ownerAdminPanel" class="panel" hidden style="margin-top:18px">
+   <h3>Owner Console · Gestão de contas</h3>
+   <p>Cria convites, aprova clientes e atribui créditos Lumi. Os planos pagos e o checkout continuam desativados nesta fase.</p>
+   <label for="inviteEmail">E-mail do cliente (opcional, recomendado)</label>
+   <input id="inviteEmail" type="email" maxlength="254" placeholder="cliente@email.com">
+   <button type="button" id="createInviteButton">Criar convite de cliente</button>
+   <p id="inviteStatus" class="notice" role="status">Os convites são de utilização única e expiram em sete dias.</p>
+   <button type="button" id="refreshAccountsButton">Atualizar lista de clientes</button>
+   <div id="accountAdminList" class="notice" aria-live="polite">A lista de contas será carregada ao abrir a consola Owner.</div>
+  </div>
+<p class="notice" style="margin-top:14px"><strong>Outras etapas:</strong> a mixagem WAV local está implementada, mas ainda precisa de validação prática no iPhone. A integração avançada entre módulos e as ferramentas profissionais de masterização continuam em desenvolvimento. Nenhuma função paga será testada sem confirmação e créditos disponíveis.</p>
 </div>
 </section>
 <div class="lumi-signature" aria-label="Assinatura de autoria: Afonso Daniel">
