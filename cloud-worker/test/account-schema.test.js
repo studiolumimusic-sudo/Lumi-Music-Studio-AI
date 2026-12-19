@@ -54,3 +54,13 @@ test("account schema records its applied version for guarded activation", () => 
   assert.match(migration, /CREATE TABLE IF NOT EXISTS lumi_schema_migrations/);
   assert.match(migration, /VALUES \('0002_lumi_accounts_and_billing'\)/);
 });
+
+const ownerSessionMigration = await readFile(
+  new URL("../migrations/0003_owner_session_auth_version.sql", import.meta.url),
+  "utf8"
+);
+
+test("Owner sessions carry a version that can invalidate all sessions after password rotation", () => {
+  assert.match(ownerSessionMigration, /ADD COLUMN auth_version INTEGER NOT NULL DEFAULT 1/);
+  assert.match(ownerSessionMigration, /'0003_owner_session_auth_version'/);
+});
