@@ -660,7 +660,7 @@ test("Owner generation reaches the provider only after explicit cost consent", a
       }
     );
     assert.equal(duplicate.status, 409);
-    assert.equal((await duplicate.json()).code, "DUPLICATE_OR_UNAVAILABLE_OWNER_GENERATION_LEDGER");
+    assert.equal((await duplicate.json()).code, "OWNER_GENERATION_REQUEST_NOT_RESERVED");
   } finally {
     globalThis.fetch = originalFetch;
   }
