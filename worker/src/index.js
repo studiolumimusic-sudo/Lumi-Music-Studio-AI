@@ -183,7 +183,7 @@ export default {
       }
       try {
         const session = await createOwnerSession(env.LUMI_DB);
-        return json({ok:true,token:session.token,expiresAt:session.expiresAt},200,origin);
+        return json({ok:true,token:session.token,expiresAt:Math.floor(new Date(session.expiresAt).getTime()/1000)},200,origin);
       } catch {
         return json({error:"Não foi possível criar uma sessão segura do proprietário."},503,origin);
       }
