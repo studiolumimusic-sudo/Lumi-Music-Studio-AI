@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
-import { hashToken } from "../src/account-auth.js";
 
 function makeOwnerDb() {
   const sessions = new Map();
