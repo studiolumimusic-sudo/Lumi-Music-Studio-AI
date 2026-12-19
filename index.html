@@ -1400,6 +1400,7 @@ nav button.is-current:after{display:none}
 <div class="lumi-visualizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <button class="lumi-hero-cta" onclick="newProject()"><span>Entrar no universo Lumi</span><b aria-hidden="true">↗</b></button>
 <p class="lumi-hero-footnote">CREATE&nbsp; · &nbsp;PRODUCE&nbsp; · &nbsp;FEEL&nbsp; · &nbsp;SHARE</p>
+<button type="button" id="homeLogoutButton" hidden style="margin:10px auto 0;background:transparent;border:1px solid rgba(214,177,91,.32);color:#e8dfcf;padding:8px 16px;border-radius:999px;font-size:12px">Terminar sessão</button>
 </div>
 </div>
 <section class="lumi-home-player" aria-label="Tocador de música">
@@ -1961,16 +1962,17 @@ async function restoreLumiSession() {
 }
 restoreLumiSession();
 
-document.getElementById("logoutButton")?.addEventListener("click",async()=>{
- const button=document.getElementById("logoutButton");
- button.disabled=true;
+async function performLumiLogout(button){
+ if(button)button.disabled=true;
  try{
   await fetch(LUMI_API_BASE+"/api/auth/logout",{method:"POST",headers:{"Authorization":"Bearer "+lumiSessionToken}});
  }catch(_){}
  lumiSessionToken="";
  try{localStorage.removeItem("lumiSessionToken");sessionStorage.removeItem("lumiSessionToken");}catch(_){}
  window.location.reload();
-});
+}
+document.getElementById("logoutButton")?.addEventListener("click",event=>performLumiLogout(event.currentTarget));
+document.getElementById("homeLogoutButton")?.addEventListener("click",event=>performLumiLogout(event.currentTarget));
 
 async function ownerApi(path,method="GET",body=null){
  const response=await fetch(LUMI_API_BASE+path,{
@@ -2044,7 +2046,9 @@ document.getElementById("refreshAccountsButton")?.addEventListener("click",loadA
 async function loadAccountProfile(){
  const display=document.getElementById('accountStatus');
  const logoutButton=document.getElementById("logoutButton");
+ const homeLogoutButton=document.getElementById("homeLogoutButton");
  if(logoutButton)logoutButton.hidden=false;
+ if(homeLogoutButton)homeLogoutButton.hidden=false;
  if(!display||!lumiSessionToken)return;
  display.textContent='A verificar o perfil de acesso...';
  try{
