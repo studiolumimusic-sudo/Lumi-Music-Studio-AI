@@ -83,8 +83,6 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
     }
 
-    if (!env.MUSICAPI_KEY) return json({ error: "Backend não configurado: segredo ausente." }, 503);
-
     const url = new URL(request.url);
     // Health checks may be opened directly in a browser, which sends no Origin header.
     // Keep this read-only endpoint public; music routes below still require the exact allowed origin.
@@ -134,17 +132,15 @@ export default {
       return json({ ok: true, engines: engines.list() }, 200, origin);
     }
 
-    // Read-only balance check. This endpoint never starts a paid task.
+    // Read-only balance lookup delegated to the selected engine adapter.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
-      try {
-        const upstream = await fetch(MUSICAPI_BASE + "/get-credits", {
-          headers: { "Authorization": "Bearer " + env.MUSICAPI_KEY }
-        });
-        const data = await upstream.json().catch(() => ({}));
-        return json(data, upstream.status, origin);
-      } catch {
-        return json({ error: "Não foi possível consultar o saldo de créditos." }, 502, origin);
+      const engineId = url.searchParams.get("engine_id") || "musicapi";
+      const result = await engines.getCredits(engineId);
+      if (!result.ok) {
+        const status = result.httpStatus || (result.code === "ENGINE_NOT_FOUND" ? 404 : 503);
+        return json({ error: "Não foi possível consultar o saldo do motor selecionado.", code: result.code }, status, origin);
       }
+      return json(result.data, result.httpStatus || 200, origin);
     }
 
     if (url.pathname === "/api/music/create" && request.method === "POST") {
@@ -272,15 +268,13 @@ export default {
 
     const taskMatch = url.pathname.match(/^\/api\/music\/task\/([A-Za-z0-9-]+)$/);
     if (taskMatch && request.method === "GET") {
-      try {
-        const upstream = await fetch(MUSICAPI_BASE + "/sonic/task/" + encodeURIComponent(taskMatch[1]), {
-          headers: { "Authorization": "Bearer " + env.MUSICAPI_KEY }
-        });
-        const data = await upstream.json().catch(() => ({}));
-        return json(data, upstream.status, origin);
-      } catch {
-        return json({ error: "Não foi possível consultar a tarefa na MusicAPI." }, 502, origin);
+      const engineId = url.searchParams.get("engine_id") || "musicapi";
+      const result = await engines.getTask(engineId, taskMatch[1]);
+      if (!result.ok) {
+        const status = result.httpStatus || (result.code === "ENGINE_NOT_FOUND" ? 404 : 503);
+        return json({ error: "Não foi possível consultar a tarefa no motor selecionado.", code: result.code }, status, origin);
       }
+      return json(result.data, result.httpStatus || 200, origin);
     }
 
     return json({ error: "Rota não encontrada." }, 404, origin);
