@@ -257,7 +257,7 @@ export default {
     }
 
     if (url.pathname === "/api/admin/accounts" && request.method === "GET") {
-      if (!env.LUMI_DB) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      if (!(await accountSchemaReady(env))) return json({error:"A administração de contas ainda não está configurada."},503,origin);
       const status = url.searchParams.get("status");
       const validStatus = ["pending","active","suspended"].includes(status) ? status : null;
       const query = validStatus
@@ -271,7 +271,7 @@ export default {
 
     const accountAdminMatch = url.pathname.match(/^\/api\/admin\/accounts\/([A-Za-z0-9-]{36})\/(activate|suspend|credits)$/);
     if (accountAdminMatch && request.method === "POST") {
-      if (!env.LUMI_DB) return json({error:"A administração de contas ainda não está configurada."},503,origin);
+      if (!(await accountSchemaReady(env))) return json({error:"A administração de contas ainda não está configurada."},503,origin);
       const targetId = accountAdminMatch[1];
       const action = accountAdminMatch[2];
       if (action === "activate" || action === "suspend") {
