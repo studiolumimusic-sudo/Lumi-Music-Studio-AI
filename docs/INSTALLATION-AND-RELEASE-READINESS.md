@@ -37,7 +37,7 @@ Abrir o endereço HTTPS num navegador compatível, como Chrome ou Edge, e usar a
 - A interface tem safe areas, navegação móvel, alvos de toque, foco visível e suporte a \`prefers-reduced-motion\`.
 - O botão de instalação apresenta o prompt nativo quando o navegador emite `beforeinstallprompt`, trata a escolha do utilizador e confirma a instalação por `appinstalled`; no iPhone, apresenta as instruções de Safari (Partilhar → Adicionar à Tela de Início), pois o Safari iOS não usa o mesmo prompt Chromium.
 - O script de verificação estática valida sintaxe do JavaScript inline, manifesto, existência dos ícones, metadados de instalação, prompt/estado de instalação, instruções iPhone, Service Worker e requisitos móveis básicos.
-- GitHub Actions run #221 passou no head \`e9f6b2a1e56ddea453dc82855e32ef3c35951839\`: sintaxe e 80 testes automatizados passaram. O smoke test de produção foi ignorado por ser pull_request.
+- GitHub Actions run #228 passou no head \`7532d7c903d72527be1ae7b31cb0a4533909dbc9\`: validação de sintaxe e testes automatizados concluídos com sucesso. O smoke test de produção foi ignorado por ser pull_request.
 
 ## O que ainda não foi validado
 
@@ -52,7 +52,7 @@ Abrir o endereço HTTPS num navegador compatível, como Chrome ou Edge, e usar a
 
 A configuração de Workers Builds observada para a Preview usa \`root_directory = /\`, enquanto a configuração de produção usa \`root_directory = worker\`; os builds recentes de Preview falharam. O Worker principal referencia o D1 de produção sem um \`preview_id\` separado. O Cloud Worker também referencia o mesmo D1 e usa Service Binding para o Worker principal. Não foi encontrada configuração Workers Builds própria para o Worker cloud.
 
-Não corrigir apenas a raiz de build para \`worker\`: isso pode ligar uma Preview aos recursos de produção. Antes de qualquer Preview, é necessário preparar D1 e autenticação isolados, configurar os dois Workers e verificar que nenhum secret, banco ou binding produtivo é reutilizado. Nenhuma configuração remota foi alterada nesta etapa.
+Não corrigir apenas a raiz de build para \`worker\`: isso pode ligar uma Preview aos recursos de produção. Antes de qualquer Preview, é necessário preparar D1 e autenticação isolados, configurar os dois Workers e verificar que nenhum secret, banco ou binding produtivo é reutilizado. Como medida temporária, os Preview builds do Worker principal e o auto-build desta branch foram desativados na configuração Workers Builds; produção, bindings e D1 permaneceram inalterados. O detalhe e a validação dessa pausa constam na secção abaixo.
 
 ## Migração e release
 
