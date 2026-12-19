@@ -23,7 +23,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /id="engineSelect"/);
   assert.match(html, /loadEngineCatalog/);
   assert.match(html, /engine_id:engineId/);
-  assert.doesNotMatch(html, /api\/music\/credits\?engine_id=/);
+  assert.match(html, /api\/music\/credits\?engine_id=/);\n  assert.match(html, /if\(lumiAccountRole!=="customer"\|\|!lumiSessionToken\)/);\n  assert.match(html, /data\.source!=="lumi"/);
   assert.match(html, /api\/music\/task\/.*engine_id=/);
   assert.match(html, /generationCost/);
   assert.match(html, /customerLoginForm/);
