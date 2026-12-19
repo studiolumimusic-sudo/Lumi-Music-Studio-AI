@@ -5,13 +5,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lumi Music Studio AI</title>
-<meta name="theme-color" content="#151515">
+<meta name="theme-color" content="#080809">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Lumi Studio">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/lumi-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="192x192" href="./icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="./icons/lumi-icon.svg">
 <style>
 .lumi-install-panel{margin:18px 0 22px;padding:16px 17px;text-align:left;border:1px solid rgba(214,177,91,.24);border-radius:14px;background:linear-gradient(145deg,rgba(214,177,91,.075),rgba(20,20,22,.82));}
 .lumi-install-panel h2{margin:3px 0 7px;color:#f0d58d;font-size:19px;letter-spacing:-.02em}
@@ -33,7 +33,8 @@
 html{scroll-behavior:smooth;scroll-padding-top:18px}
 body{margin:0;background:radial-gradient(ellipse at 50% -22%,rgba(214,177,91,.075),transparent 48%),var(--lumi-bg);color:var(--lumi-text);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
 header{position:relative;padding:25px clamp(18px,4vw,34px);background:rgba(21,21,23,.94);border-bottom:1px solid rgba(214,177,91,.32);box-shadow:0 8px 28px rgba(0,0,0,.16)}
-.logo{color:var(--lumi-gold-light);font-size:26px;font-weight:800;letter-spacing:5px;line-height:1.1}
+.logo{display:flex;align-items:center;gap:12px;color:var(--lumi-gold-light);font-size:26px;font-weight:800;letter-spacing:5px;line-height:1.1}
+.lumi-brand-mark{width:48px;height:48px;flex:0 0 48px;border-radius:13px;box-shadow:0 0 20px rgba(214,177,91,.16)}
 .logo small{display:block;font-size:9px;letter-spacing:2.3px;color:#b5afa4;margin-top:8px;font-weight:600}
 main{width:min(100%,1080px);margin:auto;padding:26px 24px calc(112px + env(safe-area-inset-bottom))}
 .hero,.panel,.module{background:linear-gradient(145deg,rgba(34,33,35,.96),rgba(22,22,25,.98));border:1px solid var(--lumi-line-soft);border-radius:var(--lumi-radius);padding:22px;margin-bottom:17px;box-shadow:0 12px 30px rgba(0,0,0,.12)}
@@ -78,7 +79,7 @@ pre{max-width:100%;overflow:auto}
  .grid{grid-template-columns:1fr;gap:12px}
  .hero,.panel,.module{padding:18px;border-radius:15px}
  header{padding:20px 17px}
- .logo{font-size:24px;letter-spacing:4px}
+ .logo{font-size:24px;letter-spacing:4px}.lumi-brand-mark{width:42px;height:42px;flex-basis:42px;border-radius:11px}
  .logo small{font-size:8px;letter-spacing:1.8px}
  nav{gap:6px;padding-left:9px;padding-right:9px}
  nav button{padding:10px 12px;font-size:11px}
@@ -708,7 +709,7 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 </head>
 <body>
 <header>
-<div class="logo">LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></div>
+<div class="logo"><img class="lumi-brand-mark" src="./icons/lumi-icon.svg" alt="" width="48" height="48"><span>LUMI<small>MUSIC STUDIO AI · WHERE PURPOSE MEETS MELODY</small></span></div>
 </header>
 <div id="accessGate" class="lumi-entry-gate">
  <div class="lumi-entry-frame" aria-hidden="true"></div>
@@ -2732,7 +2733,7 @@ function lumiPlayerSetSong(index,autoplay){
  document.getElementById("lumiPlayerTitle").textContent=song.title||"Música sem título";
  document.getElementById("lumiPlayerMeta").textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ")||"Produção Lumi";
  if(lumiPlayerStatus)lumiPlayerStatus.textContent="Pronta para reprodução. O áudio pode depender da disponibilidade do endereço original.";
- if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title||"Música Lumi",artist:"Lumi Music Studio",album:song.collection||"Minha playlist",artwork:[{src:new URL("./icons/lumi-icon-192.png",location.href).href,sizes:"192x192",type:"image/png"}]});}catch(_){}}
+ if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title||"Música Lumi",artist:"Lumi Music Studio",album:song.collection||"Minha playlist",artwork:[{src:new URL("./icons/lumi-icon.svg",location.href).href,sizes:"any",type:"image/svg+xml"}]});}catch(_){}}
  lumiPlayerUpdateQueue();
  if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir. Os controlos de mídia do dispositivo podem controlar esta faixa.";}).catch(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="Toque em reproduzir novamente. O navegador pode exigir uma interação direta para iniciar o áudio.";});
 }
