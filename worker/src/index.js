@@ -60,7 +60,7 @@ function allowedOrigin(request, env) {
   return origin && allowed && origin === allowed ? origin : "";
 }
  
-async function resolveRequestAccount(token, env) {
+export async function resolveRequestAccount(token, env) {
   if (!env.LUMI_DB) return null;
   try {
     const customerOrOwner = await resolveAccountSession(env.LUMI_DB, token);
@@ -68,7 +68,8 @@ async function resolveRequestAccount(token, env) {
     if (customerOrOwner.role === "owner") {
       return await resolveOwnerSession(env.LUMI_DB, token, new Date(), env.LUMI_OWNER_AUTH_VERSION || 1);
     }
-    return customerOrOwner;
+    if (customerOrOwner.role === "customer") return customerOrOwner;
+    return null;
   } catch {
     return null;
   }

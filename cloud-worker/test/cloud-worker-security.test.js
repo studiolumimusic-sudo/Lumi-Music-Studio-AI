@@ -86,3 +86,24 @@ test("cloud library scopes every query to the verified account id", async () => 
   assert.equal(bindings.length, 1);
   assert.equal(bindings[0].values[0], "customer-123");
 });
+
+
+test("cloud library rejects verified sessions with an unsupported account role", async () => {
+  let databaseTouched = false;
+  const response = await cloudWorker.fetch(
+    new Request("https://cloud.example/api/cloud/projects", {
+      headers: { Origin: ORIGIN, Authorization: "Bearer malformed-role-session" }
+    }),
+    {
+      MAIN_AUTH: {
+        fetch: async () => new Response(JSON.stringify({
+          ok: true,
+          account: { id: "unexpected-role-account", role: "administrator" }
+        }), { status: 200, headers: { "Content-Type": "application/json" } })
+      },
+      LUMI_DB: { prepare() { databaseTouched = true; throw new Error("must not query data"); } }
+    }
+  );
+  assert.equal(response.status, 401);
+  assert.equal(databaseTouched, false);
+});
