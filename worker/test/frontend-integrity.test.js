@@ -114,7 +114,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /module:"generated"/);
   assert.match(html, /Cópia de áudio guardada neste dispositivo/);
   assert.match(html, /30\*1024\*1024/);
-  assert.match(html, /O endereço fornecido pelo serviço, não uma cópia permanente do áudio/);
+  assert.match(html, /endereço fornecido pelo serviço, não uma cópia permanente do áudio/);
   assert.match(html, /updateGeneratedSong/);
   assert.match(html, /lumi-library-backup",version:3/);
   assert.match(html, /audioEditorProcess/);
