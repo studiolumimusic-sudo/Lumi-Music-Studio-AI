@@ -28,6 +28,10 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /generatedMusicFilter/);
   assert.match(html, /updateGeneratedSong/);
   assert.match(html, /lumi-library-backup",version:3/);
+  assert.match(html, /audioEditorProcess/);
+  assert.match(html, /OfflineAudioContext/);
+  assert.match(html, /lumiEncodeWav/);
+  assert.match(html, /O processamento acontece neste dispositivo/);
 });
 
 test("PWA shell does not cache API, cross-origin, or write requests", async () => {
