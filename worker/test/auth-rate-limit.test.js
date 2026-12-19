@@ -1,6 +1,42 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import { hashToken } from "../src/account-auth.js";
+
+function makeOwnerDb() {
+  const sessions = new Map();
+  return {
+    prepare(sql) {
+      return { bind(...values) {
+        return {
+          async first() {
+            if (sql.includes("lumi_schema_migrations")) return { ready: 1 };
+            if (sql.includes("FROM lumi_accounts")) return { account_id: "lumi-owner-v1" };
+            if (sql.includes("FROM lumi_account_sessions")) {
+              const [hash, now] = values;
+              const row = sessions.get(hash);
+              if (!row || row.revoked_at || row.expires_at <= now) return null;
+              return {
+                account_id: "lumi-owner-v1", display_name: "Lumi Owner",
+                email_normalized: null, role: "owner", status: "active",
+                plan_id: "owner", owner_unlimited: 1, credit_balance: 0
+              };
+            }
+            return null;
+          },
+          async run() {
+            if (sql.includes("INSERT INTO lumi_account_sessions")) {
+              const [hash, accountId, expiresAt, createdAt] = values;
+              sessions.set(hash, { account_id: accountId, expires_at: expiresAt, created_at: createdAt });
+              return { meta: { changes: 1 } };
+            }
+            return { meta: { changes: 1 } };
+          }
+        };
+      }};
+    }
+  };
+}
 
 function makeEnv(limit = () => ({ success: true })) {
   const keys = [];
@@ -9,6 +45,7 @@ function makeEnv(limit = () => ({ success: true })) {
       MUSICAPI_KEY: "test-key",
       ALLOWED_ORIGIN: "https://studiolumimusic-sudo.github.io",
       LUMI_ACCESS_PASSWORD: "correct-test-password",
+      LUMI_DB: makeOwnerDb(),
       CREATE_RATE_LIMITER: {
         async limit({ key }) {
           keys.push(key);
