@@ -495,15 +495,15 @@ test("owner audio post-processing is blocked before any provider request", async
       }),
       { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb, MUSICAPI_KEY: "test-only-key" }
     );
-    assert.equal(response.status, 403);
-    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("customer credit balance is private to the account and never exposes provider balance", async () => {
+test("customer credit balance is paused without reading the account or provider balance", async () => {
   const token = createOpaqueToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -520,20 +520,15 @@ test("customer credit balance is private to the account and never exposes provid
         LUMI_DB: mockCustomerDb({ balance: 37 })
       }
     );
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      credits: 37,
-      extra_credits: 0,
-      source: "lumi",
-      generationCost: 20
-    });
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("customer generation is blocked before any provider call when Lumi credits are insufficient", async () => {
+test("customer generation is paused before any credit reservation or provider call", async () => {
   const token = createOpaqueToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -565,7 +560,8 @@ test("customer generation is blocked before any provider call when Lumi credits 
         LUMI_DB: mockCustomerDb({ balance: 10, reservationChanges: 0 })
       }
     );
-    assert.equal(response.status, 402);
+    assert.equal(response.status, 423);
+    assert.equal((await response.json()).code, "GENERATION_STAGE_PAUSED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
