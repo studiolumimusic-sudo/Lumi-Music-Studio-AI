@@ -1201,6 +1201,34 @@ nav button.is-current:after{display:none}
 @media(prefers-reduced-motion:reduce){
  .tab,.lumi-hero:after,.lumi-hero-atmosphere,.tab>h2:after,.tab .panel:after,.tab .module:after,.lumi-home-player:after,.tab button.lumi-primary-action,.tab button.lumi-hero-cta{animation:none!important}
 }
+
+/* LUMI STUDIO REFRESH — dedicated player rail and contextual animated scenes */
+.lumi-home-stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,360px);align-items:stretch;gap:clamp(24px,3vw,42px);margin-bottom:30px}
+.lumi-home-stage>.lumi-hero{min-width:0;min-height:100%;max-height:none;display:flex;align-items:center}
+.lumi-home-stage>.lumi-home-player{position:sticky;top:18px;align-self:start;min-width:0;margin:0;padding:18px 0 14px;border-top:1px solid rgba(214,177,91,.34);border-bottom:1px solid rgba(214,177,91,.18);background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 70%)}
+.lumi-home-stage .lumi-player-queue{max-height:245px;overflow:auto;overscroll-behavior:contain}
+.lumi-home-stage .lumi-player-main{gap:12px}.lumi-home-stage .lumi-player-art{width:64px;height:64px;flex-basis:64px}
+.lumi-scene{position:relative;isolation:isolate;display:flex;align-items:center;gap:16px;min-height:100px;margin:0 0 22px;padding:17px 20px;overflow:hidden;border-bottom:1px solid rgba(214,177,91,.22);background:radial-gradient(ellipse at 78% 50%,rgba(214,177,91,.11),transparent 38%),linear-gradient(100deg,rgba(255,255,255,.035),rgba(255,255,255,.008) 58%,transparent)}
+.lumi-scene:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.055) 50%,transparent 65%);transform:translateX(-100%);animation:lumi-scene-glide 9s ease-in-out infinite}
+.lumi-scene-icon{display:grid;place-items:center;flex:0 0 56px;width:56px;height:56px;border:1px solid rgba(214,177,91,.35);border-radius:50%;color:#c5a15d;font:29px Georgia,serif;box-shadow:inset 0 0 20px rgba(214,177,91,.08),0 0 24px rgba(214,177,91,.08)}
+.lumi-scene-copy{display:flex;flex-direction:column;gap:5px;min-width:0}.lumi-scene-copy b{color:#f4f4f2;font-size:10px;letter-spacing:2px}.lumi-scene-copy small{color:#bfc2c5;font-size:11px}
+.lumi-scene-bars{display:flex;align-items:center;gap:3px;height:46px;margin-left:auto;opacity:.78}.lumi-scene-bars i{display:block;width:2px;height:var(--bar);max-height:42px;border-radius:4px;background:linear-gradient(180deg,#e4c477,#8e6c36);transform-origin:center;animation:lumi-scene-eq 1.15s ease-in-out infinite alternate}.lumi-scene-bars i:nth-child(3n){animation-delay:-.5s}.lumi-scene-bars i:nth-child(4n){animation-delay:-.8s}.lumi-scene-bars i:nth-child(5n){animation-delay:-.25s}
+.lumi-scene-record{width:56px;height:56px;margin-left:auto;border:1px solid rgba(214,177,91,.38);border-radius:50%;background:repeating-radial-gradient(circle,#151517 0 4px,#29251e 5px 6px);box-shadow:0 0 22px rgba(214,177,91,.09);animation:lumi-record-turn 14s linear infinite}.lumi-scene-record:after{content:"";display:block;width:13px;height:13px;margin:21px;border-radius:50%;background:#c5a15d}
+.lumi-quiet-disclosure{margin:9px 0 14px!important}.lumi-quiet-disclosure>summary{min-height:34px;cursor:pointer;color:#c5a15d!important}.lumi-quiet-disclosure>summary:after{content:"⌄"!important;color:#c5a15d!important;font-size:18px!important;transition:transform .2s ease}.lumi-quiet-disclosure[open]>summary:after{content:"⌃"!important}
+.lumi-quiet-disclosure>p,.lumi-quiet-disclosure>.notice{margin:8px 0 12px}
+.tab .notice{border:0!important;border-left:0!important;border-radius:0!important;background:transparent!important;padding:5px 0!important;color:#bfc2c5!important}
+.tab p,.tab li,.tab small{color:#c5c8cb}.tab h2,.tab h3,.lumi-hero h1,.lumi-hero-wordmark{color:#f5f5f3}
+.lumi-hero h1 em,.lumi-hero h1 span{color:#f5f5f3!important;-webkit-text-fill-color:#f5f5f3}.lumi-hero-wordmark{background:none!important;-webkit-text-fill-color:#f5f5f3!important;text-shadow:0 0 22px rgba(255,255,255,.08)}
+.lumi-hero-subbrand,.lumi-hero-description{color:#c5c8cb}.lumi-hero-eyebrow,.lumi-player-live,.tab details>summary,.tab .gold,.tab .lumi-gold{color:#c5a15d!important}
+.lumi-hero-rule{background:linear-gradient(90deg,transparent,#c5a15d,transparent)}.tab .panel h3,.tab .module h3,.tab h3{color:#f3f3f1}
+.tab input:not([type=range]),.tab textarea,.tab select{color:#f4f4f2}.tab input::placeholder,.tab textarea::placeholder{color:#aeb2b7}
+.tab button{color:#f0f0ed}.lumi-player-info h3,.lumi-player-track-name,.lumi-studio-track-row h3,.lumi-library-track-content>strong{color:#f4f4f2!important}
+@keyframes lumi-scene-glide{0%,18%{transform:translateX(-100%);opacity:0}36%{opacity:.8}65%,100%{transform:translateX(100%);opacity:0}}
+@keyframes lumi-scene-eq{from{transform:scaleY(.32);opacity:.45}to{transform:scaleY(1);opacity:1}}@keyframes lumi-record-turn{to{transform:rotate(360deg)}}
+@media(max-width:820px){.lumi-home-stage{grid-template-columns:1fr;gap:8px}.lumi-home-stage>.lumi-hero{min-height:260px}.lumi-home-stage>.lumi-home-player{position:relative;top:auto;margin:0 0 24px}.lumi-home-stage .lumi-player-queue{max-height:220px}}
+@media(max-width:520px){.lumi-scene{min-height:82px;padding:13px 12px;gap:11px}.lumi-scene-icon{flex-basis:44px;width:44px;height:44px;font-size:24px}.lumi-scene-bars{gap:2px;max-width:34%;overflow:hidden}.lumi-scene-copy b{font-size:9px;letter-spacing:1.5px}.lumi-scene-copy small{font-size:10px}.lumi-scene-record{width:45px;height:45px;flex-basis:45px}.lumi-scene-record:after{margin:16px}}
+@media(prefers-reduced-motion:reduce){.lumi-scene:before,.lumi-scene-bars i,.lumi-scene-record,.lumi-quiet-disclosure>summary:after{animation:none!important;transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -1263,6 +1291,7 @@ nav button.is-current:after{display:none}
 
 <main>
 <section id="home" class="tab active">
+<div class="lumi-home-stage">
 <div class="hero lumi-hero">
 <div class="lumi-hero-atmosphere" aria-hidden="true"></div>
 <div class="lumi-hero-orbit lumi-hero-orbit-one" aria-hidden="true"></div>
@@ -1298,6 +1327,7 @@ nav button.is-current:after{display:none}
  <div class="lumi-player-queue-head"><strong>PLAYLIST</strong><span id="lumiPlayerCount">0 faixas</span></div>
  <div id="lumiPlayerQueue" class="lumi-player-queue"><p>As músicas geradas são guardadas em My Music e aparecem aqui automaticamente.</p></div>
 </section>
+</div>
 <h2 class="lumi-studio-section-title"><span>Seu estúdio</span></h2>
 <div class="grid">
 <div class="module lumi-tool-link" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criação musical por letra e estilo.</p><span class="gold">Preparado · geração requer 20 créditos</span></div>
@@ -1309,7 +1339,7 @@ nav button.is-current:after{display:none}
 </div>
 </section>
 <section id="create" class="tab">
-<h2>Music Creator</h2>
+<h2>Music Creator</h2><div class="lumi-scene lumi-scene-create" aria-hidden="true"><span class="lumi-scene-icon">♫</span><div class="lumi-scene-copy"><b>CREATE SOUND</b><small>Compose · Arrange · Produce</small></div><div class="lumi-scene-bars"><i style="--bar:8px"></i><i style="--bar:15px"></i><i style="--bar:22px"></i><i style="--bar:29px"></i><i style="--bar:11px"></i><i style="--bar:18px"></i><i style="--bar:25px"></i><i style="--bar:32px"></i><i style="--bar:14px"></i><i style="--bar:21px"></i><i style="--bar:28px"></i><i style="--bar:10px"></i><i style="--bar:17px"></i><i style="--bar:24px"></i><i style="--bar:31px"></i><i style="--bar:13px"></i><i style="--bar:20px"></i><i style="--bar:27px"></i><i style="--bar:9px"></i><i style="--bar:16px"></i><i style="--bar:23px"></i><i style="--bar:30px"></i><i style="--bar:12px"></i><i style="--bar:19px"></i></div></div>
 <div class="panel lumi-create-panel">
  <label for="name">Nome da música</label><input id="name" maxlength="80" placeholder="Nome da música">
  <label for="style">Estilo musical</label><select id="style"><option>Afrobeat</option><option>Kizomba</option><option>Zouk</option><option>R&amp;B</option><option>Compa</option><option>Ndombolo</option><option>Kuduro</option><option>Gospel</option><option>Pop</option></select>
@@ -1351,7 +1381,7 @@ nav button.is-current:after{display:none}
 </details>
 </section>
 
-<section id="playerStudio" class="tab">
+<section id="playerStudio" class="tab"><div class="lumi-scene lumi-scene-player" aria-hidden="true"><span class="lumi-scene-icon">◉</span><div class="lumi-scene-copy"><b>PLAYBACK STUDIO</b><small>Listen · Review · Keep</small></div><div class="lumi-scene-bars"><i style="--bar:8px"></i><i style="--bar:15px"></i><i style="--bar:22px"></i><i style="--bar:29px"></i><i style="--bar:11px"></i><i style="--bar:18px"></i><i style="--bar:25px"></i><i style="--bar:32px"></i><i style="--bar:14px"></i><i style="--bar:21px"></i><i style="--bar:28px"></i><i style="--bar:10px"></i><i style="--bar:17px"></i><i style="--bar:24px"></i><i style="--bar:31px"></i><i style="--bar:13px"></i><i style="--bar:20px"></i><i style="--bar:27px"></i><i style="--bar:9px"></i><i style="--bar:16px"></i><i style="--bar:23px"></i><i style="--bar:30px"></i><i style="--bar:12px"></i><i style="--bar:19px"></i></div></div>
  <div class="lumi-studio-header">
   <div><p class="lumi-player-topline">LUMI MUSIC STUDIO · NOW PLAYING</p><h2>Music Player Studio</h2><p>As tuas versões geradas, organizadas num só lugar.</p></div>
   <div class="lumi-studio-actions"><button type="button" onclick="show('create')">＋ Nova música</button><button type="button" onclick="show('library')">▤ My Music</button></div>
@@ -1359,9 +1389,9 @@ nav button.is-current:after{display:none}
  <div class="panel lumi-studio-player-panel">
   <p class="lumi-player-topline">A REPRODUZIR</p>
   <h3 id="studioPlayerTitle">A tua nova música</h3>
-  <p id="studioPlayerMeta" class="notice">As informações da música aparecerão aqui.</p>
+  <details class="lumi-quiet-disclosure"><summary>Informações da reprodução</summary><p id="studioPlayerMeta" class="notice">As informações da música aparecerão aqui.</p></details>
   <audio id="studioMainAudio" controls preload="metadata" style="width:100%;margin:12px 0"></audio>
-  <p id="studioWorkspaceStatus" class="notice" role="status" aria-live="polite">Quando a geração terminar, as versões aparecerão abaixo.</p>
+  <details class="lumi-quiet-disclosure"><summary>Estado da sessão</summary><p id="studioWorkspaceStatus" class="notice" role="status" aria-live="polite">Quando a geração terminar, as versões aparecerão abaixo.</p></details>
   <div id="studioVersionList" class="lumi-studio-version-list"><p class="notice">Ainda não há versões nesta sessão.</p></div>
  </div>
  <details id="studioGenerationDisclosure" class="module lumi-quiet-disclosure" style="cursor:default">
@@ -1375,8 +1405,8 @@ nav button.is-current:after{display:none}
 </section>
 
 <section id="voice" class="tab">
-<h2>Voice Lab</h2>
-<div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*,video/webm,.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><button type="button" id="voiceDownload" hidden style="width:100%;margin:8px 0">Guardar áudio no iPhone</button><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
+<h2>Voice Lab</h2><div class="lumi-scene lumi-scene-voice" aria-hidden="true"><span class="lumi-scene-icon">♩</span><div class="lumi-scene-copy"><b>VOICE RECORDING</b><small>Capture · Listen · Refine</small></div><div class="lumi-scene-bars"><i style="--bar:8px"></i><i style="--bar:15px"></i><i style="--bar:22px"></i><i style="--bar:29px"></i><i style="--bar:11px"></i><i style="--bar:18px"></i><i style="--bar:25px"></i><i style="--bar:32px"></i><i style="--bar:14px"></i><i style="--bar:21px"></i><i style="--bar:28px"></i><i style="--bar:10px"></i><i style="--bar:17px"></i><i style="--bar:24px"></i><i style="--bar:31px"></i><i style="--bar:13px"></i><i style="--bar:20px"></i><i style="--bar:27px"></i><i style="--bar:9px"></i><i style="--bar:16px"></i><i style="--bar:23px"></i><i style="--bar:30px"></i><i style="--bar:12px"></i><i style="--bar:19px"></i></div></div>
+<div class="panel"><h3>Voice Lab · ferramentas locais</h3><details class="lumi-quiet-disclosure"><summary>Sobre o Voice Lab</summary><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><p>Use apenas gravações suas ou autorizadas.</p></details><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*,video/webm,.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><button type="button" id="voiceDownload" hidden style="width:100%;margin:8px 0">Guardar áudio no iPhone</button><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
 <div class="panel" style="margin-top:14px">
  <h3>Editor de áudio local</h3>
  <p>Recorte o início e o fim, ajuste o volume e aplique fade-in/fade-out. O processamento acontece neste dispositivo; o áudio não é enviado para servidores.</p>
@@ -1397,13 +1427,13 @@ nav button.is-current:after{display:none}
 </div>
 </section>
 <section id="mixer" class="tab">
-<h2>Studio Mixer</h2>
-<div class="panel"><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os ficheiros ficam guardados neste dispositivo e entram no backup.</p><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><div class="module" style="cursor:default;margin-top:14px"><h3>Exportação local</h3><p>Combine até quatro faixas locais num único ficheiro WAV, respeitando volume, recorte e fades. O processamento acontece no iPhone ou navegador, sem enviar áudio para servidores e sem consumir créditos.</p><button type="button" id="exportMixerWav">Exportar mixagem WAV</button><audio id="mixerMixPreview" controls hidden style="width:100%;margin-top:12px"></audio><a id="mixerMixDownload" hidden download="lumi-mixagem.wav" style="display:block;margin-top:10px;color:#d6b15b">Guardar mixagem WAV</a><p id="mixerExportStatus" class="notice" role="status" aria-live="polite">A exportação suporta até dois minutos por mixagem e tem limites de memória para proteger o telemóvel.</p></div><p id="mixerStatus" class="notice">Ajuste as faixas e ouça a prévia antes de exportar.</p></div>
+<h2>Studio Mixer</h2><div class="lumi-scene lumi-scene-mixer" aria-hidden="true"><span class="lumi-scene-icon">≋</span><div class="lumi-scene-copy"><b>MIXING CONSOLE</b><small>Balance · Shape · Blend</small></div><div class="lumi-scene-bars"><i style="--bar:8px"></i><i style="--bar:15px"></i><i style="--bar:22px"></i><i style="--bar:29px"></i><i style="--bar:11px"></i><i style="--bar:18px"></i><i style="--bar:25px"></i><i style="--bar:32px"></i><i style="--bar:14px"></i><i style="--bar:21px"></i><i style="--bar:28px"></i><i style="--bar:10px"></i><i style="--bar:17px"></i><i style="--bar:24px"></i><i style="--bar:31px"></i><i style="--bar:13px"></i><i style="--bar:20px"></i><i style="--bar:27px"></i><i style="--bar:9px"></i><i style="--bar:16px"></i><i style="--bar:23px"></i><i style="--bar:30px"></i><i style="--bar:12px"></i><i style="--bar:19px"></i></div></div>
+<div class="panel"><details class="lumi-quiet-disclosure"><summary>Sobre o Mixer</summary><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os ficheiros ficam guardados neste dispositivo e entram no backup.</p></details><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><div class="module" style="cursor:default;margin-top:14px"><h3>Exportação local</h3><p>Combine até quatro faixas locais num único ficheiro WAV, respeitando volume, recorte e fades. O processamento acontece no iPhone ou navegador, sem enviar áudio para servidores e sem consumir créditos.</p><button type="button" id="exportMixerWav">Exportar mixagem WAV</button><audio id="mixerMixPreview" controls hidden style="width:100%;margin-top:12px"></audio><a id="mixerMixDownload" hidden download="lumi-mixagem.wav" style="display:block;margin-top:10px;color:#d6b15b">Guardar mixagem WAV</a><p id="mixerExportStatus" class="notice" role="status" aria-live="polite">A exportação suporta até dois minutos por mixagem e tem limites de memória para proteger o telemóvel.</p></div><p id="mixerStatus" class="notice">Ajuste as faixas e ouça a prévia antes de exportar.</p></div>
 </section>
 <section id="library" class="tab">
-<h2>My Music</h2><div class="panel"><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div>
+<h2>My Music</h2><div class="lumi-scene lumi-scene-library" aria-hidden="true"><span class="lumi-scene-icon">▤</span><div class="lumi-scene-copy"><b>YOUR MUSIC LIBRARY</b><small>Projects · Versions · Collections</small></div><div class="lumi-scene-record"></div></div><div class="panel"><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div></details>
 <div class="module" style="cursor:default">
- <h3>Backup e recuperação</h3>
+ <details class="lumi-quiet-disclosure"><summary>Backup e recuperação</summary>
  <p>Exporte projetos, ideias, músicas guardadas e ficheiros de áudio locais para um arquivo JSON. A importação acrescenta ou atualiza registos; não apaga a biblioteca atual. Os áudios ficam guardados neste navegador e entram no backup exportado.</p>
  <div class="grid">
   <button type="button" id="exportLumiBackup">Exportar backup</button>
@@ -1411,11 +1441,11 @@ nav button.is-current:after{display:none}
  </div>
  <input id="lumiBackupFile" type="file" accept=".json,application/json" hidden>
  <p id="backupStatus" class="notice" role="status" aria-live="polite">O backup inclui projetos, ideias, músicas guardadas e cópias locais de áudio. Os ficheiros de áudio são sincronizados neste dispositivo; não são enviados para a nuvem.</p>
-</div>
+</details></div>
 <div id="list">Sua biblioteca está vazia.</div>
 <div class="module" style="cursor:default;margin-top:14px">
  <h3>♫ Músicas geradas</h3>
- <p>Guarde aqui os resultados que quiser manter. A lista é privada, fica neste dispositivo e entra no backup; nada é publicado automaticamente. O endereço de áudio fornecido pelo motor pode expirar, por isso descarregue também uma cópia do ficheiro.</p>
+ <details class="lumi-quiet-disclosure"><summary>Sobre as músicas guardadas</summary><p>Guarde aqui os resultados que quiser manter. A lista é privada, fica neste dispositivo e entra no backup; nada é publicado automaticamente. O endereço de áudio fornecido pelo motor pode expirar, por isso descarregue também uma cópia do ficheiro.</p></details>
  <label for="generatedMusicFilter">Mostrar</label>
  <select id="generatedMusicFilter" onchange="renderGeneratedSongs()"><option value="all">Todas as músicas</option><option value="favorites">Favoritas</option></select>
  <div id="generatedMusicLibrary" class="notice">Ainda não há músicas guardadas.</div>
@@ -1423,7 +1453,7 @@ nav button.is-current:after{display:none}
 <div class="module" style="cursor:default;margin-top:14px"><h3>✧ Pasta de Ideias</h3><p>Suas ideias e rascunhos guardados, sincronizados com a nuvem.</p><div id="ideasLibrary" class="notice">Carregando ideias...</div><button type="button" onclick="show('ideas')">+ Criar ou organizar ideias</button></div></div>
 </section>
 <section id="ideas" class="tab">
-<h2>Lumi Intelligence</h2><div class="panel"><p>Ferramenta local de composição: organiza uma ideia e monta um rascunho por estrutura, sem chamar serviços pagos nem um modelo de IA externo.</p><label>Tema ou sentimento</label><textarea id="idea" placeholder="Ex.: saudade, superação, amor que venceu a distância..."></textarea><label>Estrutura</label><select id="ideaStructure"><option value="pop">Verso + refrão</option><option value="full">Verso + pré-refrão + refrão</option><option value="short">Refrão curto</option></select><button type="button" id="buildIdea">Criar rascunho</button><button type="button" id="saveIdea" style="margin-left:8px">Guardar ideia</button><textarea id="ideaOutput" placeholder="O seu rascunho aparecerá aqui..." style="margin-top:14px"></textarea><div id="ideasSaved" class="notice">As ideias ficam neste dispositivo e podem ser sincronizadas com a nuvem.</div></div>
+<h2>Lumi Intelligence</h2><div class="lumi-scene lumi-scene-ideas" aria-hidden="true"><span class="lumi-scene-icon">✧</span><div class="lumi-scene-copy"><b>IDEA WORKSPACE</b><small>Inspiration · Lyrics · Structure</small></div><div class="lumi-scene-bars"><i style="--bar:8px"></i><i style="--bar:15px"></i><i style="--bar:22px"></i><i style="--bar:29px"></i><i style="--bar:11px"></i><i style="--bar:18px"></i><i style="--bar:25px"></i><i style="--bar:32px"></i><i style="--bar:14px"></i><i style="--bar:21px"></i><i style="--bar:28px"></i><i style="--bar:10px"></i><i style="--bar:17px"></i><i style="--bar:24px"></i><i style="--bar:31px"></i><i style="--bar:13px"></i><i style="--bar:20px"></i><i style="--bar:27px"></i><i style="--bar:9px"></i><i style="--bar:16px"></i><i style="--bar:23px"></i><i style="--bar:30px"></i><i style="--bar:12px"></i><i style="--bar:19px"></i></div></div><div class="panel"><p>Ferramenta local de composição: organiza uma ideia e monta um rascunho por estrutura, sem chamar serviços pagos nem um modelo de IA externo.</p><label>Tema ou sentimento</label><textarea id="idea" placeholder="Ex.: saudade, superação, amor que venceu a distância..."></textarea><label>Estrutura</label><select id="ideaStructure"><option value="pop">Verso + refrão</option><option value="full">Verso + pré-refrão + refrão</option><option value="short">Refrão curto</option></select><button type="button" id="buildIdea">Criar rascunho</button><button type="button" id="saveIdea" style="margin-left:8px">Guardar ideia</button><textarea id="ideaOutput" placeholder="O seu rascunho aparecerá aqui..." style="margin-top:14px"></textarea><div id="ideasSaved" class="notice">As ideias ficam neste dispositivo e podem ser sincronizadas com a nuvem.</div></div>
 </section>
 <section id="system" class="tab">
 <h2>Studio System</h2>
