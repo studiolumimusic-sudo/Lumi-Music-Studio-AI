@@ -60,7 +60,7 @@ function allowedOrigin(request, env) {
   return origin && allowed && origin === allowed ? origin : "";
 }
  
-async function resolveRequestAccount(token, env) {
+export async function resolveRequestAccount(token, env) {
   if (!env.LUMI_DB) return null;
   try {
     const customerOrOwner = await resolveAccountSession(env.LUMI_DB, token);
