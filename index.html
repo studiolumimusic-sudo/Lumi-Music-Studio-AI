@@ -1011,6 +1011,8 @@ nav button.is-current:after{
 .lumi-home-row-actions .lumi-track-actions>summary{min-width:40px;min-height:40px}
 .lumi-player-queue .lumi-track-actions-menu{position:relative;z-index:2}
 .lumi-saved-track-card .lumi-track-actions{margin-top:12px}
+
+.lumi-track-actions-menu button{white-space:normal}
 </style>
 </head>
 <body>
@@ -2650,6 +2652,38 @@ function createGeneratedSongActions(song,options={}){
   const url=current.localAudioId?lumiGeneratedAudioUrls.get(current.localAudioId):"";
   if(!url){status("A cópia local não está disponível nesta sessão. Tente restaurar a biblioteca.");return;}
   const link=document.createElement("a");link.href=url;link.download=(String(current.title||"lumi-audio").replace(/[^a-z0-9-_ ]/gi,"").trim()||"lumi-audio")+".mp3";document.body.appendChild(link);link.click();link.remove();status("Transferência do MP3 iniciada. No iPhone, escolha guardar em Ficheiros se o Safari perguntar.");
+ });
+ add("Descarregar WAV",async()=>{
+  let current=readGeneratedSongs().find(item=>String(item.id)===String(record.id))||record;
+  if(!current.localAudioId){
+   status("A preparar o áudio para exportar em WAV...");
+   const saved=await saveGeneratedSongLocally(current.id,null,note);
+   if(!saved){status("Não foi possível obter o áudio original. Verifique se o link ainda está válido.");return;}
+   current=readGeneratedSongs().find(item=>String(item.id)===String(current.id))||current;
+  }
+  const sourceUrl=current.localAudioId?lumiGeneratedAudioUrls.get(current.localAudioId):"";
+  if(!sourceUrl){status("A cópia local do áudio não está disponível. Restaure a biblioteca e tente novamente.");return;}
+  let context;
+  try{
+   status("A converter o áudio para WAV...");
+   const response=await fetch(sourceUrl);if(!response.ok)throw new Error("Não foi possível ler o áudio guardado.");
+   const bytes=await response.arrayBuffer();
+   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+   if(!AudioContextClass)throw new Error("Este navegador não disponibiliza conversão de áudio.");
+   context=new AudioContextClass();
+   const decoded=await context.decodeAudioData(bytes.slice(0));
+   const channels=decoded.numberOfChannels,sampleRate=decoded.sampleRate,frames=decoded.length;
+   const bytesPerSample=2,blockAlign=channels*bytesPerSample,dataSize=frames*blockAlign;
+   const buffer=new ArrayBuffer(44+dataSize),view=new DataView(buffer);
+   const writeText=(offset,value)=>{for(let n=0;n<value.length;n++)view.setUint8(offset+n,value.charCodeAt(n));};
+   writeText(0,"RIFF");view.setUint32(4,36+dataSize,true);writeText(8,"WAVE");writeText(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*blockAlign,true);view.setUint16(32,blockAlign,true);view.setUint16(34,16,true);writeText(36,"data");view.setUint32(40,dataSize,true);
+   const channelData=Array.from({length:channels},(_,channel)=>decoded.getChannelData(channel));let offset=44;
+   for(let frame=0;frame<frames;frame++){for(let channel=0;channel<channels;channel++){const sample=Math.max(-1,Math.min(1,channelData[channel][frame]));view.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2;}}
+   const wavBlob=new Blob([buffer],{type:"audio/wav"}),wavUrl=URL.createObjectURL(wavBlob),link=document.createElement("a");
+   link.href=wavUrl;link.download=(String(current.title||"lumi-audio").replace(/[^a-z0-9-_ ]/gi,"").trim()||"lumi-audio")+".wav";document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(wavUrl),60000);
+   status("Transferência do WAV iniciada ("+sampleRate+" Hz, "+channels+" canais, PCM 16-bit).");
+  }catch(error){status("Não foi possível criar o WAV: "+(error?.message||"erro de conversão")+". Tente guardar novamente o áudio original.");}
+  finally{if(context)try{await context.close();}catch(_){}}
  });
  add(record.favorite?"Retirar favorito":"Adicionar aos favoritos",()=>{
   if(!record.id){status("Não foi possível identificar esta música na biblioteca.");return;}
