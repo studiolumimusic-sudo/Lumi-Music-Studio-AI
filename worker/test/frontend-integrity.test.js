@@ -43,6 +43,21 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /estimatedWorkingBytes>64\*1024\*1024/);
   assert.match(html, /duration>120/);
   assert.match(html, /O processamento acontece neste dispositivo/);
+  assert.match(html, /id="exportMixerWav"/);
+  assert.match(html, /id="mixerMixPreview"/);
+  assert.match(html, /id="mixerMixDownload"/);
+  assert.match(html, /LOCAL MIXDOWN EXPORT/);
+  assert.match(html, /wrappers\.length>4/);
+  assert.match(html, /totalInputBytes>30\*1024\*1024/);
+  assert.match(html, /decodedMemory>64\*1024\*1024/);
+  assert.match(html, /mixDuration>120/);
+  assert.match(html, /estimatedWorkingBytes>64\*1024\*1024/);
+  assert.match(html, /source\.start\(0,track\.start,track\.duration\)/);
+  assert.match(html, /Mixagem concluída/);
+  assert.match(html, /function invalidateLumiMixerExport/);
+  assert.match(html, /invalidateLumiMixerExport\(\)/);
+  assert.match(html, /if\(peak>0\.98\)/);
+  assert.match(html, /const scale=0\.98\/peak/);
 });
 
 test("PWA shell does not cache API, cross-origin, or write requests", async () => {
