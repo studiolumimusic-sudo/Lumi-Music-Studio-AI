@@ -49,6 +49,10 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /generatedMusicFilter/);
   assert.match(html, /Guardar referência na Minha Música/);
   assert.match(html, /não uma cópia permanente do áudio/);
+  assert.match(html, /async function saveGeneratedSongLocally/);
+  assert.match(html, /module:"generated"/);
+  assert.match(html, /Cópia de áudio guardada neste dispositivo/);
+  assert.match(html, /30\\*1024\\*1024/);
   assert.match(html, /O áudio continua alojado no serviço e o link pode expirar/);
   assert.match(html, /updateGeneratedSong/);
   assert.match(html, /lumi-library-backup",version:3/);
