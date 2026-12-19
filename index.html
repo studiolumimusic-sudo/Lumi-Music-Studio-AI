@@ -609,7 +609,7 @@ nav button.is-current:after{
 }
 .lumi-entry-caption{margin:0 0 29px;color:#a49a89;font-size:11px;letter-spacing:.045em}
 .lumi-entry-form{text-align:left}
-.lumi-entry-customer{margin-top:16px;padding-top:12px;border-top:1px solid rgba(214,177,91,.16);text-align:left}
+.lumi-entry-customer{margin-top:16px;padding-top:12px;border-top:1px solid rgba(214,177,91,.16);text-align:left}.lumi-entry-customer-primary{margin-top:8px}.lumi-entry-customer-primary>p{margin:0 0 8px}.lumi-entry-legal{font-size:11px;text-align:center;margin-top:14px}.lumi-entry-legal a{color:#d9c28b}.lumi-entry-owner{margin-top:12px}
 .lumi-entry-customer>summary,.lumi-entry-customer details>summary{color:#d9c28b;font-size:12px;letter-spacing:.04em;cursor:pointer;padding:8px 0}
 .lumi-entry-customer details{padding-left:8px;border-left:1px solid rgba(214,177,91,.18);margin:8px 0 0 4px}
 .lumi-entry-customer .lumi-entry-form{padding:10px 0 2px}
@@ -670,13 +670,8 @@ nav button.is-current:after{
    </div>
    <p id="lumiInstallStatus" class="lumi-install-status" role="status" aria-live="polite">A instalação fica disponível quando esta versão estiver publicada num endereço HTTPS.</p>
   </section>
-  <form id="accessForm" class="lumi-entry-form">
-   <label class="lumi-entry-label" for="accessPassword">ACESSO DO PROPRIETÁRIO</label>
-   <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Senha Owner" required>
-   <button id="accessButton" type="submit" class="lumi-entry-button"><span>Entrar como Owner</span><b aria-hidden="true">↗</b></button>
-  </form>
-  <details class="lumi-entry-customer">
-   <summary>Sou cliente do Lumi</summary>
+  <div class="lumi-entry-customer lumi-entry-customer-primary">
+   <p class="lumi-entry-label">ACESSO DO UTILIZADOR</p>
    <form id="customerLoginForm" class="lumi-entry-form">
     <label for="customerEmail">E-mail da conta</label><input id="customerEmail" type="email" autocomplete="username" required placeholder="teu@email.com">
     <label for="customerPassword">Senha da conta</label><input id="customerPassword" type="password" autocomplete="current-password" minlength="12" required placeholder="Senha pessoal">
@@ -692,7 +687,16 @@ nav button.is-current:after{
      <button type="submit" class="lumi-entry-button"><span>Criar conta</span><b aria-hidden="true">↗</b></button>
     </form>
    </details>
+  </div>
+  <details class="lumi-entry-customer lumi-entry-owner">
+   <summary>Acesso reservado ao proprietário</summary>
+   <form id="accessForm" class="lumi-entry-form">
+    <label class="lumi-entry-label" for="accessPassword">SENHA DO PROPRIETÁRIO</label>
+    <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Senha Owner" required>
+    <button id="accessButton" type="submit" class="lumi-entry-button"><span>Entrar como Owner</span><b aria-hidden="true">↗</b></button>
+   </form>
   </details>
+  <p class="notice lumi-entry-legal">Ao continuar, consulta os <a href="./legal/index.html">termos, direitos autorais e privacidade</a> do Lumi.</p>
   <p id="accessMessage" class="notice lumi-entry-message" role="status" aria-live="polite">Área privada. O acesso do proprietário e as contas de clientes são separados.</p>
   <p class="lumi-entry-foot">CREATE · PRODUCE · FEEL · SHARE</p>
  </div>
@@ -877,6 +881,32 @@ nav button.is-current:after{
 <p class="notice" style="margin-top:14px"><strong>Outras etapas:</strong> a mixagem WAV local está implementada, mas ainda precisa de validação prática no iPhone. A integração avançada entre módulos e as ferramentas profissionais de masterização continuam em desenvolvimento. Nenhuma função paga será testada sem confirmação e créditos disponíveis.</p>
 </div>
 </section>
+<section id="legal" class="tab">
+<h2>Central de Direitos, Privacidade e Uso Responsável</h2>
+<div class="panel">
+ <p>Consulta as regras essenciais para criar, gravar, guardar e partilhar conteúdo no Lumi. Esta central é informativa e não substitui aconselhamento jurídico.</p>
+ <div class="notice"><strong>Importante:</strong> os textos são a base operacional do projeto. Antes da abertura comercial a terceiros, os termos e o aviso de privacidade devem ser revistos por profissional habilitado e ajustados aos fornecedores, fluxos e entidade responsável definitivos.</div>
+ <h3>Documentos para leitura e download</h3>
+ <ul>
+  <li><a href="./legal/terms-of-use.txt" download>Termos de utilização</a></li>
+  <li><a href="./legal/copyright-and-ai-guide.txt" download>Direitos autorais e conteúdo gerado por IA</a></li>
+  <li><a href="./legal/privacy-notice.txt" download>Aviso de privacidade e proteção de dados</a></li>
+  <li><a href="./legal/voice-image-consent.txt" download>Autorização de voz, imagem e interpretação</a></li>
+  <li><a href="./legal/responsible-use.txt" download>Regras de utilização responsável</a></li>
+ </ul>
+ <p><a href="./legal/index.html" target="_blank" rel="noopener">Abrir a central pública completa</a></p>
+ <h3>Regras essenciais</h3>
+ <ul>
+  <li>Utiliza apenas letras, melodias, gravações, samples, imagens e vozes que criaste ou para os quais tens autorização suficiente.</li>
+  <li>Não imites nem clones a voz, identidade ou interpretação reconhecível de outra pessoa sem consentimento explícito e documentado.</li>
+  <li>Confirma as condições do motor de IA e as licenças de terceiros antes de qualquer exploração comercial.</li>
+  <li>Guarda contratos, licenças, autorizações, versões e comprovativos de criação.</li>
+  <li>Não introduzas dados pessoais sensíveis, material confidencial ou conteúdo de terceiros sem base legal e autorização.</li>
+  <li>O resultado gerado por IA pode não ser exclusivo; a ferramenta não garante titularidade, originalidade absoluta ou ausência de conflitos com direitos de terceiros.</li>
+ </ul>
+ <p class="notice">Contacto para questões sobre direitos e privacidade: danielafonsodaniel62@gmail.com. Não envies palavras-passe nem dados sensíveis por e-mail.</p>
+</div>
+</section>
 <div class="lumi-signature" aria-label="Assinatura de autoria: Afonso Daniel">
  <span class="lumi-signature-label">Idealizado e criado por</span>
  <span class="lumi-signature-name">Afonso Daniel</span>
@@ -890,6 +920,7 @@ nav button.is-current:after{
 <button onclick="show('mixer')">Mixer</button>
 <button onclick="show('library')">Library</button>
 <button onclick="show('ideas')">✧ Ideias</button>
+<button onclick="show('legal')">Direitos</button>
 </nav>
 <script>
 function show(id){
