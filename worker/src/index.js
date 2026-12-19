@@ -65,7 +65,10 @@ async function verifySessionToken(token,password) {
  try {
   const supplied=base64UrlDecode(parts[3]);
   const expected=await signSessionPayload(parts.slice(0,3).join("."),password);
-  return supplied.length===expected.length && crypto.subtle.timingSafeEqual(supplied,expected);
+  if(supplied.length!==expected.length)return false;
+  let difference=0;
+  for(let i=0;i<expected.length;i++)difference|=supplied[i]^expected[i];
+  return difference===0;
  } catch { return false; }
 }
 
@@ -107,8 +110,10 @@ export default {
       const valid = await verifySessionToken(suppliedCredential,configuredPassword);
       return valid ? json({ok:true},200,origin) : json({error:"Sessão inválida ou expirada."},401,origin);
     }
-    const authenticated = passwordAuthenticated || await verifySessionToken(suppliedCredential,configuredPassword);
-    if (url.pathname.startsWith("/api/music/") && !authenticated) return json({error:"Acesso protegido. Informe a senha do estúdio."},401,origin);
+    // The shared password is accepted only by /api/auth/check. All music and
+    // cloud-facing operations require a short-lived signed session token.
+    const authenticated = await verifySessionToken(suppliedCredential,configuredPassword);
+    if (url.pathname.startsWith("/api/music/") && !authenticated) return json({error:"Acesso protegido. Entre novamente no estúdio."},401,origin);
 
     // Read-only balance check. This endpoint never starts a paid task.
     if (url.pathname === "/api/music/credits" && request.method === "GET") {
