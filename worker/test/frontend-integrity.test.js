@@ -54,6 +54,11 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /const isCurrentSync=\(\)=>lumiAccountId===syncAccountId&&lumiSessionToken===syncToken/);
   assert.match(html, /const exportAccountId=lumiAccountId,exportToken=lumiSessionToken/);
   assert.match(html, /exportIsCurrent\(\)/);
+  assert.match(html, /module:\["voice","mixer","generated"\]/);
+  assert.match(html, /!\["voice","mixer","generated"\]\.includes\(item\.module\)/);
+  assert.match(html, /localAudioId:typeof item\.localAudioId/);
+  assert.match(html, /saveLumiAudioRecords\(decodedAudio,importAccountId\)/);
+  assert.match(html, /const importAccountId=lumiAccountId,importToken=lumiSessionToken/);
   assert.doesNotMatch(html, /localStorage\.(?:getItem|setItem|removeItem)\(["']lumi(?:Projects|Ideas|GeneratedSongs)["']/);
   assert.match(html, /overflow-x:hidden;overflow-y:auto/);
   assert.match(html, /Number\.isSafeInteger\(engine\.generationCost\)/);
