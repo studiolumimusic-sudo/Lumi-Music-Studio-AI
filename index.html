@@ -825,6 +825,16 @@ input::placeholder,textarea::placeholder{color:#8994a3}
  box-shadow:inset 0 1px rgba(255,239,196,.1),inset 0 -4px 10px rgba(0,0,0,.3),0 6px 16px rgba(0,0,0,.28)!important;
 }
 
+
+/* PLAYER REFINEMENT — isolated music note and consistently dark transport controls */
+.lumi-player-art{flex:0 0 76px;width:76px;height:76px;display:grid;place-items:center;overflow:visible;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.lumi-player-art:before,.lumi-player-art:after,.lumi-player-art-orbit,.lumi-player-art-disc,.lumi-player-art-ring{display:none!important;content:none!important}
+.lumi-player-note{display:block;position:static!important;z-index:auto!important;width:43px!important;height:43px!important;fill:url(#lumiPlayerMetalFill);filter:drop-shadow(0 2px 5px rgba(0,0,0,.48))!important}
+.lumi-player-controls button,.lumi-player-controls .lumi-player-play{-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent!important;background:linear-gradient(145deg,#282522 0%,#171719 58%,#111113 100%)!important;color:#e2d2ad!important;border:1px solid rgba(190,157,91,.24)!important;box-shadow:inset 0 1px rgba(255,238,193,.045),0 5px 14px rgba(0,0,0,.24)!important;outline:none!important}
+.lumi-player-controls button:hover,.lumi-player-controls button:active,.lumi-player-controls button:focus,.lumi-player-controls button:focus-visible,.lumi-player-controls .lumi-player-play:hover,.lumi-player-controls .lumi-player-play:active,.lumi-player-controls .lumi-player-play:focus,.lumi-player-controls .lumi-player-play:focus-visible{background:linear-gradient(145deg,#282522 0%,#171719 58%,#111113 100%)!important;color:#e2d2ad!important;border-color:rgba(190,157,91,.28)!important;box-shadow:inset 0 1px rgba(255,238,193,.045),0 5px 14px rgba(0,0,0,.24)!important;outline:none!important;transform:none!important}
+@media(max-width:600px){.lumi-player-art{width:66px;height:66px;flex-basis:66px}.lumi-player-note{width:40px!important;height:40px!important}}
+@media(prefers-reduced-motion:reduce){.lumi-player-note{filter:none!important}}
+
 </style>
 </head>
 <body>
@@ -906,7 +916,7 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 <section class="lumi-home-player" aria-label="Tocador de música">
  <div class="lumi-player-topline"><span>NOW PLAYING</span><span class="lumi-player-live"><i></i> LUMI PLAYER</span></div>
  <div class="lumi-player-main">
-  <div class="lumi-player-art" aria-hidden="true"><span class="lumi-player-art-orbit"></span><span class="lumi-player-art-disc" aria-hidden="true"></span><svg class="lumi-player-note" viewBox="0 0 64 64" aria-hidden="true"><path d="M39 10v33.5a9.5 9.5 0 1 1-4-7.7V19l20-5v24.5a9.5 9.5 0 1 1-4-7.7V9z"/></svg><i class="lumi-player-art-ring"></i></div><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs><linearGradient id="lumiPlayerMetalFill" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#f1dda9"/><stop offset=".38" stop-color="#c5a15d"/><stop offset=".68" stop-color="#8c6936"/><stop offset="1" stop-color="#e2c27e"/></linearGradient></defs></svg>
+  <div class="lumi-player-art" aria-hidden="true"><svg class="lumi-player-note" viewBox="0 0 64 64" aria-hidden="true"><path d="M39 10v33.5a9.5 9.5 0 1 1-4-7.7V19l20-5v24.5a9.5 9.5 0 1 1-4-7.7V9z"/></svg></div><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><defs><linearGradient id="lumiPlayerMetalFill" x1="0" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#f1dda9"/><stop offset=".38" stop-color="#c5a15d"/><stop offset=".68" stop-color="#8c6936"/><stop offset="1" stop-color="#e2c27e"/></linearGradient></defs></svg>
   <div class="lumi-player-info"><p class="lumi-player-kicker">SUA BIBLIOTECA MUSICAL</p><h3 id="lumiPlayerTitle">Escolha uma música</h3><p id="lumiPlayerMeta">As músicas guardadas aparecerão aqui.</p></div>
  </div>
  <div class="lumi-player-visualizer" id="lumiPlayerVisualizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
