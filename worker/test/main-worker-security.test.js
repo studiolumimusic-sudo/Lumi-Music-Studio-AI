@@ -228,7 +228,7 @@ test("read-only credit lookup delegates to the selected engine adapter", async (
     );
     assert.equal(response.status, 200);
     assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/get-credits");
-    assert.deepEqual(await response.json(), { credits: 35, extra_credits: 5 });
+    assert.deepEqual(await response.json(), { credits: 35, extra_credits: 5, source: "provider", generationCost: 20 });
   } finally {
     globalThis.fetch = originalFetch;
   }
