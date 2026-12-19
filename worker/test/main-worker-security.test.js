@@ -109,3 +109,52 @@ test("valid signed session token can access read-only music task route", async (
     globalThis.fetch = originalFetch;
   }
 });
+
+test("music generation uses the registered MusicAPI adapter without exposing its key", async () => {
+  const token = await makeSessionToken("test-password");
+  const originalFetch = globalThis.fetch;
+  let upstreamUrl = "";
+  let upstreamBody = null;
+  globalThis.fetch = async (url, options) => {
+    upstreamUrl = String(url);
+    upstreamBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({ task_id: "task-created-1" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/create", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          title: "Teste Lumi",
+          task_type: "create_music",
+          custom_mode: true,
+          mv: "sonic-v6-1",
+          make_instrumental: false,
+          prompt: "Letra original de teste",
+          tags: "Kizomba, Português de Angola"
+        })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { task_id: "task-created-1" });
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/create");
+    assert.equal(upstreamBody.prompt, "Letra original de teste");
+    assert.equal(upstreamBody.title, "Teste Lumi");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
