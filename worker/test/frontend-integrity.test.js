@@ -24,6 +24,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /trackBounds/);
   assert.match(html, /fadeInSeconds/);
   assert.match(html, /Fade de entrada e saída/);
+  assert.match(html, /requestedFadeIn\+requestedFadeOut>segmentDuration/);
   assert.match(html, /Histórico de versões/);
   assert.match(html, /generatedMusicFilter/);
   assert.match(html, /updateGeneratedSong/);
