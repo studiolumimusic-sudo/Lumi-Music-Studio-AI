@@ -126,6 +126,15 @@ const ownerTestDb = {
               ownerSessions.set(hash, { account_id: accountId, expires_at: expiresAt, created_at: createdAt, auth_version: authVersion, revoked_at: null });
               return { meta: { changes: 1 } };
             }
+            if (sql.includes("UPDATE lumi_account_sessions SET expires_at")) {
+              const [expiresAt, hash] = values;
+              const row = ownerSessions.get(hash);
+              if (row && !row.revoked_at) {
+                row.expires_at = expiresAt;
+                return { meta: { changes: 1 } };
+              }
+              return { meta: { changes: 0 } };
+            }
             if (sql.includes("UPDATE lumi_account_sessions")) {
               const [revokedAt, hash] = values;
               const row = ownerSessions.get(hash);
