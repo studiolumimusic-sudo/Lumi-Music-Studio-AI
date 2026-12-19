@@ -161,3 +161,18 @@ test("Voice Lab releases microphone tracks on startup failure and prevents overl
   assert.match(html, /if\(lumiRecorder&&lumiRecorder\.state!=='inactive'\)\{\s*stopButton\.disabled=true;\s*lumiRecorder\.stop\(\);/);
   assert.match(html, /Não foi possível iniciar a gravação/);
 });
+
+test("local browser data is isolated by authenticated account", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  assert.match(html, /function lumiStorageKey\(key\)/);
+  assert.match(html, /accountId==="lumi-owner-v1"\?key:/);
+  assert.match(html, /lumi:"\+encodeURIComponent\(accountId\)/);
+  assert.match(html, /function getLumiAudioDBName\(\)/);
+  assert.match(html, /LUMI_AUDIO_DB_NAME\+"-"/);
+  assert.match(html, /async function initializeLocalWorkspace\(\)/);
+  assert.match(html, /lumiLocalAccountId = "lumi-owner-v1"/);
+  assert.match(html, /lumiLocalAccountId=typeof data\.account\?\.id==="string"\?data\.account\.id:""/);
+  assert.match(html, /lumiLocalAccountId = typeof verifiedSession\.account\?\.id==="string"\?verifiedSession\.account\.id:""/);
+  assert.equal((html.match(/localStorage\.(?:getItem|setItem|removeItem)\(/g) || []).length, 3);
+  assert.doesNotMatch(html, /renderProjects\(\);renderIdeas\(\);renderGeneratedSongs\(\);restoreLumiAudioLibrary\(\);/);
+});
