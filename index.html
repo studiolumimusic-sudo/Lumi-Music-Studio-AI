@@ -1781,7 +1781,7 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
    const blob=lumiBase64ToBlob(item.data,item.type);
    if(blob.size!==estimatedBytes)throw new Error("O tamanho de um áudio do backup não corresponde aos dados recebidos.");
    const safeName=String(item.name||("audio-"+(index+1))).normalize("NFKC")
-    .replace(/[\\/\\\\]/g,"-").replace(/[\\u0000-\\u001f\\u007f]/g,"").replace(/\\.\\./g,".").trim().slice(0,120);
+    .replace(/[\/\u005c]/g,"-").replace(/[\u0000-\u001f\u007f]/g,"").replace(/\.\./g,".").trim().slice(0,120);
    const audioType=String(item.type||"application/octet-stream").split(";")[0].trim().toLowerCase();
    const allowedAudioTypes=new Set(["audio/mpeg","audio/mp3","audio/mp4","audio/aac","audio/wav","audio/x-wav","audio/wave","audio/ogg","audio/webm","audio/flac","audio/3gpp","application/octet-stream"]);
    if(!allowedAudioTypes.has(audioType))throw new Error("O backup contém um tipo de ficheiro não permitido.");
