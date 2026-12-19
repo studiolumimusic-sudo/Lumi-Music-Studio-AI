@@ -457,7 +457,7 @@ test("owner generation is blocked before calling the MusicAPI adapter", async ()
   }
 });
 
-function mockCustomerDb({ balance = 100, reservationChanges = 1 } = {}) {
+function mockCustomerDb({ balance = 100, reservationChanges = 1, ownedClip = true } = {}) {
   return {
     prepare(sql) {
       return {
@@ -476,6 +476,7 @@ function mockCustomerDb({ balance = 100, reservationChanges = 1 } = {}) {
                   credit_balance: balance
                 };
               }
+              if (sql.includes("FROM lumi_account_clips")) return ownedClip ? { clip_id: values[1] } : null;
               if (sql.includes("FROM lumi_generation_charges")) return null;
               if (sql.includes("SUM(delta)")) return { balance };
               return null;
@@ -954,6 +955,39 @@ test("Owner stem processing reaches MusicAPI only after per-request consent", as
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { task_id: "owner-stems-task-01" });
     assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/stems/basic");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("customer cannot process a clip that is not owned by the authenticated account", async () => {
+  const token = createOpaqueToken();
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("must not process another account's clip"); };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/stems/basic", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "customer-foreign-clip-01"
+        },
+        body: JSON.stringify({ clip_id: "foreign-clip-1234" })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
+        LUMI_DB: mockCustomerDb({ balance: 100, ownedClip: false })
+      }
+    );
+    assert.equal(response.status, 404);
+    assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
