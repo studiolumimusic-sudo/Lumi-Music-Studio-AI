@@ -1,0 +1,68 @@
+# Lumi Music Studio AI — instalação e prontidão de lançamento
+
+## Objetivo
+
+O Lumi será distribuído primeiro como Progressive Web App (PWA), com uma única aplicação responsiva para iPhone, Android e computador. A PWA pode ser instalada a partir do navegador e aberta em modo de aplicação, sem passar pela App Store ou Play Store.
+
+A distribuição por PWA não exige gerar um ficheiro IPA nem manter aplicações separadas para cada plataforma.
+
+## Instalação no iPhone
+
+Quando a versão web estiver publicada num endereço HTTPS estável:
+
+1. Abrir o endereço do Lumi no Safari.
+2. Tocar em Partilhar.
+3. Escolher Adicionar à Tela de Início.
+4. Confirmar o nome Lumi Studio e tocar em Adicionar.
+5. Abrir o ícone do Lumi no ecrã inicial.
+
+O manifesto deve manter `display: standalone`, nome curto, ícones adequados e escopo coerente com o caminho publicado. O HTML deve manter `viewport-fit=cover` e os metadados Apple. O Service Worker deve continuar a armazenar apenas o shell estático e nunca respostas autenticadas, dados de conta, chamadas API ou mídia cross-origin.
+
+## Instalação em Android
+
+Abrir o endereço HTTPS no Chrome ou navegador compatível e usar Instalar aplicação / Adicionar ao ecrã inicial. A disponibilidade e o texto exato da opção variam conforme o navegador.
+
+## Instalação em computador
+
+Abrir o endereço HTTPS num navegador compatível (por exemplo, Chrome ou Edge) e usar o ícone/opção Instalar aplicação na barra de endereço ou no menu do navegador.
+
+## Requisitos antes de disponibilizar o instalador web
+
+- Publicar o frontend numa origem HTTPS estável e confirmar o caminho-base da aplicação.
+- Confirmar que o manifesto, os ícones PNG/SVG e o Service Worker respondem sem 404.
+- Confirmar que o Service Worker é servido com escopo correto e atualiza a versão do shell.
+- Testar instalação, abertura em modo standalone, atualização e remoção em iPhone real, Android real e computador.
+- Testar navegação offline apenas para o shell; indicar claramente que login, sincronização e operações de servidor precisam de conexão.
+- Confirmar que não há cache de respostas autenticadas, dados pessoais ou mídia remota.
+- Verificar acessibilidade, safe areas, teclado virtual, orientação, zoom, contraste e alvos de toque.
+
+## Limites desta distribuição
+
+- A PWA é a via de instalação recomendada nesta fase; não é um IPA nativo assinado.
+- Não é possível instalar uma PWA diretamente a partir de um ficheiro ZIP local: primeiro é necessário publicar a aplicação num endereço HTTPS.
+- Não usar links de preview públicos como distribuição permanente.
+- Não publicar produção nem alterar DNS, domínio, contas, secrets ou recursos Cloudflare sem validação apropriada.
+
+## Três áreas deliberadamente reservadas para a etapa final
+
+1. Cartões de crédito, pagamentos e qualquer integração financeira.
+2. Geração real de música e chamadas que possam consumir créditos do fornecedor.
+3. Geração, emissão ou exportação final de documentos.
+
+Até essa etapa, os testes devem usar mocks, dados fictícios e verificações locais. Nenhum teste automatizado deve consultar saldo, criar música, executar stems/download/WAV pagos ou emitir documentos reais.
+
+## Compatibilidade e qualidade
+
+A interface deve permanecer utilizável em iPhone 11 e modelos posteriores, outros iPhones, Android e desktops. A mesma base PWA deve adaptar layout, navegação, formulários, painéis e áudio ao tamanho do ecrã. Testes automatizados não substituem validação física nos aparelhos.
+
+## Estado técnico registado em 2026-12-19
+
+- O repositório já contém `manifest.webmanifest`, metadados Apple no HTML, ícones e `sw.js`.
+- O Service Worker observado faz cache do shell estático e ignora POST, API e mídia cross-origin.
+- A instalação final ainda depende de publicação HTTPS e testes reais nos dispositivos.
+- O GitHub Actions run #173 passou no commit `d2aba03e19f0bd7d59f83a5e5b506f479b1c3d04`.
+- A compilação automática de preview do Cloudflare para esse commit falhou porque o comando foi executado na raiz do repositório e não encontrou a configuração Wrangler com o bloco `previews`, localizada em `worker/wrangler.toml`. O log apontou `Your Wrangler configuration is missing a previews block`.
+- A configuração Cloudflare não foi alterada e nenhuma prévia foi implantada. A correção deve apontar explicitamente para `worker/wrangler.toml` e manter recursos de preview isolados, sem reutilizar o D1 ou secrets de produção.
+- O PR #57 permanece draft e não foi mesclado.
+
+Este documento é um plano de instalação e critérios de aceitação, não uma declaração de que a publicação ou os testes físicos já foram concluídos.
