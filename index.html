@@ -80,6 +80,36 @@ pre{max-width:100%;overflow:auto}
 @media(hover:none){.module:hover,button:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+
+/* Assinatura de autoria Lumi */
+.lumi-signature{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:3px;margin:34px auto 22px;padding:22px 12px 18px;
+ border-top:1px solid rgba(214,177,91,.14);
+ text-align:center;position:relative;
+}
+.lumi-signature-label{
+ color:#8f8980;font-size:9px;font-weight:650;letter-spacing:2.2px;
+ text-transform:uppercase;
+}
+.lumi-signature-name{
+ position:relative;display:inline-block;margin-top:2px;
+ color:var(--lumi-gold-light);
+ font-family:"Snell Roundhand","Segoe Script","Bradley Hand",cursive;
+ font-size:clamp(29px,6vw,38px);font-weight:500;font-style:italic;
+ letter-spacing:.2px;line-height:1.35;
+ text-shadow:0 0 18px rgba(214,177,91,.12);
+}
+.lumi-signature-name:after{
+ content:"";display:block;width:76%;height:1px;margin:1px auto 0;
+ background:linear-gradient(90deg,transparent,rgba(214,177,91,.72),transparent);
+ transform:skewX(-28deg);
+}
+.lumi-signature-caption{
+ margin:7px 0 0;color:#77716b;font-size:9px;
+ letter-spacing:1.7px;text-transform:uppercase;
+}
+@media(max-width:600px){.lumi-signature{margin:27px auto 18px;padding:19px 10px 15px}.lumi-signature-name{font-size:32px}}
 </style>
 </head>
 <body>
@@ -233,6 +263,11 @@ pre{max-width:100%;overflow:auto}
 <p class="notice" style="margin-top:14px"><strong>Sobre as funções em desenvolvimento:</strong> a integração avançada entre módulos e a exportação de uma mixagem final completa ainda serão acrescentadas. Podes continuar a usar normalmente as ferramentas que já estão disponíveis.</p>
 </div>
 </section>
+<div class="lumi-signature" aria-label="Assinatura de autoria: Afonso Daniel">
+ <span class="lumi-signature-label">Idealizado e criado por</span>
+ <span class="lumi-signature-name">Afonso Daniel</span>
+ <span class="lumi-signature-caption">Lumi Music Studio AI</span>
+</div>
 </main>
 <nav aria-label="Navegação principal">
 <button onclick="show('home')">⌂ Home</button>
