@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 test("frontend inline JavaScript parses without executing browser code", async () => {
   const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
-  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
     .map((match) => match[1])
     .filter((source) => source.trim());
 
@@ -15,7 +15,7 @@ test("frontend inline JavaScript parses without executing browser code", async (
 
 test("frontend does not embed provider secrets or enable the secondary provider", async () => {
   const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
-  assert.doesNotMatch(html, /MUSICAPI_KEY\\s*[:=]/i);
-  assert.doesNotMatch(html, /SOUNDZA_API_KEY\\s*[:=]/i);
-  assert.doesNotMatch(html, /api\\.soundza\\.com/i);
+  assert.doesNotMatch(html, /MUSICAPI_KEY\s*[:=]/i);
+  assert.doesNotMatch(html, /SOUNDZA_API_KEY\s*[:=]/i);
+  assert.doesNotMatch(html, /api\.soundza\.com/i);
 });
