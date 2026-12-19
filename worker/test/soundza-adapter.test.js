@@ -2,10 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createSoundzaInstrumentalAdapter } from "../src/engines/soundza.js";
 
+test("is disabled unless activation is explicitly enabled", async () => {
+  let called = false;
+  const adapter = createSoundzaInstrumentalAdapter({
+    apiKey: "test-key",
+    fetchImpl: async () => { called = true; throw new Error("must stay disabled"); }
+  });
+  assert.equal(adapter.status, "planned");
+  assert.deepEqual(await adapter.generate({
+    consentAccepted: true, kind: "track", description: "Instrumental"
+  }), { ok: false, code: "ENGINE_NOT_AVAILABLE" });
+  assert.equal(called, false);
+});
+
 test("requires explicit consent and never accepts lyrics or audio fields", async () => {
   let called = false;
   const adapter = createSoundzaInstrumentalAdapter({
     apiKey: "test-key",
+    enabled: true,
     fetchImpl: async () => { called = true; throw new Error("should not run"); }
   });
 
