@@ -947,6 +947,21 @@ nav button.is-current:after{
  .lumi-hero .lumi-hero-cta{width:min(100%,286px)!important;max-width:286px!important;min-height:46px!important}
 }
 
+
+/* Generated music workspace */
+.lumi-studio-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+.lumi-studio-header h2{margin:5px 0}
+.lumi-studio-actions{display:flex;gap:8px;flex-wrap:wrap}
+.lumi-studio-actions button{font-size:11px!important;padding:9px 13px!important}
+.lumi-studio-player-panel{padding:clamp(16px,3vw,24px)!important;border:1px solid rgba(190,157,91,.24)!important;background:radial-gradient(ellipse at 78% 0%,rgba(174,139,67,.1),transparent 48%),linear-gradient(145deg,#211d17,#171615 55%,#101011)!important}
+.lumi-studio-player-panel h3{font-size:clamp(19px,4vw,25px);margin:8px 0}
+.lumi-studio-player-panel audio{accent-color:#c8a45d}
+.lumi-studio-version-list{display:grid;gap:10px;margin-top:12px}
+.lumi-studio-version-list .panel{margin:0}
+.lumi-studio-bottom-actions{margin:14px 0;justify-content:flex-start}
+#studioGenerationDetails{max-height:420px;overflow:auto}
+@media(max-width:600px){.lumi-studio-header{display:block}.lumi-studio-actions{margin-top:10px}.lumi-studio-actions button{flex:1}}
+
 </style>
 </head>
 <body>
@@ -1097,6 +1112,29 @@ nav button.is-current:after{
 </details>
 </section>
 
+<section id="playerStudio" class="tab">
+ <div class="lumi-studio-header">
+  <div><p class="lumi-player-topline">LUMI MUSIC STUDIO · NOW PLAYING</p><h2>Music Player Studio</h2><p>As tuas versões geradas, organizadas num só lugar.</p></div>
+  <div class="lumi-studio-actions"><button type="button" onclick="show('create')">＋ Nova música</button><button type="button" onclick="show('library')">▤ My Music</button></div>
+ </div>
+ <div class="panel lumi-studio-player-panel">
+  <p class="lumi-player-topline">A REPRODUZIR</p>
+  <h3 id="studioPlayerTitle">A tua nova música</h3>
+  <p id="studioPlayerMeta" class="notice">As informações da música aparecerão aqui.</p>
+  <audio id="studioMainAudio" controls preload="metadata" style="width:100%;margin:12px 0"></audio>
+  <p id="studioWorkspaceStatus" class="notice" role="status" aria-live="polite">Quando a geração terminar, as versões aparecerão abaixo.</p>
+  <div id="studioVersionList" class="lumi-studio-version-list"><p class="notice">Ainda não há versões nesta sessão.</p></div>
+ </div>
+ <details id="studioGenerationDisclosure" class="module lumi-quiet-disclosure" style="cursor:default">
+  <summary>Detalhes da criação</summary>
+  <pre id="studioGenerationDetails" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;line-height:1.6;color:#cbd2d9"></pre>
+ </details>
+ <div class="lumi-studio-actions lumi-studio-bottom-actions">
+  <button type="button" onclick="show('library')">Abrir biblioteca de músicas</button>
+  <button type="button" onclick="show('create')">Criar outra música</button>
+ </div>
+</section>
+
 <section id="voice" class="tab">
 <h2>Voice Lab</h2>
 <div class="panel"><h3>Voice Lab · ferramentas locais</h3><p>Importe uma gravação, escute, controle o volume e faça uma gravação pelo microfone quando o navegador permitir.</p><label>Selecionar áudio</label><input id="voiceFile" type="file" accept="audio/*,video/webm,.mp3,.m4a,.wav,.webm,.ogg,.aac,.flac"><audio id="voicePlayer" controls style="width:100%;margin:12px 0"></audio><div class="grid"><button type="button" id="recordStart">● Gravar voz</button><button type="button" id="recordStop" disabled>■ Parar gravação</button></div><p id="voiceStatus" class="notice" role="status">Os ficheiros são guardados localmente neste dispositivo e incluídos no backup. A gravação depende da permissão do microfone e do suporte do navegador.</p><button type="button" id="voiceDownload" hidden style="width:100%;margin:8px 0">Guardar áudio no iPhone</button><div class="notice">Não há clonagem de voz nem afinação automática nesta etapa. Use apenas gravações suas ou autorizadas.</div></div>
@@ -1244,6 +1282,8 @@ function show(id){
   if(current)button.setAttribute('aria-current','page');
   else button.removeAttribute('aria-current');
  });
+ if(id==='library'){renderProjects();renderIdeas();renderGeneratedSongs();}
+ if(id==='home'&&typeof lumiPlayerUpdateQueue==='function')lumiPlayerUpdateQueue();
  window.scrollTo(0,0);
 }
 // Identificadores compatíveis com navegadores sem lumiUUID().
