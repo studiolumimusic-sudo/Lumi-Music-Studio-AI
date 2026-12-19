@@ -1977,8 +1977,23 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      });
      const saveTrack=document.createElement('button');
      saveTrack.type='button';
-     saveTrack.textContent='Guardada em My Music';
-     saveTrack.disabled=true;
+     const existingSaved=readGeneratedSongs().find(item=>(song.clip_id&&String(item.clipId||'')===String(song.clip_id))||item.audioUrl===song.audio_url);
+     saveTrack.textContent=existingSaved?'Guardada em My Music':'＋ Guardar em My Music';
+     saveTrack.disabled=!!existingSaved;
+     saveTrack.addEventListener('click',()=>{
+      const saved=saveGeneratedSong({
+       id:song.clip_id?String(song.clip_id):'music-'+lumiUUID(),
+       clipId:typeof song.clip_id==='string'?song.clip_id:'',
+       title:song.title||title||('Versão '+(index+1)),
+       audioUrl:song.audio_url,style,voice,language,provider:'MusicAPI',aiGenerated:true,generatedAt:new Date().toISOString()
+      });
+      if(saved){
+       saveTrack.textContent='Guardada em My Music';saveTrack.disabled=true;
+       document.getElementById('studioWorkspaceStatus').textContent='Música guardada na biblioteca. Já podes encontrá-la em My Music e na playlist Home.';
+      }else{
+       document.getElementById('studioWorkspaceStatus').textContent='Não foi possível guardar a referência. Confirma que estás na tua conta e que o link de áudio ainda está válido.';
+      }
+     });
      const controls=document.createElement('div');
      controls.style.display='flex';
      controls.style.flexWrap='wrap';
