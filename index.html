@@ -13,6 +13,15 @@
 <link rel="icon" href="./icons/lumi-icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="192x192" href="./icons/apple-touch-icon.png">
 <style>
+.lumi-install-panel{margin:18px 0 22px;padding:16px 17px;text-align:left;border:1px solid rgba(214,177,91,.24);border-radius:14px;background:linear-gradient(145deg,rgba(214,177,91,.075),rgba(20,20,22,.82));}
+.lumi-install-panel h2{margin:3px 0 7px;color:#f0d58d;font-size:19px;letter-spacing:-.02em}
+.lumi-install-kicker{margin:0;color:#c5a75e;font-size:9px;font-weight:700;letter-spacing:2px}
+.lumi-install-copy,.lumi-install-status{font-size:12px;line-height:1.6}
+.lumi-install-steps{display:grid;gap:4px;margin-top:12px;font-size:12px;color:#d8d2c7}
+.lumi-install-steps strong{margin-top:5px;color:#f0d58d}
+.lumi-install-steps span{color:#aaa6a0}
+.lumi-install-status{margin:12px 0 0}
+.lumi-install-panel button{width:100%;margin:12px 0 0}
 :root{
  --lumi-bg:#0b0b0d;--lumi-surface:#151517;--lumi-panel:#19191c;
  --lumi-panel-raised:#202024;--lumi-line:#37343a;--lumi-line-soft:#29272c;
@@ -648,6 +657,19 @@ nav button.is-current:after{
   <p class="lumi-entry-tagline">Where purpose meets melody.</p>
   <div class="lumi-entry-divider" aria-hidden="true"><i></i></div>
   <p class="lumi-entry-caption">O teu espaço. A tua identidade sonora.</p>
+  <section class="lumi-install-panel" aria-labelledby="lumiInstallTitle">
+   <p class="lumi-install-kicker">LEVE O LUMI CONSIGO</p>
+   <h2 id="lumiInstallTitle">Instalar o aplicativo</h2>
+   <p class="lumi-install-copy">Adicione o Lumi à tela inicial e abra-o como um aplicativo, sem App Store ou Play Store.</p>
+   <button id="lumiInstallButton" type="button" hidden>Instalar Lumi neste dispositivo</button>
+   <div class="lumi-install-steps">
+    <strong>iPhone (Safari)</strong>
+    <span>Toque em Partilhar → Adicionar à Tela de Início → Adicionar.</span>
+    <strong>Android e computador</strong>
+    <span>Use “Instalar aplicação” ou “Adicionar ao ecrã inicial” no menu do navegador, quando disponível.</span>
+   </div>
+   <p id="lumiInstallStatus" class="lumi-install-status" role="status" aria-live="polite">A instalação fica disponível quando esta versão estiver publicada num endereço HTTPS.</p>
+  </section>
   <form id="accessForm" class="lumi-entry-form">
    <label class="lumi-entry-label" for="accessPassword">ACESSO DO PROPRIETÁRIO</label>
    <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Senha Owner" required>
@@ -2486,6 +2508,38 @@ document.querySelectorAll(".module[onclick]").forEach((module)=>{
  module.addEventListener("keydown",(event)=>{
   if(event.key==="Enter"||event.key===" "){event.preventDefault();module.click();}
  });
+});
+let lumiInstallPrompt=null;
+const lumiInstallButton=document.getElementById("lumiInstallButton");
+const lumiInstallStatus=document.getElementById("lumiInstallStatus");
+window.addEventListener("beforeinstallprompt",(event)=>{
+ event.preventDefault();
+ lumiInstallPrompt=event;
+ if(lumiInstallButton)lumiInstallButton.hidden=false;
+ if(lumiInstallStatus)lumiInstallStatus.textContent="O Lumi está pronto para ser instalado neste navegador.";
+});
+lumiInstallButton?.addEventListener("click",async()=>{
+ if(!lumiInstallPrompt){
+  if(lumiInstallStatus)lumiInstallStatus.textContent="No iPhone, abra esta página no Safari, toque em Partilhar e escolha Adicionar à Tela de Início.";
+  return;
+ }
+ lumiInstallButton.disabled=true;
+ try{
+  await lumiInstallPrompt.prompt();
+  const choice=await lumiInstallPrompt.userChoice;
+  if(lumiInstallStatus)lumiInstallStatus.textContent=choice?.outcome==="accepted"?"Instalação confirmada pelo navegador.":"A instalação não foi concluída. Pode tentar novamente pelo menu do navegador.";
+ }catch(error){
+  if(lumiInstallStatus)lumiInstallStatus.textContent="O navegador não concluiu a instalação. Use a opção de instalação no menu.";
+ }finally{
+  lumiInstallPrompt=null;
+  lumiInstallButton.hidden=true;
+  lumiInstallButton.disabled=false;
+ }
+});
+window.addEventListener("appinstalled",()=>{
+ if(lumiInstallStatus)lumiInstallStatus.textContent="Lumi instalado neste dispositivo.";
+ lumiInstallPrompt=null;
+ if(lumiInstallButton)lumiInstallButton.hidden=true;
 });
 if("serviceWorker" in navigator){
  const registerLumiWorker=()=>navigator.serviceWorker.register("./sw.js").catch(()=>{});
