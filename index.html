@@ -745,6 +745,7 @@ nav button.is-current:after{
  <p class="notice" style="margin-bottom:0">Prévia visual apenas. Os botões reais aparecem junto de cada música concluída e pedem confirmação antes de qualquer operação paga.</p>
 </div>
 <div id="accountStatus" class="notice" role="status" aria-live="polite" style="margin-top:8px">A identificar o perfil de acesso...</div>
+ <button type="button" id="logoutButton" hidden>Terminar sessão</button>
  <div id="creditBalance" class="notice" role="status" aria-live="polite" style="margin-top:8px">O saldo do fornecedor será consultado ao entrar no estúdio.</div>
 <pre id="generationResult" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
 </div>
@@ -1083,6 +1084,17 @@ async function restoreLumiSession() {
 }
 restoreLumiSession();
 
+document.getElementById("logoutButton")?.addEventListener("click",async()=>{
+ const button=document.getElementById("logoutButton");
+ button.disabled=true;
+ try{
+  await fetch(LUMI_API_BASE+"/api/auth/logout",{method:"POST",headers:{"Authorization":"Bearer "+lumiSessionToken}});
+ }catch(_){}
+ lumiSessionToken="";
+ try{sessionStorage.removeItem("lumiSessionToken");}catch(_){}
+ window.location.reload();
+});
+
 async function ownerApi(path,method="GET",body=null){
  const response=await fetch(LUMI_API_BASE+path,{
   method,
@@ -1154,6 +1166,8 @@ document.getElementById("refreshAccountsButton")?.addEventListener("click",loadA
 
 async function loadAccountProfile(){
  const display=document.getElementById('accountStatus');
+ const logoutButton=document.getElementById("logoutButton");
+ if(logoutButton)logoutButton.hidden=false;
  if(!display||!lumiSessionToken)return;
  display.textContent='A verificar o perfil de acesso...';
  try{
