@@ -1,6 +1,7 @@
 const encoder = new TextEncoder();
 export const PASSWORD_ITERATIONS = 210000;
-export const SESSION_TTL_SECONDS = 8 * 60 * 60;
+// Rolling 30-day inactivity window; active sessions are extended on each authenticated request.
+export const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 
 function encodeBase64Url(bytes) {
   let binary = "";
@@ -108,6 +109,9 @@ export async function resolveAccountSession(db, token, now = new Date()) {
     LIMIT 1
   `).bind(tokenHash, now.toISOString()).first();
   if (!row) return null;
+  const renewedExpiry = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  await db.prepare("UPDATE lumi_account_sessions SET expires_at = ? WHERE token_hash = ? AND revoked_at IS NULL")
+    .bind(renewedExpiry, tokenHash).run();
   return {
     id: row.account_id,
     displayName: row.display_name,
