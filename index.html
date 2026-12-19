@@ -283,16 +283,6 @@ async function loadCredits(){
  }
 }
 
-function save(){
-let name=document.getElementById('name').value.trim();
-if(!name){alert('Digite o nome da música.');return;}
-let p=JSON.parse(localStorage.getItem('lumiProjects')||'[]');
-p.unshift({name:name,style:document.getElementById('style').value});
-localStorage.setItem('lumiProjects',JSON.stringify(p));
-document.getElementById('list').innerHTML=p.map(x=>'<p>'+x.name+' — '+x.style+'</p>').join('');
-alert('Projeto salvo!');
-}
-
 function addMixerRemoteTrack(url,name){
  const host=document.getElementById('mixerTracks');
  if(!host||mixerCount>=4){const status=document.getElementById('mixerStatus');if(status)status.textContent='O Mixer permite até quatro faixas. Remova uma faixa antes de adicionar outra.';return false;}
