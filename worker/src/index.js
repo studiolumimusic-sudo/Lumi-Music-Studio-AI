@@ -340,12 +340,11 @@ export default {
       }, 200, origin);
     }
 
-    // Hard stop: paid/provider operations remain disabled until the separately authorized final stage.
-    if (url.pathname === "/api/music/credits" && request.method === "GET") {
-      return json({error:"A consulta de créditos está reservada para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
-    }
-    if (url.pathname === "/api/music/create" && request.method === "POST" && accountSession.role !== "owner") {
-      return json({error:"A geração para contas de cliente será habilitada numa etapa posterior.",code:"CUSTOMER_GENERATION_PAUSED"},423,origin);
+    // Customers may read their own Lumi credit balance and generate against
+    // internal credits. Owner provider-balance lookup stays disabled until
+    // the separately authorized cost-review stage.
+    if (url.pathname === "/api/music/credits" && request.method === "GET" && accountSession.role === "owner") {
+      return json({error:"A consulta de saldo do fornecedor está reservada para a etapa final.",code:"COST_REVIEW_REQUIRED"},423,origin);
     }
     const pausedAudioAction = url.pathname.match(/^\/api\/music\/(stems\/basic|stems\/full|download|wav)$/);
     if (pausedAudioAction && request.method === "POST") {
