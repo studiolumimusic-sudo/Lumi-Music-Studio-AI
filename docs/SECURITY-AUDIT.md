@@ -87,3 +87,17 @@ A central pública `/legal/` e a área interna do estúdio disponibilizam leitur
 - A disponibilidade e retenção de dados nos fornecedores externos dependem dos contratos e políticas desses fornecedores.
 
 **Conclusão:** autenticação, separação por papel, isolamento da biblioteca e orientações públicas de direitos foram reforçados e testados. O site estático e o repositório continuam públicos. Cartões, pagamentos e documentos administrativos permanecem intencionalmente fora do escopo.
+
+
+## Atualização após PR #61 — fronteiras de geração e créditos
+
+Esta secção prevalece sobre as referências anteriores que indicavam que a geração de clientes e a consulta de saldo Lumi estavam desativadas.
+
+- A rota de créditos permite ao cliente autenticado consultar apenas o saldo da sua própria conta no livro-razão Lumi (source: lumi). Não chama a API do fornecedor.
+- A geração de clientes está habilitada com reserva de créditos Lumi antes da chamada ao fornecedor, chave de idempotência, associação da tarefa à conta e devolução/regularização de créditos conforme os estados de falha/conclusão já implementados.
+- Saldo insuficiente é rejeitado antes de qualquer chamada ao fornecedor.
+- A consulta de saldo do fornecedor continua bloqueada para Owner até a etapa de revisão de custos.
+- A geração Owner continua protegida por consentimento explícito por pedido e reserva persistente de idempotência em D1.
+- Stems, download e processamento avançado pagos continuam bloqueados; os respetivos controlos foram retirados da interface ativa nesta etapa.
+- Testes automatizados simulam o fornecedor; não foi realizada geração paga, consulta de saldo do fornecedor nem consumo real de créditos.
+- As contas de cliente continuam dependentes de convite, aprovação e concessão manual de créditos pelo Owner. A ativação da rota não cria clientes nem lhes atribui saldo.

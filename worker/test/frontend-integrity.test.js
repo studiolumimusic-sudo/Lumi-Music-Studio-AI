@@ -23,7 +23,9 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /id="engineSelect"/);
   assert.match(html, /loadEngineCatalog/);
   assert.match(html, /engine_id:engineId/);
-  assert.doesNotMatch(html, /api\/music\/credits\?engine_id=/);
+  assert.match(html, /api\/music\/credits\?engine_id=/);
+  assert.match(html, /if\(lumiAccountRole!=="customer"\|\|!lumiSessionToken\)/);
+  assert.match(html, /data\.source!=="lumi"/);
   assert.match(html, /api\/music\/task\/.*engine_id=/);
   assert.match(html, /generationCost/);
   assert.match(html, /customerLoginForm/);
@@ -79,7 +81,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Créditos e direitos/);
   assert.match(html, /rightsNotes/);
   assert.match(html, /lyricist:previous\.lyricist/);
-  assert.match(html, /consulta de créditos do fornecedor está reservada para a etapa final/);
+  assert.match(html, /saldo do fornecedor permanece reservado para a etapa final/);
   assert.match(html, /Confirma o envio\?/);
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiEditingProjectId/);

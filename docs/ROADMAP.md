@@ -53,3 +53,21 @@ Construir um estúdio musical digital com geração de músicas, ferramentas voc
 
 ## Critérios de conclusão
 Cada etapa precisa de integração real, tratamento de erros e teste no dispositivo-alvo. A chave nunca pode aparecer no código público.
+
+
+## Estado consolidado — 2026-12-19
+
+A roadmap acima descreve a visão original. O estado atual dos módulos está documentado abaixo e prevalece sobre as fases antigas:
+
+- Music Creator: integrado ao MusicAPI Sonic; criação por letra ou descrição, catálogo de motor e consulta assíncrona de tarefas.
+- Geração para Owner: ativa com confirmação explícita do custo por pedido e registo idempotente persistente.
+- Geração para clientes: ativa no backend e na interface com reserva de créditos Lumi por conta, saldo insuficiente bloqueado antes da chamada e associação da tarefa à conta. Clientes dependem de convite, aprovação e saldo concedido pelo Owner.
+- Voice Lab: gravação/importação e reprodução local; não inclui clonagem nem síntese de voz de terceiros.
+- Editor de áudio e Mixer: ferramentas locais gratuitas para recorte, volume, fades, pré-visualização e mixagem WAV com limites de memória/duração. A validação prática final no iPhone continua pendente.
+- My Music: projetos, ideias, músicas guardadas, biblioteca local/cloud e backup/recuperação.
+- Central de Direitos: documentos operacionais públicos disponíveis; revisão jurídica profissional ainda necessária antes da abertura comercial.
+- Stem Studio, Show Mode e processamento avançado cobrado pelo fornecedor: não ativos nesta etapa; requerem integração, consentimento de custo, idempotência e reconciliação.
+- Cartões, pagamentos, checkout, documentos administrativos e exportações finais: reservados para a última etapa, conforme decisão do proprietário.
+- PWA: publicada em GitHub Pages e responsiva para iPhone e computador; não é uma aplicação nativa da App Store.
+
+Não foram executadas gerações reais, consultas de saldo do fornecedor nem consumidos créditos durante esta atualização.

@@ -521,7 +521,7 @@ test("owner audio post-processing is blocked before any provider request", async
   }
 });
 
-test("customer credit balance is paused without reading the account or provider balance", async () => {
+test("customer credit balance reads only the account's Lumi credits and never the provider balance", async () => {
   const token = createOpaqueToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -533,24 +533,26 @@ test("customer credit balance is paused without reading the account or provider 
       }),
       {
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
+        LUMI_ACCESS_PASSWORD: "test-password",
         MUSICAPI_KEY: "test-only-key",
         LUMI_DB: mockCustomerDb({ balance: 37 })
       }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      credits: 37, extra_credits: 0, source: "lumi", generationCost: 20
+    });
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("customer generation is paused before any credit reservation or provider call", async () => {
+test("customer generation with insufficient Lumi credits stops before provider use", async () => {
   const token = createOpaqueToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
-  globalThis.fetch = async () => { providerCalled = true; throw new Error("must not generate"); };
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("must not generate without credits"); };
   try {
     const response = await musicWorker.fetch(
       new Request("https://lumi.example/api/music/create", {
@@ -559,7 +561,7 @@ test("customer generation is paused before any credit reservation or provider ca
           Origin: ORIGIN,
           Authorization: "Bearer " + token,
           "Content-Type": "application/json",
-          "Idempotency-Key": "generation-test-0001"
+          "Idempotency-Key": "generation-test-insufficient"
         },
         body: JSON.stringify({
           engine_id: "musicapi",
@@ -573,19 +575,69 @@ test("customer generation is paused before any credit reservation or provider ca
       {
         MUSICAPI_KEY: "test-only-key",
         ALLOWED_ORIGIN: ORIGIN,
-        LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb,
+        LUMI_ACCESS_PASSWORD: "test-password",
         CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
         LUMI_DB: mockCustomerDb({ balance: 10, reservationChanges: 0 })
       }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "CUSTOMER_GENERATION_PAUSED");
+    assert.equal(response.status, 402);
+    assert.equal((await response.json()).code, "INSUFFICIENT_LUMI_CREDITS");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
+test("customer generation reserves Lumi credits and submits the task without provider-balance lookup", async () => {
+  const token = createOpaqueToken();
+  const originalFetch = globalThis.fetch;
+  let upstreamUrl = "";
+  let upstreamBody = null;
+  globalThis.fetch = async (url, options) => {
+    upstreamUrl = String(url);
+    upstreamBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({ task_id: "customer-task-001" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/create", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "customer-generation-0001"
+        },
+        body: JSON.stringify({
+          engine_id: "musicapi",
+          title: "Geração do cliente",
+          custom_mode: true,
+          mv: "sonic-v6-1",
+          prompt: "Letra original autorizada",
+          tags: "Kizomba"
+        })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
+        LUMI_DB: mockCustomerDb({ balance: 100, reservationChanges: 1 })
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { task_id: "customer-task-001" });
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/create");
+    assert.equal(upstreamBody.title, "Geração do cliente");
+    assert.equal(upstreamBody.prompt, "Letra original autorizada");
+    assert.equal(upstreamBody.provider_cost_consent, undefined);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 test("Owner generation reaches the provider only after explicit cost consent", async () => {
   const token = await makeSessionToken("test-password");
   const originalFetch = globalThis.fetch;
