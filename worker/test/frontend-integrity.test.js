@@ -32,6 +32,9 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /api\/music\/task\/.*engine_id=/);
   assert.match(html, /generationCost/);
   assert.match(html, /customerLoginForm/);
+  assert.match(html, /localStorage\.setItem\("lumiSessionToken",data\.token\)/);
+  assert.match(html, /localStorage\.getItem\("lumiSessionToken"\)/);
+  assert.match(html, /localStorage\.removeItem\("lumiSessionToken"\)/);
   assert.match(html, /lumi-entry-customer-primary/);
   assert.match(html, /lumi-entry-owner" hidden/);
   assert.match(html, /new URLSearchParams\(window\.location\.search\)\.get\("owner"\)==="1"/);
