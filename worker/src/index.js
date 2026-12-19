@@ -8,6 +8,9 @@ import {
   loginCustomer,
   registerCustomer,
   resolveAccountSession,
+  createOwnerSession,
+  resolveOwnerSession,
+  revokeOwnerSession,
   reserveGenerationCredits,
   attachGenerationTask,
   settleGenerationTask,
@@ -55,57 +58,15 @@ function allowedOrigin(request, env) {
   return origin && allowed && origin === allowed ? origin : "";
 }
  
-function base64UrlEncode(bytes) {
- let binary = "";
- for (const byte of bytes) binary += String.fromCharCode(byte);
- return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-}
-function base64UrlDecode(value) {
- const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
- const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
- return Uint8Array.from(binary, char => char.charCodeAt(0));
-}
-async function signSessionPayload(payload, password) {
- const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
- return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
-}
-async function createSessionToken(password) {
- const expiresAt = Math.floor(Date.now()/1000) + 8*60*60;
- const payload = "v1." + expiresAt + "." + crypto.randomUUID();
- return {token:payload+"."+base64UrlEncode(await signSessionPayload(payload,password)),expiresAt};
-}
-async function verifySessionToken(token,password) {
- if(!password||typeof token!=="string") return false;
- const parts=token.split(".");
- if(parts.length!==4||parts[0]!=="v1") return false;
- const exp=Number(parts[1]);
- if(!Number.isSafeInteger(exp)||exp<=Math.floor(Date.now()/1000)||! /^[0-9a-f-]{36}$/i.test(parts[2])) return false;
- try {
-  const supplied=base64UrlDecode(parts[3]);
-  const expected=await signSessionPayload(parts.slice(0,3).join("."),password);
-  if(supplied.length!==expected.length)return false;
-  let difference=0;
-  for(let i=0;i<expected.length;i++)difference|=supplied[i]^expected[i];
-  return difference===0;
- } catch { return false; }
-}
-
 async function resolveRequestAccount(token, env) {
-  if (await verifySessionToken(token, env.LUMI_ACCESS_PASSWORD || "")) {
-    return {
-      id: "lumi-owner-v1",
-      displayName: "Lumi Owner",
-      email: null,
-      role: "owner",
-      status: "active",
-      plan: "owner",
-      internalCreditsUnlimited: true,
-      creditBalance: null
-    };
-  }
   if (!env.LUMI_DB) return null;
   try {
-    return await resolveAccountSession(env.LUMI_DB, token);
+    const customerOrOwner = await resolveAccountSession(env.LUMI_DB, token);
+    if (!customerOrOwner) return null;
+    if (customerOrOwner.role === "owner") {
+      return await resolveOwnerSession(env.LUMI_DB, token);
+    }
+    return customerOrOwner;
   } catch {
     return null;
   }
@@ -217,8 +178,15 @@ export default {
         return json({ error: "Muitas tentativas de acesso. Aguarde um minuto e tente novamente." }, 429, origin);
       }
       if (!passwordAuthenticated) return json({ error: "Senha incorreta." }, 401, origin);
-      const session = await createSessionToken(configuredPassword);
-      return json({ok:true,token:session.token,expiresAt:session.expiresAt},200,origin);
+      if (!(await accountSchemaReady(env))) {
+        return json({error:"A sessão segura do proprietário ainda não está disponível. Nenhuma sessão foi criada."},503,origin);
+      }
+      try {
+        const session = await createOwnerSession(env.LUMI_DB);
+        return json({ok:true,token:session.token,expiresAt:session.expiresAt},200,origin);
+      } catch {
+        return json({error:"Não foi possível criar uma sessão segura do proprietário."},503,origin);
+      }
     }
     if (url.pathname === "/api/auth/verify" && request.method === "POST") {
       const account = await resolveRequestAccount(suppliedCredential, env);
@@ -227,8 +195,9 @@ export default {
     if (url.pathname === "/api/auth/logout" && request.method === "POST") {
       const account = await resolveRequestAccount(suppliedCredential, env);
       if (!account) return json({error:"Sessão inválida ou expirada."},401,origin);
-      if (account.role === "customer" && env.LUMI_DB) {
-        await revokeAccountSession(env.LUMI_DB, suppliedCredential);
+      if (env.LUMI_DB) {
+        if (account.role === "owner") await revokeOwnerSession(env.LUMI_DB, suppliedCredential);
+        else await revokeAccountSession(env.LUMI_DB, suppliedCredential);
       }
       return json({ok:true},200,origin);
     }
