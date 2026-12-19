@@ -42,34 +42,38 @@ export async function hashToken(token) {
   return bytesToHex(new Uint8Array(digest));
 }
 
-export async function hashPassword(password, saltBytes = crypto.getRandomValues(new Uint8Array(16))) {
+export async function hashPassword(password, saltBytes = crypto.getRandomValues(new Uint8Array(16)), iterations = PASSWORD_ITERATIONS) {
   if (typeof password !== "string" || password.length < 12 || password.length > 128) {
     throw new TypeError("A senha deve ter entre 12 e 128 caracteres.");
   }
   if (!(saltBytes instanceof Uint8Array) || saltBytes.length !== 16) {
     throw new TypeError("Salt de senha inválido.");
   }
+  if (!Number.isSafeInteger(iterations) || iterations < 100000 || iterations > 1000000) {
+    throw new TypeError("Custo de derivação de senha inválido.");
+  }
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const derived = await crypto.subtle.deriveBits({
     name: "PBKDF2",
     salt: saltBytes,
-    iterations: PASSWORD_ITERATIONS,
+    iterations,
     hash: "SHA-256"
   }, key, 256);
   return {
     passwordHash: encodeBase64Url(new Uint8Array(derived)),
     passwordSalt: encodeBase64Url(saltBytes),
-    passwordIterations: PASSWORD_ITERATIONS
+    passwordIterations: iterations
   };
 }
 
 export async function verifyPassword(password, stored) {
-  if (typeof password !== "string" || !stored || stored.passwordIterations !== PASSWORD_ITERATIONS ||
+  if (typeof password !== "string" || !stored ||
+      !Number.isSafeInteger(stored.passwordIterations) || stored.passwordIterations < 100000 || stored.passwordIterations > 1000000 ||
       typeof stored.passwordHash !== "string" || typeof stored.passwordSalt !== "string") return false;
   try {
     const salt = decodeBase64Url(stored.passwordSalt);
     if (salt.length !== 16) return false;
-    const calculated = await hashPassword(password, salt);
+    const calculated = await hashPassword(password, salt, stored.passwordIterations);
     return constantTimeEqual(
       decodeBase64Url(calculated.passwordHash),
       decodeBase64Url(stored.passwordHash)
