@@ -137,7 +137,7 @@ test("backup restore enforces limits and rolls back local storage if audio resto
   assert.match(html, /!\/\^\(\?:\[A-Za-z0-9\+\/\]\{4\}\)\*/);
   assert.match(html, /audioBytes>30\*1024\*1024/);
   assert.match(html, /saveLumiAudioRecords\(decodedAudio\)/);
-  assert.match(html, /localStorage\.setItem\(key,previous\[key\]\)/);
+  assert.match(html, /lumiLocalSet\(key,previous\[key\]\)/);
   assert.match(html, /db\.transaction\(LUMI_AUDIO_STORE,"readwrite"\)/);
 });
 
