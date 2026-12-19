@@ -2465,6 +2465,7 @@ function createGeneratedSongActions(song,options={}){
   updateGeneratedSong(record.id,{favorite:!record.favorite});status(record.favorite?"Música retirada dos favoritos.":"Música adicionada aos favoritos.");
  });
  if(options.collectionInput)add("Organizar em coleção",()=>{options.collectionInput.focus();options.collectionInput.scrollIntoView({behavior:"smooth",block:"center"});});
+ if(options.removeButton)add("Remover da biblioteca",()=>options.removeButton.click());
  const info=document.createElement("details");info.className="lumi-track-info";
  const infoSummary=document.createElement("summary");infoSummary.textContent="Informações da música";info.appendChild(infoSummary);
  const infoText=document.createElement("p");infoText.textContent=[record.title,record.style,record.voice,record.language,record.provider||"MusicAPI",record.aiGenerated?"Gerada por IA":"",record.generatedAt?"Criada em "+new Date(record.generatedAt).toLocaleString():""].filter(Boolean).join(" · ");
@@ -2496,7 +2497,7 @@ function renderGeneratedSongs(){
   const download=document.createElement("a");download.textContent="Guardar ficheiro";download.hidden=!localUrl;download.href=localUrl||"#";download.download=(String(song.title||"lumi-audio").replace(/[^a-z0-9-_ ]/gi,"").trim()||"lumi-audio")+".mp3";
   const remove=document.createElement("button");remove.type="button";remove.textContent="Remover da biblioteca";
   remove.addEventListener("click",async()=>{if(!confirm(song.localAudioId?"Remover a cópia local e a referência desta música?":"Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;if(song.localAudioId){const oldUrl=lumiGeneratedAudioUrls.get(song.localAudioId);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.delete(song.localAudioId);try{await deleteLumiAudioRecord(song.localAudioId);}catch(error){alert("Não foi possível remover o ficheiro local: "+error.message);return;}}lumiLocalSet("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
-  card.append(title,meta,player,collection,favorite,collectionInput,saveCollection,saveLocal,note,createGeneratedSongActions(song,{note,collectionInput}),download,remove);host.appendChild(card);
+  card.append(title,meta,player,collection,favorite,collectionInput,saveCollection,saveLocal,note,createGeneratedSongActions(song,{note,collectionInput,removeButton:remove}),download,remove);host.appendChild(card);
  });
 }
 function renderProjects(){
