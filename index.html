@@ -1606,16 +1606,31 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      controls.style.flexWrap='wrap';
      controls.style.gap='8px';
 
+     const actions=[
+      ['stems/basic','Separar voz + instrumental (30 créditos)',''],
+      ['stems/full','Separação avançada multi-faixas (75 créditos)','']
+     ];
+     actions.forEach(([action,label,format])=>{
+      const actionButton=document.createElement('button');
+      actionButton.type='button';
+      actionButton.textContent=label;
+      actionButton.style.fontSize='12px';
+      actionButton.style.padding='10px';
+      actionButton.addEventListener('click',()=>processAudio(action,song.clip_id,song.title||('Versão '+(index+1)),format||'wav'));
+      controls.appendChild(actionButton);
+     });
      const processingNote=document.createElement('p');
      processingNote.className='notice';
-     processingNote.textContent='Exportações do fornecedor e separação de faixas estão reservadas para a etapa final de custos. Pode guardar a referência da música e usar as ferramentas locais gratuitas do estúdio.';
-     audioBox.append(heading,player,saveTrack,processingNote);
+     processingNote.textContent=lumiAccountRole==='owner'
+      ?'O processamento consome créditos do fornecedor e exige confirmação em cada pedido. Downloads e exportações finais permanecem reservados.'
+      :'O processamento consome créditos Lumi da conta. Downloads e exportações finais permanecem reservados.';
+     audioBox.append(heading,player,saveTrack,controls,processingNote);
     });
     const processing=document.createElement('div');
     processing.id='audioProcessingResult';
     processing.className='notice';
     processing.style.marginTop='12px';
-    processing.textContent='As operações pagas de exportação e separação continuam desativadas nesta etapa.';
+    processing.textContent='A separação de faixas está disponível com confirmação de custo; downloads e exportações finais continuam reservados.';
     audioBox.appendChild(processing);
     result.insertAdjacentElement('afterend',audioBox);
    }
