@@ -1,0 +1,12 @@
+name = "lumi-music-cloud-api"
+main = "src/index.js"
+compatibility_date = "2026-12-18"
+
+[[d1_databases]]
+binding = "LUMI_DB"
+database_name = "lumi-music-cloud"
+database_id = "6c83038a-d7db-46b1-8ca5-4f4f273c6779"
+
+[[services]]
+binding = "MAIN_AUTH"
+service = "lumi-music-api"
