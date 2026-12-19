@@ -973,7 +973,7 @@ async function loadEngineCatalog(){
    showAccessMessage("Falha de conexão com o servidor. Verifica a internet e tenta novamente. A senha foi mantida no campo.");
   } finally {
    button.disabled = false;
-   button.textContent = "Entrar no estúdio";
+   button.querySelector("span").textContent = "Entrar como Owner";
   }
  });
 
@@ -1108,10 +1108,15 @@ async function loadAdminAccounts(){
     approve.addEventListener("click",async()=>{approve.disabled=true;try{await ownerApi("/api/admin/accounts/"+account.account_id+"/activate","POST",{});await loadAdminAccounts();}catch(e){meta.textContent=e.message;approve.disabled=false;}});
     card.append(approve);
    }
+   if(account.status==="suspended"){
+    const reactivate=document.createElement("button");reactivate.type="button";reactivate.textContent="Reativar conta";
+    reactivate.addEventListener("click",async()=>{reactivate.disabled=true;try{await ownerApi("/api/admin/accounts/"+account.account_id+"/activate","POST",{});await loadAdminAccounts();}catch(e){meta.textContent=e.message;reactivate.disabled=false;}});
+    card.append(reactivate);
+   }
    if(account.status==="active"){
     const amount=document.createElement("input");amount.type="number";amount.min="1";amount.max="100000";amount.step="1";amount.value="20";amount.setAttribute("aria-label","Quantidade de créditos Lumi");
     const grant=document.createElement("button");grant.type="button";grant.textContent="Adicionar créditos";
-    grant.addEventListener("click",async()=>{grant.disabled=true;try{const result=await ownerApi("/api/admin/accounts/"+account.account_id+"/credits","POST",{amount:Number(amount.value),idempotency_key:"grant-"+lumiUUID()});meta.textContent="Estado: ativo · Saldo Lumi: "+result.balance+" créditos";}catch(e){meta.textContent=e.message;}finally{grant.disabled=false;}});
+    grant.addEventListener("click",async()=>{const amountValue=Number(amount.value);if(!Number.isSafeInteger(amountValue)||amountValue<1||amountValue>100000){meta.textContent="Informe uma quantidade válida de créditos.";return;}if(!window.confirm("Adicionar "+amountValue+" créditos Lumi a esta conta?"))return;grant.disabled=true;try{const result=await ownerApi("/api/admin/accounts/"+account.account_id+"/credits","POST",{amount:amountValue,idempotency_key:"grant-"+lumiUUID()});meta.textContent="Estado: ativo · Saldo Lumi: "+result.balance+" créditos";}catch(e){meta.textContent=e.message;}finally{grant.disabled=false;}});
     const suspend=document.createElement("button");suspend.type="button";suspend.textContent="Suspender conta";
     suspend.addEventListener("click",async()=>{if(!window.confirm("Suspender esta conta e terminar as sessões ativas?"))return;suspend.disabled=true;try{await ownerApi("/api/admin/accounts/"+account.account_id+"/suspend","POST",{});await loadAdminAccounts();}catch(e){meta.textContent=e.message;suspend.disabled=false;}});
     card.append(amount,grant,suspend);
