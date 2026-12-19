@@ -187,7 +187,7 @@ test("PWA shell does not cache API, cross-origin, or write requests", async () =
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /url\.origin !== self\.location\.origin/);
   assert.match(worker, /request\.mode === "navigate"/);
-  assert.match(worker, /lumi-shell-v9/);
+  assert.match(worker, /lumi-shell-v11/);
   assert.equal(manifest.display, "standalone");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
 });
@@ -215,7 +215,7 @@ test("Lumi premium SVG brand icon is used by the PWA and precached", async () =>
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "192x192"));
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "512x512"));
   assert.match(sw, /\.\/icons\/lumi-icon\.svg/);
-  assert.match(sw, /lumi-shell-v9/);
+  assert.match(sw, /lumi-shell-v11/);
 });
 
 
@@ -244,6 +244,11 @@ test("home player exposes playlist controls, media session and accessible motion
   assert.match(html, /preload="auto" playsinline/);
   assert.match(html, /function lumiPlayerWarmNext\(\)/);
   assert.match(html, /lumiWarmAudio\.load\(\)/);
+  assert.match(html, /lumiPlayerStartWaitTimer/);
+  assert.match(html, /O áudio continua sem resposta/);
+  assert.match(html, /Esta faixa não tem um endereço de áudio disponível/);
+  assert.match(html, /lumi-section-sweep/);
+  assert.match(html, /lumi-panel-sweep/);
   assert.match(html, /addEventListener\("canplay"/);
   assert.match(html, /addEventListener\("waiting"/);
   assert.match(html, /prefers-reduced-motion:reduce/);
