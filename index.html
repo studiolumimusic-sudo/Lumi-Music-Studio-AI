@@ -1805,16 +1805,20 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   ]);
   for(const song of generatedSongs){if(song.localAudioId&&!importedGeneratedAudioIds.has(song.localAudioId))song.localAudioId="";}
   const keys=["lumiProjects","lumiIdeas","lumiGeneratedSongs"];
-  const previous=Object.fromEntries(keys.map(key=>[key,lumiLocalGet(key)]));
+  const importStorageKey=key=>importAccountId==="lumi-owner-v1"?key:String(key)+"::"+importAccountId;
+  const importStorageGet=key=>localStorage.getItem(importStorageKey(key));
+  const importStorageSet=(key,value)=>localStorage.setItem(importStorageKey(key),value);
+  const importStorageRemove=key=>localStorage.removeItem(importStorageKey(key));
+  const previous=Object.fromEntries(keys.map(key=>[key,importStorageGet(key)]));
   try{
-   lumiLocalSet("lumiProjects",JSON.stringify(projects));
-   lumiLocalSet("lumiIdeas",JSON.stringify(ideas));
-   lumiLocalSet("lumiGeneratedSongs",JSON.stringify(generatedSongs));
+   importStorageSet("lumiProjects",JSON.stringify(projects));
+   importStorageSet("lumiIdeas",JSON.stringify(ideas));
+   importStorageSet("lumiGeneratedSongs",JSON.stringify(generatedSongs));
    await saveLumiAudioRecords(decodedAudio,importAccountId);
    if(!importIsCurrent())throw new Error("A conta mudou durante a importação. Os dados foram mantidos na conta de origem.");
   }catch(importError){
-   if(importIsCurrent())for(const key of keys){
-    try{if(previous[key]===null)lumiLocalRemove(key);else lumiLocalSet(key,previous[key]);}catch(_){}
+   for(const key of keys){
+    try{if(previous[key]===null)importStorageRemove(key);else importStorageSet(key,previous[key]);}catch(_){}
    }
    throw new Error("A importação foi cancelada e a biblioteca anterior foi preservada: "+importError.message);
   }
