@@ -1083,12 +1083,12 @@ function addMixerTrack(savedRecord=null){
  const trackId=savedRecord?.id||('mixer-'+lumiUUID());
  const trimLabel=document.createElement('label');trimLabel.textContent='Recorte de reprodução (segundos; não altera o ficheiro original)';
  const trimControls=document.createElement('div');trimControls.style.display='grid';trimControls.style.gridTemplateColumns='1fr 1fr';trimControls.style.gap='8px';
- const startInput=document.createElement('input');startInput.type='number';startInput.min='0';startInput.step='0.1';startInput.value='0';startInput.setAttribute('aria-label','Início da faixa em segundos');
- const endInput=document.createElement('input');endInput.type='number';endInput.min='0';endInput.step='0.1';endInput.placeholder='Fim (duração total)';endInput.setAttribute('aria-label','Fim da faixa em segundos');
+ const startInput=document.createElement('input');startInput.type='number';startInput.min='0';startInput.step='0.1';startInput.value='0';startInput.placeholder='Início (s)';startInput.setAttribute('aria-label','Início da faixa em segundos');
+ const endInput=document.createElement('input');endInput.type='number';endInput.min='0';endInput.step='0.1';endInput.placeholder='Fim (s)';endInput.setAttribute('aria-label','Fim da faixa em segundos');
  const fadeLabel=document.createElement('label');fadeLabel.textContent='Fade de entrada e saída (segundos)';
  const fadeControls=document.createElement('div');fadeControls.style.display='grid';fadeControls.style.gridTemplateColumns='1fr 1fr';fadeControls.style.gap='8px';
- const fadeIn=document.createElement('input');fadeIn.type='number';fadeIn.min='0';fadeIn.max='30';fadeIn.step='0.1';fadeIn.value='0';fadeIn.setAttribute('aria-label','Fade de entrada em segundos');
- const fadeOut=document.createElement('input');fadeOut.type='number';fadeOut.min='0';fadeOut.max='30';fadeOut.step='0.1';fadeOut.value='0';fadeOut.setAttribute('aria-label','Fade de saída em segundos');
+ const fadeIn=document.createElement('input');fadeIn.type='number';fadeIn.min='0';fadeIn.max='30';fadeIn.step='0.1';fadeIn.value='0';fadeIn.placeholder='Fade-in (s)';fadeIn.setAttribute('aria-label','Fade de entrada em segundos');
+ const fadeOut=document.createElement('input');fadeOut.type='number';fadeOut.min='0';fadeOut.max='30';fadeOut.step='0.1';fadeOut.value='0';fadeOut.placeholder='Fade-out (s)';fadeOut.setAttribute('aria-label','Fade de saída em segundos');
  trimControls.append(startInput,endInput);fadeControls.append(fadeIn,fadeOut);
  const trackBounds=()=>{const duration=Number.isFinite(audio.duration)?audio.duration:0;const start=Math.max(0,Number(startInput.value)||0);const enteredEnd=Number(endInput.value);const end=enteredEnd>0?Math.min(duration||enteredEnd,enteredEnd):(duration||Infinity);return {start,end};};
  const updateTrackPlayback=()=>{
