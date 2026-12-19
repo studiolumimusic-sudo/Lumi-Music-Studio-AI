@@ -7,7 +7,10 @@ async function authorized(request, env) {
   if(!response.ok)return {ok:false,reason:"AUTH_UPSTREAM_HTTP_"+response.status};
   const data=await response.json().catch(()=>({}));
   const accountId=typeof data.account?.id==="string"?data.account.id:"";
-  return accountId?{ok:true,accountId}:{ok:false,reason:"AUTH_ACCOUNT_ID_MISSING"};
+  const role=data.account?.role;
+  return accountId&&(role==="owner"||role==="customer")
+   ?{ok:true,accountId,role}
+   :{ok:false,reason:"AUTH_ACCOUNT_ID_OR_ROLE_INVALID"};
  }catch{return {ok:false,reason:"AUTH_SERVICE_BINDING_FAILED"};}
 }
 async function readBodyLimited(request,maxBytes){
