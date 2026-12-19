@@ -445,6 +445,18 @@ export default {
         payload.tags = typeof body.tags === "string" ? body.tags.trim().slice(0, 1000) : "";
       }
 
+      if (accountSession.role === "customer") {
+        if (!env.LUMI_DB) return json({error:"O registo de propriedade de áudio ainda não está configurado."},503,origin);
+        let ownedClip = null;
+        try {
+          ownedClip = await env.LUMI_DB.prepare(
+            "SELECT clip_id FROM lumi_account_clips WHERE account_id = ? AND clip_id = ? LIMIT 1"
+          ).bind(accountSession.id,clipId).first();
+        } catch {
+          return json({error:"A verificação de propriedade do áudio ainda não está disponível."},503,origin);
+        }
+        if (!ownedClip) return json({error:"Esta música não pertence a esta conta ou ainda não foi sincronizada."},404,origin);
+      }
       const engineId = typeof body.engine_id === "string" && body.engine_id.trim()
         ? body.engine_id.trim()
         : "musicapi";
@@ -705,6 +717,15 @@ export default {
           await settleGenerationTask(env.LUMI_DB,{accountId:accountSession.id,taskId,failed:true});
         } else if (["complete","completed","success","succeeded","finished"].includes(state)) {
           await settleGenerationTask(env.LUMI_DB,{accountId:accountSession.id,taskId,failed:false});
+          const completedClips = Array.isArray(result.data?.data)
+            ? result.data.data.filter(item => item && typeof item.clip_id === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(item.clip_id))
+            : [];
+          if (completedClips.length) {
+            const timestamp = new Date().toISOString();
+            await env.LUMI_DB.batch(completedClips.map(item => env.LUMI_DB.prepare(
+              "INSERT OR IGNORE INTO lumi_account_clips (clip_id, account_id, source_task_id, created_at) VALUES (?, ?, ?, ?)"
+            ).bind(item.clip_id,accountSession.id,taskId,timestamp)));
+          }
         }
       }
       return json(result.data, result.httpStatus || 200, origin);
