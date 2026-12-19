@@ -132,3 +132,7 @@ A tela `accessGate` do frontend é uma barreira de interface no navegador, não 
 Antes da publicação, validar que o Worker de frontend, todos os endereços alternativos e URLs de Preview estão protegidos; não deixar uma rota pública equivalente. Ajustar `ALLOWED_ORIGIN` dos Workers de API para a origem privada final, validar CORS e confirmar que as chamadas do frontend para as APIs continuam funcionais após o fluxo de autenticação Access. Não confiar apenas na tela de senha ou em esconder links.
 
 **Estado:** ainda não existe projeto Pages nem origem privada de frontend confirmada. Esta recomendação é de arquitetura/documentação; não foi criado Worker de frontend, política Access, domínio, DNS ou deploy nesta revisão.
+
+### Estado atual do Cloudflare Access
+
+A verificação read-only dos endpoints de Access retornou HTTP 403 com o código `access.api.error.not_enabled`: o Access ainda não está habilitado nesta conta. Portanto, a proteção de hospedagem recomendada ainda não existe e não foi possível listar aplicações ou políticas Access. A ativação inicial deve ser feita no painel Cloudflare pelo proprietário; depois disso, reverificar aplicações/políticas e configurar uma regra Allow de menor privilégio antes de publicar o frontend privado. Nenhuma ativação ou política foi criada por esta auditoria.
