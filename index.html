@@ -1551,12 +1551,12 @@ async function syncCloudData(){
   ]);
   const deleted=new Set((remoteDeletions.items||[]).map(item=>String(item.kind)+":"+String(item.id)));
   let localProjects=readProjects().map(p=>({...p,id:String(p.id??lumiUUID())}));
-  let localIdeas=[];try{localIdeas=JSON.parse(localStorage.getItem("lumiIdeas")||"[]")}catch(_){}
+  let localIdeas=[];try{localIdeas=JSON.parse(lumiLocalGet("lumiIdeas")||"[]")}catch(_){}
   localIdeas=localIdeas.map(item=>({...item,id:String(item.id??lumiUUID()),savedAt:item.savedAt||new Date().toISOString()}));
   async function merge(kind,local,remote,key){
    const isDeleted=id=>deleted.has(kind+":"+String(id));
    const aliveLocal=local.filter(item=>!isDeleted(item.id));
-   if(aliveLocal.length!==local.length)localStorage.setItem(key,JSON.stringify(aliveLocal));
+   if(aliveLocal.length!==local.length)lumiLocalSet(key,JSON.stringify(aliveLocal));
    const map=new Map();
    (remote.items||[]).forEach(row=>{
     if(row&&row.id&&row.payload&&!isDeleted(row.id))
@@ -1575,7 +1575,7 @@ async function syncCloudData(){
    }
    const merged=[...map.values()].map(({_cloudUpdatedAt,...item})=>item);
    merged.sort((a,b)=>new Date(b.savedAt||b.updatedAt||0)-new Date(a.savedAt||a.updatedAt||0));
-   localStorage.setItem(key,JSON.stringify(merged));
+   lumiLocalSet(key,JSON.stringify(merged));
   }
   await merge("projects",localProjects,remoteProjects,"lumiProjects");
   await merge("ideas",localIdeas,remoteIdeas,"lumiIdeas");
@@ -1628,7 +1628,7 @@ document.getElementById("exportLumiBackup")?.addEventListener("click",async()=>{
   const backup={
    app:"Lumi Music Studio AI",format:"lumi-library-backup",version:3,
    exportedAt:new Date().toISOString(),projects:readProjects(),
-   ideas:(()=>{try{return JSON.parse(localStorage.getItem("lumiIdeas")||"[]")}catch(_){return []}})(),
+   ideas:(()=>{try{return JSON.parse(lumiLocalGet("lumiIdeas")||"[]")}catch(_){return []}})(),
    generatedSongs:readGeneratedSongs(),
    audioFiles
   };
@@ -1680,7 +1680,7 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
    return [...map.values()].sort((a,b)=>(new Date(b.savedAt||b.updatedAt||0).getTime()||0)-(new Date(a.savedAt||a.updatedAt||0).getTime()||0));
   };
   const projects=mergeById(readProjects(),incomingProjects);
-  let currentIdeas=[];try{currentIdeas=JSON.parse(localStorage.getItem("lumiIdeas")||"[]")}catch(_){}
+  let currentIdeas=[];try{currentIdeas=JSON.parse(lumiLocalGet("lumiIdeas")||"[]")}catch(_){}
   const ideas=mergeById(currentIdeas,incomingIdeas);
   const incomingGeneratedSongs=incomingSongs.map((item,index)=>{
    if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("O backup contém uma música guardada inválida.");
@@ -1710,15 +1710,15 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   }
   // Commit localStorage and IndexedDB as one guarded import operation.
   const keys=["lumiProjects","lumiIdeas","lumiGeneratedSongs"];
-  const previous=Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)]));
+  const previous=Object.fromEntries(keys.map(key=>[key,lumiLocalGet(key)]));
   try{
-   localStorage.setItem("lumiProjects",JSON.stringify(projects));
-   localStorage.setItem("lumiIdeas",JSON.stringify(ideas));
-   localStorage.setItem("lumiGeneratedSongs",JSON.stringify(generatedSongs));
+   lumiLocalSet("lumiProjects",JSON.stringify(projects));
+   lumiLocalSet("lumiIdeas",JSON.stringify(ideas));
+   lumiLocalSet("lumiGeneratedSongs",JSON.stringify(generatedSongs));
    await saveLumiAudioRecords(decodedAudio);
   }catch(importError){
    for(const key of keys){
-    try{if(previous[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[key]);}catch(_){}
+    try{if(previous[key]===null)lumiLocalRemove(key);else lumiLocalSet(key,previous[key]);}catch(_){}
    }
    throw new Error("A importação foi cancelada e a biblioteca anterior foi preservada: "+importError.message);
   }
@@ -1816,8 +1816,8 @@ async function restoreLumiAudioLibrary(){
  }
 }
 // ===== LUMI FREE STUDIO MODULES (local browser features) =====
-function readProjects(){try{return JSON.parse(localStorage.getItem('lumiProjects')||'[]')}catch(_){return []}}
-function readGeneratedSongs(){try{const value=JSON.parse(localStorage.getItem("lumiGeneratedSongs")||"[]");return Array.isArray(value)?value:[]}catch(_){return []}}
+function readProjects(){try{return JSON.parse(lumiLocalGet('lumiProjects')||'[]')}catch(_){return []}}
+function readGeneratedSongs(){try{const value=JSON.parse(lumiLocalGet("lumiGeneratedSongs")||"[]");return Array.isArray(value)?value:[]}catch(_){return []}}
 function saveGeneratedSong(item){
  try{
   const localAudioId=String(item.localAudioId||"").slice(0,140);
@@ -1831,7 +1831,7 @@ function saveGeneratedSong(item){
   const songs=readGeneratedSongs().filter(song=>String(song.id)!==normalized.id);
   songs.unshift(normalized);
   if(songs.length>200)songs.length=200;
-  localStorage.setItem("lumiGeneratedSongs",JSON.stringify(songs));
+  lumiLocalSet("lumiGeneratedSongs",JSON.stringify(songs));
   renderGeneratedSongs();
   return true;
  }catch(_){return false;}
@@ -1839,7 +1839,7 @@ function saveGeneratedSong(item){
 function updateGeneratedSong(id,patch){
  try{
   const songs=readGeneratedSongs().map(song=>String(song.id)===String(id)?{...song,...patch}:song);
-  localStorage.setItem("lumiGeneratedSongs",JSON.stringify(songs));
+  lumiLocalSet("lumiGeneratedSongs",JSON.stringify(songs));
   renderGeneratedSongs();
   return true;
  }catch(_){return false;}
@@ -1895,7 +1895,7 @@ function renderGeneratedSongs(){
   saveLocal.addEventListener("click",()=>saveGeneratedSongLocally(song.id,saveLocal,note));
   const download=document.createElement("a");download.textContent="Guardar ficheiro";download.hidden=!localUrl;download.href=localUrl||"#";download.download=(String(song.title||"lumi-audio").replace(/[^a-z0-9-_ ]/gi,"").trim()||"lumi-audio")+".mp3";
   const remove=document.createElement("button");remove.type="button";remove.textContent="Remover da biblioteca";
-  remove.addEventListener("click",async()=>{if(!confirm(song.localAudioId?"Remover a cópia local e a referência desta música?":"Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;if(song.localAudioId){const oldUrl=lumiGeneratedAudioUrls.get(song.localAudioId);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.delete(song.localAudioId);try{await deleteLumiAudioRecord(song.localAudioId);}catch(error){alert("Não foi possível remover o ficheiro local: "+error.message);return;}}localStorage.setItem("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
+  remove.addEventListener("click",async()=>{if(!confirm(song.localAudioId?"Remover a cópia local e a referência desta música?":"Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;if(song.localAudioId){const oldUrl=lumiGeneratedAudioUrls.get(song.localAudioId);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.delete(song.localAudioId);try{await deleteLumiAudioRecord(song.localAudioId);}catch(error){alert("Não foi possível remover o ficheiro local: "+error.message);return;}}lumiLocalSet("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
   card.append(title,meta,player,collection,favorite,collectionInput,saveCollection,saveLocal,note,download,remove);host.appendChild(card);
  });
 }
@@ -1911,7 +1911,7 @@ function renderProjects(){
   const lyric=document.createElement('p');lyric.textContent=(p.lyrics||p.description||'Sem letra ou descrição').slice(0,180);
   const load=document.createElement('button');load.type='button';load.textContent='Abrir projeto';
   load.addEventListener('click',()=>{lumiEditingProjectId=String(p.id);document.getElementById('name').value=p.name||'';document.getElementById('style').value=p.style||'Afrobeat';document.getElementById('vocalType').value=p.voice||'Masculina';document.getElementById('language').value=p.language||'Português de Angola';document.getElementById('lyrics').value=p.lyrics||'';updateCreatorCounters();document.getElementById('description').value=p.description||'';document.getElementById('lyricist').value=p.lyricist||'';document.getElementById('composer').value=p.composer||'';document.getElementById('producer').value=p.producer||'';document.getElementById('rightsNotes').value=p.rightsNotes||'';show('create')});
-  const del=document.createElement("button");del.type="button";del.textContent="Excluir";del.style.marginLeft="8px";del.addEventListener("click",async()=>{if(confirm("Excluir este projeto do dispositivo e da nuvem?")){const removed=await cloudDelete("projects",p.id);if(!removed){alert("Não foi possível confirmar a exclusão na nuvem. O projeto foi mantido.");return;}const all=readProjects().filter(item=>String(item.id)!==String(p.id));localStorage.setItem("lumiProjects",JSON.stringify(all));renderProjects();}});
+  const del=document.createElement("button");del.type="button";del.textContent="Excluir";del.style.marginLeft="8px";del.addEventListener("click",async()=>{if(confirm("Excluir este projeto do dispositivo e da nuvem?")){const removed=await cloudDelete("projects",p.id);if(!removed){alert("Não foi possível confirmar a exclusão na nuvem. O projeto foi mantido.");return;}const all=readProjects().filter(item=>String(item.id)!==String(p.id));lumiLocalSet("lumiProjects",JSON.stringify(all));renderProjects();}});
   card.append(title,meta,credits,lyric,load,del);
   if(Array.isArray(p.history)&&p.history.length){
    const historyBox=document.createElement("details");historyBox.style.marginTop="12px";
@@ -1962,7 +1962,7 @@ async function save(){
   lumiEditingProjectId=String(item.id);
  }
  try{
-  localStorage.setItem("lumiProjects",JSON.stringify(projects));renderProjects();
+  lumiLocalSet("lumiProjects",JSON.stringify(projects));renderProjects();
   const synced=await cloudSave("projects",item);
   alert(synced?"Projeto salvo neste dispositivo e na nuvem!":"Projeto salvo neste dispositivo. A nuvem será sincronizada quando a ligação voltar.");
  }catch(_){alert("Não foi possível salvar localmente. Verifique o espaço disponível no navegador.");}
@@ -2231,15 +2231,15 @@ document.getElementById('stopMixer')?.addEventListener('click',()=>{
 document.getElementById('saveIdea')?.addEventListener('click',async()=>{
  const theme=document.getElementById('idea').value.trim(),draft=document.getElementById('ideaOutput').value.trim();
  if(!theme&&!draft){alert('Escreva uma ideia antes de guardar.');return;}
- let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
+ let items=[];try{items=JSON.parse(lumiLocalGet('lumiIdeas')||'[]')}catch(_){}
  const item={id:lumiUUID(),theme,draft,date:new Date().toLocaleDateString("pt-BR"),savedAt:new Date().toISOString()};
  items.unshift(item);
- try{localStorage.setItem("lumiIdeas",JSON.stringify(items));renderIdeas();const synced=await cloudSave("ideas",item);alert(synced?"Ideia guardada neste dispositivo e na nuvem!":"Ideia guardada localmente. A nuvem será sincronizada quando a ligação voltar.");}catch(_){alert("Não foi possível guardar: armazenamento cheio.")}
+ try{lumiLocalSet("lumiIdeas",JSON.stringify(items));renderIdeas();const synced=await cloudSave("ideas",item);alert(synced?"Ideia guardada neste dispositivo e na nuvem!":"Ideia guardada localmente. A nuvem será sincronizada quando a ligação voltar.");}catch(_){alert("Não foi possível guardar: armazenamento cheio.")}
 });
 function renderIdeas(){
  const hosts=['ideasSaved','ideasLibrary'].map(id=>document.getElementById(id)).filter(Boolean);
  if(!hosts.length)return;
- let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
+ let items=[];try{items=JSON.parse(lumiLocalGet('lumiIdeas')||'[]')}catch(_){}
  hosts.forEach(host=>{
   host.replaceChildren();
   const heading=document.createElement('p');
@@ -2275,8 +2275,8 @@ function renderIdeas(){
     if(!confirm('Excluir esta ideia do dispositivo e da nuvem?'))return;
     const removed=await cloudDelete('ideas',item.id);
     if(!removed){alert('Não foi possível confirmar a exclusão na nuvem. A ideia foi mantida.');return;}
-    const remaining=JSON.parse(localStorage.getItem('lumiIdeas')||'[]').filter(entry=>String(entry.id)!==String(item.id));
-    localStorage.setItem('lumiIdeas',JSON.stringify(remaining));
+    const remaining=JSON.parse(lumiLocalGet('lumiIdeas')||'[]').filter(entry=>String(entry.id)!==String(item.id));
+    lumiLocalSet('lumiIdeas',JSON.stringify(remaining));
     renderIdeas();
    });
    card.append(title,preview,open,toCreator,remove);host.appendChild(card);
