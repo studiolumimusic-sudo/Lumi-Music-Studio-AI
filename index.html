@@ -104,6 +104,7 @@ h1{font-size:clamp(28px,8vw,38px)}
 <label for="description">Descrição do som <span id="descriptionCount" class="gold">0/400</span></label><input id="description" maxlength="400" placeholder="Ex.: romântico, dançante, cinematográfico">
 <button type="button" onclick="newProject()">Novo projeto</button>
 <button type="button" onclick="save()">Salvar projeto</button>
+<p class="notice">Privacidade e direitos: ao tocar em Gerar música, o título, a letra e a descrição são enviados à MusicAPI para criar o áudio. Envie apenas conteúdo seu ou autorizado. Não inclua dados pessoais, gravações ou vozes de terceiros sem consentimento.</p>
 <button id="generateButton" onclick="generateMusic()" style="margin-left:8px">Gerar música</button>
 <div id="generationStatus" class="notice" role="status" aria-live="polite">Conexão com o servidor Lumi preparada. Cada geração consome 20 créditos MusicAPI. Preencha a letra ou a descrição e toque em Gerar música.</div>
 <div id="audioToolsPreview" class="panel" style="margin-top:12px;border:1px solid #b99a55">
@@ -482,7 +483,7 @@ try{
   status.textContent='Saldo insuficiente para criar uma música. São necessários 20 créditos. Nenhuma geração foi enviada.';
   return;
  }
- if(!window.confirm('A criação desta música consome 20 créditos MusicAPI e normalmente gera 2 versões. Deseja confirmar esta geração agora?')){
+ if(!window.confirm('Para gerar, o título, a letra e a descrição serão enviados à MusicAPI. A criação consome 20 créditos e normalmente gera 2 versões. Confirma o envio e a utilização dos créditos?')){
   status.textContent='Geração cancelada. Nenhum crédito foi utilizado.';
   return;
  }
