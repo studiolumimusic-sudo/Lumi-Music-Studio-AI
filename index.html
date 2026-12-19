@@ -854,6 +854,12 @@ input::placeholder,textarea::placeholder{color:#8994a3}
 .lumi-version-card button{margin:0;min-height:40px;padding:9px 12px}
 .lumi-generation-pulse{display:inline-flex;align-items:center;gap:8px}
 .lumi-generation-pulse:before{content:"";width:7px;height:7px;border-radius:50%;background:#d6b15b;box-shadow:0 0 10px rgba(214,177,91,.7);animation:lumi-dot 1.5s ease-in-out infinite}
+.lumi-generation-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;color:#ead39b;font-weight:650;padding:4px 0}
+.lumi-generation-details>summary::-webkit-details-marker{display:none}
+.lumi-generation-details>summary:after{content:"⌄";font-size:22px;line-height:1;color:#d6b15b;transition:transform .18s ease}
+.lumi-generation-details[open]>summary:after{transform:rotate(180deg)}
+.lumi-generation-details>summary small{display:block;margin-left:auto;color:#aeb8c5;font-size:11px;font-weight:400}
+.lumi-generation-details pre{max-height:55vh;overflow:auto;margin-top:14px;font-size:12px;line-height:1.55}
 @media(max-width:520px){.lumi-version-card{grid-template-columns:1fr}.lumi-version-card button{width:100%}.lumi-creation-art{width:88px;height:88px}}
 
 </style>
@@ -1044,8 +1050,9 @@ input::placeholder,textarea::placeholder{color:#8994a3}
    <p>Ouve, compara e guarda as versões que quiseres manter na tua biblioteca Lumi.</p>
    <div id="studioVersionList" class="lumi-version-list"><p class="notice">As versões aparecerão aqui assim que o motor concluir a geração.</p></div>
   </div>
-  <details class="panel">
-   <summary>Detalhes técnicos da geração</summary>
+  <details class="panel lumi-generation-details" id="studioGenerationDisclosure">
+   <summary><span>Informações completas da música</span><small>Abrir para ler · tocar novamente para recolher</small></summary>
+   <p class="notice">Consulta aqui os dados enviados e as respostas técnicas do motor. Esta área é apenas de leitura; para alterar título, letra ou estilo, volta ao editor.</p>
    <pre id="studioGenerationDetails" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#d8c99e;background:#101012;padding:12px;border-radius:8px;display:none"></pre>
   </details>
  </div>
@@ -1745,6 +1752,8 @@ if(!lyrics && !description && voice!=='Instrumental'){
 if(lyrics.length>5000){status.textContent='A letra deve ter no máximo 5.000 caracteres.';return;}
 if(description.length>400){document.getElementById('generationStatus').textContent='A descrição deve ter no máximo 400 caracteres.';return;}
 
+const language=document.getElementById('language').value;
+const generationSummary={title,style,voice,language,lyrics:lyrics||null,description:description||null,engine:engineName,engineId};
 show('playerStudio');
 status=document.getElementById('studioWorkspaceStatus');
 result=document.getElementById('studioGenerationDetails');
@@ -1757,7 +1766,6 @@ status.textContent='A preparar a sessão de criação e a enviar o pedido após 
 
 const custom=Boolean(lyrics);
 const vocalTag=voice==='Dueto'?'duet, male and female vocals':voice==='Instrumental'?'instrumental':voice==='Masculina'?'male vocal':'female vocal';
-const language=document.getElementById('language').value;
 const tags=[style,vocalTag,language,description].filter(Boolean).join(', ');
 const payload={
  engine_id:engineId,
@@ -1776,11 +1784,12 @@ button.disabled=true;
 button.textContent='Enviando...';
 status.textContent='Enviando seu pedido ao servidor Lumi...';
 result.style.display='none';
+document.getElementById('studioGenerationDisclosure').open=false;
 const oldAudio=document.getElementById('generatedAudio');
 if(oldAudio) oldAudio.remove();
 
 const showDetails=(data)=>{
- result.textContent=JSON.stringify(data,null,2);
+ result.textContent=JSON.stringify({music:generationSummary,engineResponse:data},null,2);
  result.style.display='block';
 };
 const wait=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
