@@ -78,6 +78,7 @@ const ownerTestDb = {
       bind(...values) {
         return {
           async first() {
+            if (sql.includes("sqlite_master") && values[0] === "lumi_owner_generation_requests") return { name: "lumi_owner_generation_requests" };
             if (sql.includes("lumi_schema_migrations")) return { ready: 1 };
             if (sql.includes("FROM lumi_accounts")) return { account_id: "lumi-owner-v1" };
             if (sql.includes("FROM lumi_account_sessions")) {
