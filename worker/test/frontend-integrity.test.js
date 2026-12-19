@@ -28,7 +28,8 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /generationCost/);
   assert.match(html, /customerLoginForm/);
   assert.match(html, /lumi-entry-customer-primary/);
-  assert.match(html, /lumi-entry-owner/);
+  assert.match(html, /lumi-entry-owner" hidden/);
+  assert.match(html, /new URLSearchParams\(window\.location\.search\)\.get\("owner"\)==="1"/);
   assert.ok(html.indexOf('id="customerLoginForm"') < html.indexOf('id="accessForm"'), "customer login is the primary visible entry");
   assert.match(html, /href="\.\/legal\/index\.html"/);
   assert.match(html, /id="legal"/);
