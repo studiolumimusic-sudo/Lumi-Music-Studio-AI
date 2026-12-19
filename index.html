@@ -1078,6 +1078,70 @@ async function restoreLumiSession() {
 }
 restoreLumiSession();
 
+async function ownerApi(path,method="GET",body=null){
+ const response=await fetch(LUMI_API_BASE+path,{
+  method,
+  headers:{"Authorization":"Bearer "+lumiSessionToken,...(body?{"Content-Type":"application/json"}:{})},
+  ...(body?{body:JSON.stringify(body)}:{})
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(data.error||"Não foi possível concluir a operação.");
+ return data;
+}
+
+async function loadAdminAccounts(){
+ const host=document.getElementById("accountAdminList");
+ if(!host||!lumiSessionToken)return;
+ host.textContent="A carregar contas...";
+ try{
+  const data=await ownerApi("/api/admin/accounts");
+  host.replaceChildren();
+  const accounts=Array.isArray(data.accounts)?data.accounts:[];
+  if(!accounts.length){host.textContent="Ainda não há contas de clientes registadas.";return;}
+  accounts.forEach(account=>{
+   const card=document.createElement("div");card.className="module";card.style.cursor="default";
+   const heading=document.createElement("h3");heading.textContent=(account.display_name||"Cliente")+" · "+(account.email_normalized||"sem e-mail");
+   const meta=document.createElement("p");meta.textContent="Estado: "+account.status+" · Plano: "+account.plan_id;
+   card.append(heading,meta);
+   if(account.status==="pending"){
+    const approve=document.createElement("button");approve.type="button";approve.textContent="Aprovar conta";
+    approve.addEventListener("click",async()=>{approve.disabled=true;try{await ownerApi("/api/admin/accounts/"+account.account_id+"/activate","POST",{});await loadAdminAccounts();}catch(e){meta.textContent=e.message;approve.disabled=false;}});
+    card.append(approve);
+   }
+   if(account.status==="active"){
+    const amount=document.createElement("input");amount.type="number";amount.min="1";amount.max="100000";amount.step="1";amount.value="20";amount.setAttribute("aria-label","Quantidade de créditos Lumi");
+    const grant=document.createElement("button");grant.type="button";grant.textContent="Adicionar créditos";
+    grant.addEventListener("click",async()=>{grant.disabled=true;try{const result=await ownerApi("/api/admin/accounts/"+account.account_id+"/credits","POST",{amount:Number(amount.value),idempotency_key:"grant-"+lumiUUID()});meta.textContent="Estado: ativo · Saldo Lumi: "+result.balance+" créditos";}catch(e){meta.textContent=e.message;}finally{grant.disabled=false;}});
+    const suspend=document.createElement("button");suspend.type="button";suspend.textContent="Suspender conta";
+    suspend.addEventListener("click",async()=>{if(!window.confirm("Suspender esta conta e terminar as sessões ativas?"))return;suspend.disabled=true;try{await ownerApi("/api/admin/accounts/"+account.account_id+"/suspend","POST",{});await loadAdminAccounts();}catch(e){meta.textContent=e.message;suspend.disabled=false;}});
+    card.append(amount,grant,suspend);
+   }
+   host.append(card);
+  });
+ }catch(error){host.textContent=error.message;}
+}
+
+document.getElementById("createInviteButton")?.addEventListener("click",async()=>{
+ const button=document.getElementById("createInviteButton");
+ const status=document.getElementById("inviteStatus");
+ const email=document.getElementById("inviteEmail").value.trim();
+ button.disabled=true;
+ status.textContent="A criar convite seguro...";
+ try{
+  const result=await ownerApi("/api/admin/invitations","POST",{email:email||null,expires_in_hours:168});
+  status.replaceChildren();
+  const note=document.createElement("span");note.textContent="Convite criado. Envia este código ao cliente; é de utilização única e expira em sete dias: ";
+  const code=document.createElement("code");code.textContent=result.invite_token;
+  const copy=document.createElement("button");copy.type="button";copy.textContent="Copiar código";
+  copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(result.invite_token);copy.textContent="Copiado";}catch(_){copy.textContent="Seleciona e copia o código";}});
+  status.append(note,code,copy);
+  document.getElementById("inviteEmail").value="";
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;}
+});
+
+document.getElementById("refreshAccountsButton")?.addEventListener("click",loadAdminAccounts);
+
 async function loadAccountProfile(){
  const display=document.getElementById('accountStatus');
  if(!display||!lumiSessionToken)return;
@@ -1086,10 +1150,13 @@ async function loadAccountProfile(){
   const response=await fetch(LUMI_API_BASE+'/api/account/me',{headers:{'Authorization':'Bearer '+lumiSessionToken}});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.account)throw new Error('Perfil indisponível');
+  const adminPanel=document.getElementById("ownerAdminPanel");
+  if(adminPanel)adminPanel.hidden=data.account.role!=="owner";
   if(data.account.role==='owner'){
    display.textContent='Conta Owner · Acesso sem cobrança de créditos internos do Lumi. As gerações continuam a consumir créditos do fornecedor selecionado.';
+   loadAdminAccounts();
   }else{
-   display.textContent='Conta de cliente · Plano e créditos geridos pelo Lumi.';
+   display.textContent='Conta de cliente · Plano '+(data.account.plan||"Free")+' · Créditos Lumi: '+(data.account.creditBalance??0)+'.';
   }
  }catch(_){
   display.textContent='Não foi possível confirmar o perfil da conta.';
