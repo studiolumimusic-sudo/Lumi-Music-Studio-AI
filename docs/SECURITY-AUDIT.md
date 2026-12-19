@@ -272,3 +272,6 @@ A revisão do importador encontrou um caso funcional: músicas guardadas apenas 
 
 - O endpoint da biblioteca em nuvem agora limita o corpo do pedido durante a leitura do stream (150 KB), em vez de carregar primeiro um corpo arbitrariamente grande em memória. GET/POST só são aceites na rota de coleção; DELETE exige um ID válido na rota de item.
 - GitHub Actions run #214 passou no commit `9cc36e9`: sintaxe e os 80 testes automatizados passaram, incluindo os novos casos de limites de corpo e rotas estritas.
+
+- A importação de backups agora faz rollback de localStorage na namespace da conta de origem mesmo que a sessão mude enquanto a gravação IndexedDB termina; assim, o rollback não toca na biblioteca da conta que entrou depois.
+- GitHub Actions run #218 passou no head `d101255`: sintaxe e os 80 testes automatizados passaram. O smoke test contra API implantada foi ignorado por ser pull_request.
