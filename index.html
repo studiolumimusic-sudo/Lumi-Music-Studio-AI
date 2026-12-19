@@ -1185,7 +1185,7 @@ async function loadAccountProfile(){
   if(adminPanel)adminPanel.hidden=data.account.role!=="owner"||!customerAccountsEnabled;
   if(data.account.role==='owner'){
    display.textContent='Conta Owner · Acesso sem cobrança de créditos internos do Lumi. As gerações continuam a consumir créditos do fornecedor selecionado.'+(customerAccountsEnabled?' Contas individuais de clientes estão ativas.':' Contas individuais de clientes ainda não estão ativas.');
-   loadAdminAccounts();
+   if(customerAccountsEnabled)loadAdminAccounts();
   }else{
    display.textContent='Conta de cliente · Plano '+(data.account.plan||"Free")+' · Créditos Lumi: '+(data.account.creditBalance??0)+'.';
   }
