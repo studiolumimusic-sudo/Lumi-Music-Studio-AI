@@ -54,6 +54,10 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /estimatedWorkingBytes>64\*1024\*1024/);
   assert.match(html, /source\.start\(0,track\.start,track\.duration\)/);
   assert.match(html, /Mixagem concluída/);
+  assert.match(html, /function invalidateLumiMixerExport/);
+  assert.match(html, /invalidateLumiMixerExport\(\)/);
+  assert.match(html, /if\(peak>0\.98\)/);
+  assert.match(html, /const scale=0\.98\/peak/);
 });
 
 test("PWA shell does not cache API, cross-origin, or write requests", async () => {
