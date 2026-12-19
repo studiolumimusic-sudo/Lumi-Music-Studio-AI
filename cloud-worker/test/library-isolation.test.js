@@ -14,6 +14,7 @@ function makeEnvironment(seed = []) {
         bind(...values) {
           statements.push({ sql, values });
           return {
+            values,
             async all() {
               if (sql.includes("SELECT id, payload, updated_at FROM lumi_documents")) {
                 const [ownerId, kind] = values;
