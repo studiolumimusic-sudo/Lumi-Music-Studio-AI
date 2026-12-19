@@ -178,7 +178,7 @@ test("PWA shell does not cache API, cross-origin, or write requests", async () =
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /url\.origin !== self\.location\.origin/);
   assert.match(worker, /request\.mode === "navigate"/);
-  assert.match(worker, /lumi-shell-v5/);
+  assert.match(worker, /lumi-shell-v6/);
   assert.equal(manifest.display, "standalone");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
 });
@@ -197,20 +197,16 @@ test("backup restore enforces limits and rolls back local storage if audio resto
   assert.match(html, /db\.transaction\(LUMI_AUDIO_STORE,"readwrite"\)/);
 });
 
-test("PWA icon files are valid 192 by 192 PNGs and are precached", async () => {
+test("Lumi premium SVG brand icon is used by the PWA and precached", async () => {
   const sw = await readFile(new URL("../../sw.js", import.meta.url), "utf8");
   const manifest = JSON.parse(await readFile(new URL("../../manifest.webmanifest", import.meta.url), "utf8"));
-  const apple = await readFile(new URL("../../icons/apple-touch-icon.png", import.meta.url));
-  const app = await readFile(new URL("../../icons/lumi-icon-192.png", import.meta.url));
-  const pngSignature = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  for (const icon of [apple, app]) {
-    assert.deepEqual(icon.subarray(0, 8), pngSignature);
-    assert.equal(icon.readUInt32BE(16), 192);
-    assert.equal(icon.readUInt32BE(20), 192);
-  }
-  assert.ok(manifest.icons.some(icon => icon.src === "./icons/lumi-icon-192.png" && icon.sizes === "192x192"));
-  assert.match(sw, /\.\/icons\/apple-touch-icon\.png/);
-  assert.match(sw, /\.\/icons\/lumi-icon-192\.png/);
+  const icon = await readFile(new URL("../../icons/lumi-icon.svg", import.meta.url), "utf8");
+  assert.match(icon, /<svg[\s\S]*viewBox="0 0 512 512"/);
+  assert.match(icon, /MUSIC STUDIO AI/);
+  assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "192x192"));
+  assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "512x512"));
+  assert.match(sw, /\.\/icons\/lumi-icon\.svg/);
+  assert.match(sw, /lumi-shell-v6/);
 });
 
 
