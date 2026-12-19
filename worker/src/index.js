@@ -249,8 +249,8 @@ export default {
       const status = url.searchParams.get("status");
       const validStatus = ["pending","active","suspended"].includes(status) ? status : null;
       const query = validStatus
-        ? "SELECT account_id, email_normalized, display_name, status, plan_id, created_at FROM lumi_accounts WHERE role = 'customer' AND status = ? ORDER BY created_at DESC LIMIT 200"
-        : "SELECT account_id, email_normalized, display_name, status, plan_id, created_at FROM lumi_accounts WHERE role = 'customer' ORDER BY created_at DESC LIMIT 200";
+        ? "SELECT account_id, email_normalized, display_name, status, plan_id, created_at, COALESCE((SELECT SUM(delta) FROM lumi_credit_ledger WHERE account_id = lumi_accounts.account_id), 0) AS credit_balance FROM lumi_accounts WHERE role = 'customer' AND status = ? ORDER BY created_at DESC LIMIT 200"
+        : "SELECT account_id, email_normalized, display_name, status, plan_id, created_at, COALESCE((SELECT SUM(delta) FROM lumi_credit_ledger WHERE account_id = lumi_accounts.account_id), 0) AS credit_balance FROM lumi_accounts WHERE role = 'customer' ORDER BY created_at DESC LIMIT 200";
       const result = validStatus
         ? await env.LUMI_DB.prepare(query).bind(validStatus).all()
         : await env.LUMI_DB.prepare(query).all();
