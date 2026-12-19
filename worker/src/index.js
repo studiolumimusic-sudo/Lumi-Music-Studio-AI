@@ -112,9 +112,14 @@ async function resolveRequestAccount(token, env) {
 }
 
 async function allowRateLimit(env, key) {
-  if (!env.CREATE_RATE_LIMITER) return true;
-  const result = await env.CREATE_RATE_LIMITER.limit({ key });
-  return result.success === true;
+  // Fail closed: never run a sensitive action without the configured limiter.
+  if (!env.CREATE_RATE_LIMITER || typeof env.CREATE_RATE_LIMITER.limit !== "function") return false;
+  try {
+    const result = await env.CREATE_RATE_LIMITER.limit({ key });
+    return result?.success === true;
+  } catch {
+    return false;
+  }
 }
 
 async function accountSchemaReady(env) {
@@ -208,8 +213,7 @@ export default {
       // gives login attempts their own counter without changing generation quotas
       // or requiring a new Cloudflare binding/namespace.
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: "auth:" + clientIp });
-      if (!success) {
+      if (!(await allowRateLimit(env, "auth:" + clientIp))) {
         return json({ error: "Muitas tentativas de acesso. Aguarde um minuto e tente novamente." }, 429, origin);
       }
       if (!passwordAuthenticated) return json({ error: "Senha incorreta." }, 401, origin);
@@ -386,8 +390,7 @@ export default {
       const generationLimitKey = accountSession.role === "customer"
         ? "customer:" + accountSession.id
         : "owner:" + clientIp;
-      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: generationLimitKey });
-      if (!success) {
+      if (!(await allowRateLimit(env, generationLimitKey))) {
         return json({ error: "Limite de gerações atingido. Aguarde um minuto e tente novamente." }, 429, origin);
       }
       const rawBody = await request.text();
@@ -503,8 +506,7 @@ export default {
       if (accountSession.role !== "owner") return json({error:"Esta operação ainda não está habilitada para contas de cliente."},403,origin);
       if (!env.MUSICAPI_KEY) return json({ error: "O motor de áudio não está configurado." }, 503, origin);
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
-      const { success } = await env.CREATE_RATE_LIMITER.limit({ key: clientIp });
-      if (!success) {
+      if (!(await allowRateLimit(env, "audio-processing:" + clientIp))) {
         return json({ error: "Limite de processamento atingido. Aguarde um minuto e tente novamente." }, 429, origin);
       }
       const rawBody = await request.text();
