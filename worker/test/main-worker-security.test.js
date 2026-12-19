@@ -495,26 +495,26 @@ function mockCustomerDb({ balance = 100, reservationChanges = 1 } = {}) {
   };
 }
 
-test("owner audio post-processing is blocked before any provider request", async () => {
+test("final audio downloads remain deferred before any provider request", async () => {
   const token = await makeSessionToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
   globalThis.fetch = async () => { providerCalled = true; throw new Error("provider must not be called"); };
   try {
     const response = await musicWorker.fetch(
-      new Request("https://lumi.example/api/music/stems/basic", {
+      new Request("https://lumi.example/api/music/download", {
         method: "POST",
         headers: {
           Origin: ORIGIN,
           Authorization: "Bearer " + token,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ clip_id: "clip-12345678" })
+        body: JSON.stringify({ clip_id: "clip-12345678", formats: ["mp3"] })
       }),
       { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb, MUSICAPI_KEY: "test-only-key" }
     );
     assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "COST_REVIEW_REQUIRED");
+    assert.equal((await response.json()).code, "FINAL_EXPORTS_DEFERRED");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
@@ -809,4 +809,152 @@ test("Owner cannot use the customer password-change endpoint", async () => {
     { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb }
   );
   assert.equal(response.status, 403);
+});
+
+
+test("customer stem processing enforces internal credits before calling MusicAPI", async () => {
+  const token = createOpaqueToken();
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("must not process without credits"); };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/stems/basic", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "customer-stems-low-0001"
+        },
+        body: JSON.stringify({ clip_id: "clip-12345678" })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
+        LUMI_DB: mockCustomerDb({ balance: 20, reservationChanges: 0 })
+      }
+    );
+    assert.equal(response.status, 402);
+    assert.equal((await response.json()).code, "INSUFFICIENT_LUMI_CREDITS");
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("customer stem processing reserves Lumi credits and submits the selected provider endpoint", async () => {
+  const token = createOpaqueToken();
+  const originalFetch = globalThis.fetch;
+  let upstreamUrl = "";
+  let upstreamBody = null;
+  globalThis.fetch = async (url, options) => {
+    upstreamUrl = String(url);
+    upstreamBody = JSON.parse(options.body);
+    return new Response(JSON.stringify({ task_id: "customer-stems-task-01" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/stems/full", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "customer-stems-full-0001"
+        },
+        body: JSON.stringify({ clip_id: "clip-12345678" })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
+        LUMI_DB: mockCustomerDb({ balance: 100, reservationChanges: 1 })
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { task_id: "customer-stems-task-01" });
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/stems/full");
+    assert.deepEqual(upstreamBody, { clip_id: "clip-12345678" });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Owner stem processing requires explicit provider-cost consent and idempotency", async () => {
+  const token = await makeSessionToken("test-password");
+  const originalFetch = globalThis.fetch;
+  let providerCalled = false;
+  globalThis.fetch = async () => { providerCalled = true; throw new Error("must not process without consent"); };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/stems/basic", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "owner-stems-no-consent"
+        },
+        body: JSON.stringify({ clip_id: "clip-12345678" })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
+        LUMI_DB: ownerTestDb
+      }
+    );
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "OWNER_COST_APPROVAL_REQUIRED");
+    assert.equal(providerCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Owner stem processing reaches MusicAPI only after per-request consent", async () => {
+  const token = await makeSessionToken("test-password");
+  const originalFetch = globalThis.fetch;
+  let upstreamUrl = "";
+  globalThis.fetch = async (url) => {
+    upstreamUrl = String(url);
+    return new Response(JSON.stringify({ task_id: "owner-stems-task-01" }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/stems/basic", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "owner-stems-consented"
+        },
+        body: JSON.stringify({ clip_id: "clip-12345678", provider_cost_consent: true })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) },
+        LUMI_DB: ownerTestDb
+      }
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { task_id: "owner-stems-task-01" });
+    assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/stems/basic");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
