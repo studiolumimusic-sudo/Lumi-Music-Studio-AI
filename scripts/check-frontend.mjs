@@ -93,6 +93,13 @@ if (!html.includes('id="playerStudio"') || !html.includes('id="studioMainAudio"'
   throw new Error("Music generation must open the dedicated player workspace and list generated versions.");
 }
 
+if (html.includes('id="audioToolsPreview"') || !html.includes('id="creatorAccountDisclosure"') || !html.includes("Privacidade e direitos")) {
+  throw new Error("Music Creator must stay concise and keep account controls and privacy details accessible.");
+}
+if (!/function saveGeneratedSong\(item\)[\s\S]*?lumiPlayerUpdateQueue\(\)/.test(html) || !html.includes("autoSavedCount") || !html.includes("guardada(s) automaticamente em My Music")) {
+  throw new Error("Generated songs must be saved to My Music and refresh the Home player queue.");
+}
+
 if (!html.includes("function setOwnerCreditNotice()") ||
     !html.includes('if(lumiAccountRole==="customer")loadCredits(document.getElementById("engineSelect")?.value||"musicapi");else setOwnerCreditNotice();')) {
   throw new Error("Owner balance refresh must not query the provider.");
