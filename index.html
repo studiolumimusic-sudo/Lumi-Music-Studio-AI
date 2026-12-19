@@ -827,7 +827,7 @@ nav button.is-current:after{
   <div class="module" style="cursor:default"><h3>Voice Personas</h3><p>Personas vocais, duetos e harmonias com consentimento e suporte técnico confirmado.</p><span class="gold">Em desenvolvimento · não integrado</span></div>
   <div class="module" style="cursor:default"><h3>Stem Studio</h3><p>Separação vocal/instrumental e faixas individuais, dependente de serviço compatível e créditos.</p><span class="gold">Em desenvolvimento · não integrado</span></div>
   <div class="module" style="cursor:default"><h3>Show Mode</h3><p>Organização de entregas Full Mix, instrumental, voz principal e backing vocals; depende de stems compatíveis.</p><span class="gold">Em desenvolvimento · não disponível</span></div>
-  <div class="module" style="cursor:default"><h3>Multi-Engine</h3><p>Arquitetura preparada para vários motores; neste momento, apenas MusicAPI Sonic está ativo. Outros fornecedores aguardam análise de integração, custos e licenças.</p><span class="gold">Estrutura preparada · 1 motor ativo</span></div>
+  <div class="module" style="cursor:default"><h3>Multi-Engine</h3><p>Arquitetura preparada para vários motores. MusicAPI Sonic é o único ativo. Stable Audio 3.0 está em avaliação para instrumentais e efeitos; não gera canto nem letras e exige chave própria, créditos e registo para uso comercial. Ainda não foi integrado.</p><span class="gold">Estrutura preparada · 1 motor ativo · candidato em análise</span></div>
  </div>
  <div id="ownerAdminPanel" class="panel" hidden style="margin-top:18px">
    <h3>Owner Console · Gestão de contas</h3>
@@ -1177,7 +1177,8 @@ async function loadAccountProfile(){
   const adminPanel=document.getElementById("ownerAdminPanel");
   if(adminPanel)adminPanel.hidden=data.account.role!=="owner";
   if(data.account.role==='owner'){
-   display.textContent='Conta Owner · Acesso sem cobrança de créditos internos do Lumi. As gerações continuam a consumir créditos do fornecedor selecionado.';
+   const customerAccountsEnabled=data.account.individualCustomerAccountsEnabled===true;
+   display.textContent='Conta Owner · Acesso sem cobrança de créditos internos do Lumi. As gerações continuam a consumir créditos do fornecedor selecionado.'+(customerAccountsEnabled?' Contas individuais de clientes estão ativas.':' Contas individuais de clientes ainda não estão ativas.');
    loadAdminAccounts();
   }else{
    display.textContent='Conta de cliente · Plano '+(data.account.plan||"Free")+' · Créditos Lumi: '+(data.account.creditBalance??0)+'.';
