@@ -945,7 +945,14 @@ async function loadEngineCatalog(){
  }
 }
 
- document.getElementById("accessForm").addEventListener("submit", async (event) => {
+ async function switchLumiAccountWorkspace(){
+ renderProjects();
+ renderIdeas();
+ renderGeneratedSongs();
+ await restoreLumiAudioLibrary();
+}
+
+document.getElementById("accessForm").addEventListener("submit", async (event) => {
   event.preventDefault();
   const input = document.getElementById("accessPassword");
   const button = document.getElementById("accessButton");
@@ -981,6 +988,7 @@ async function loadEngineCatalog(){
    lumiAccountId = "lumi-owner-v1";
    try { sessionStorage.setItem("lumiSessionToken", data.token); } catch (_) {}
    input.value = "";
+   await switchLumiAccountWorkspace();
    document.getElementById("accessGate").remove();
    loadAccountProfile();
    loadEngineCatalog().then(()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
@@ -1027,6 +1035,7 @@ document.getElementById("customerLoginForm")?.addEventListener("submit",async ev
   lumiAccountId=String(data.account?.id||"");
   try{sessionStorage.setItem("lumiSessionToken",data.token);}catch(_){}
   document.getElementById("customerPassword").value="";
+  await switchLumiAccountWorkspace();
   document.getElementById("accessGate").remove();
   loadAccountProfile();
   loadEngineCatalog().then(()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
@@ -1087,6 +1096,7 @@ async function restoreLumiSession() {
   lumiAccountRole = verifiedSession.account?.role || "";
   lumiAccountId = String(verifiedSession.account?.id || "");
   lumiSessionToken = savedToken;
+  await switchLumiAccountWorkspace();
   document.getElementById("accessGate").remove();
   loadAccountProfile();
   loadEngineCatalog().then(()=>loadCredits(document.getElementById("engineSelect")?.value||"musicapi"));
