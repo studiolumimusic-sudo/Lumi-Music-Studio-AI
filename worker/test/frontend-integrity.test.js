@@ -241,6 +241,11 @@ test("home player exposes playlist controls, media session and accessible motion
   assert.match(html, /nexttrack/);
   assert.match(html, /lumiPlayerSource/);
   assert.match(html, /lumiPlayerUpdateQueue/);
+  assert.match(html, /preload="auto" playsinline/);
+  assert.match(html, /function lumiPlayerWarmNext\(\)/);
+  assert.match(html, /lumiWarmAudio\.load\(\)/);
+  assert.match(html, /addEventListener\("canplay"/);
+  assert.match(html, /addEventListener\("waiting"/);
   assert.match(html, /prefers-reduced-motion:reduce/);
   assert.match(html, /--lumi-body:#d5dbe3/);
   assert.match(html, /font-family:Inter,-apple-system,BlinkMacSystemFont/);

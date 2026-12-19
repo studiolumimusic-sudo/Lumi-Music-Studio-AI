@@ -1175,7 +1175,7 @@ nav button.is-current:after{
   <label class="lumi-player-volume"><span>VOLUME</span><input id="lumiPlayerVolume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Volume"></label>
  </div>
  <p class="lumi-player-foot" id="lumiPlayerStatus" role="status" aria-live="polite">As músicas guardadas em My Music serão carregadas neste tocador.</p>
- <audio id="lumiHomeAudio" preload="metadata" playsinline></audio>
+ <audio id="lumiHomeAudio" preload="auto" playsinline></audio>
  <div class="lumi-player-queue-head"><strong>PLAYLIST</strong><span id="lumiPlayerCount">0 faixas</span></div>
  <div id="lumiPlayerQueue" class="lumi-player-queue"><p>As músicas geradas são guardadas em My Music e aparecem aqui automaticamente.</p></div>
 </section>
@@ -3281,6 +3281,15 @@ const lumiHomeAudio=document.getElementById("lumiHomeAudio");
 const lumiPlayerStatus=document.getElementById("lumiPlayerStatus");
 function lumiPlayerTime(value){if(!Number.isFinite(value)||value<0)return "0:00";const m=Math.floor(value/60),sec=Math.floor(value%60);return m+":"+String(sec).padStart(2,"0");}
 function lumiPlayerSource(song){return song?.localAudioId?(lumiGeneratedAudioUrls.get(song.localAudioId)||""):(song?.audioUrl||"");}
+let lumiWarmAudio=null,lumiWarmSource="";
+function lumiPlayerWarmNext(){
+ if(!lumiHomeQueue.length||lumiHomeIndex<0)return;
+ const nextSong=lumiHomeQueue[(lumiHomeIndex+1)%lumiHomeQueue.length],nextSource=lumiPlayerSource(nextSong);
+ if(!nextSource||nextSource===lumiHomeAudio.currentSrc||nextSource===lumiWarmSource)return;
+ if(!lumiWarmAudio){lumiWarmAudio=new Audio();lumiWarmAudio.preload="auto";lumiWarmAudio.playsInline=true;}
+ lumiWarmSource=nextSource;
+ try{lumiWarmAudio.src=nextSource;lumiWarmAudio.load();}catch(_){lumiWarmSource="";}
+}
 function lumiPlayerUpdateQueue(){
  const host=document.getElementById("lumiPlayerQueue"),count=document.getElementById("lumiPlayerCount");
  if(!host)return;
@@ -3295,14 +3304,15 @@ function lumiPlayerSetSong(index,autoplay){
  lumiHomeIndex=(index+lumiHomeQueue.length)%lumiHomeQueue.length;
  const song=lumiHomeQueue[lumiHomeIndex],source=lumiPlayerSource(song);
  if(!source){if(lumiPlayerStatus)lumiPlayerStatus.textContent="O áudio desta música não está disponível neste dispositivo.";return;}
- if(lumiHomeAudio.src!==new URL(source,location.href).href){lumiHomeAudio.src=source;lumiHomeAudio.load();}
+ const absoluteSource=new URL(source,location.href).href;
+ if(lumiHomeAudio.src!==absoluteSource){lumiHomeAudio.pause();lumiHomeAudio.preload="auto";lumiHomeAudio.src=source;lumiHomeAudio.load();}
  document.getElementById("lumiPlayerTitle").textContent=song.title||"Música sem título";
  document.getElementById("lumiPlayerMeta").textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ")||"Produção Lumi";
  const homeActions=document.getElementById("lumiHomeTrackActions");if(homeActions){homeActions.replaceChildren(createGeneratedSongActions(song));}
- if(lumiPlayerStatus)lumiPlayerStatus.textContent="Pronta para reprodução. O áudio pode depender da disponibilidade do endereço original.";
+ if(lumiPlayerStatus)lumiPlayerStatus.textContent=autoplay?"A iniciar reprodução…":"Faixa selecionada.";
  if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title||"Música Lumi",artist:"Lumi Music Studio",album:song.collection||"Minha playlist",artwork:[{src:new URL("./icons/lumi-icon.svg",location.href).href,sizes:"any",type:"image/svg+xml"}]});}catch(_){}}
  lumiPlayerUpdateQueue();
- if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir. Os controlos de mídia do dispositivo podem controlar esta faixa.";}).catch(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="Toque em reproduzir novamente. O navegador pode exigir uma interação direta para iniciar o áudio.";});
+ if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir.";}).catch(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="Aguarda o carregamento e toca em reproduzir novamente se necessário.";});
 }
 function lumiPlayerPlay(index){lumiPlayerUpdateQueue();if(index!==undefined){lumiPlayerSetSong(index,true);return;}if(lumiHomeIndex<0){lumiPlayerSetSong(0,true);return;}if(lumiHomeAudio.paused)lumiHomeAudio.play().catch(()=>{});else lumiHomeAudio.pause();}
 function lumiPlayerNext(){if(!lumiHomeQueue.length)return;lumiPlayerSetSong(lumiHomeIndex<0?0:lumiHomeIndex+1,true);}
@@ -3317,6 +3327,10 @@ lumiHomeAudio.addEventListener("play",()=>{document.querySelector(".lumi-home-pl
 lumiHomeAudio.addEventListener("pause",()=>{document.querySelector(".lumi-home-player")?.classList.remove("is-playing");document.getElementById("lumiPlayerToggle").textContent="▶";document.getElementById("lumiPlayerToggle").setAttribute("aria-label","Reproduzir");lumiPlayerUpdateQueue();if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused";});
 lumiHomeAudio.addEventListener("timeupdate",()=>{const seek=document.getElementById("lumiPlayerSeek");if(seek&&Number.isFinite(lumiHomeAudio.duration)&&lumiHomeAudio.duration>0)seek.value=String(Math.round(lumiHomeAudio.currentTime/lumiHomeAudio.duration*1000));document.getElementById("lumiPlayerCurrent").textContent=lumiPlayerTime(lumiHomeAudio.currentTime);});
 lumiHomeAudio.addEventListener("loadedmetadata",()=>{document.getElementById("lumiPlayerDuration").textContent=lumiPlayerTime(lumiHomeAudio.duration);});
+lumiHomeAudio.addEventListener("canplay",()=>{if(lumiPlayerStatus&&lumiHomeAudio.paused)lumiPlayerStatus.textContent="Pronta para reprodução.";lumiPlayerWarmNext();});
+lumiHomeAudio.addEventListener("waiting",()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A carregar áudio…";});
+lumiHomeAudio.addEventListener("playing",()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir.";});
+
 lumiHomeAudio.addEventListener("ended",lumiPlayerNext);
 lumiHomeAudio.addEventListener("error",()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="Não foi possível carregar esta faixa. O endereço do áudio pode ter expirado ou estar indisponível.";});
 if("mediaSession" in navigator){for(const [action,handler] of [["play",()=>lumiPlayerPlay()],["pause",()=>lumiHomeAudio.pause()],["previoustrack",lumiPlayerPrev],["nexttrack",lumiPlayerNext],["seekbackward",details=>{lumiHomeAudio.currentTime=Math.max(0,lumiHomeAudio.currentTime-(details.seekOffset||10));}],["seekforward",details=>{lumiHomeAudio.currentTime=Math.min(lumiHomeAudio.duration||Infinity,lumiHomeAudio.currentTime+(details.seekOffset||10));}],["seekto",details=>{if(Number.isFinite(details.seekTime))lumiHomeAudio.currentTime=details.seekTime;}]]){try{navigator.mediaSession.setActionHandler(action,handler);}catch(_){}}}
