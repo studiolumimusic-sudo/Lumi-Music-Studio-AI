@@ -1082,8 +1082,11 @@ function addMixerTrack(savedRecord=null){
   const current=audio.currentTime;
   if(current<start){audio.currentTime=start;return;}
   let fade=1;
-  const fadeInSeconds=Math.min(30,Math.max(0,Number(fadeIn.value)||0));
-  const fadeOutSeconds=Math.min(30,Math.max(0,Number(fadeOut.value)||0));
+  const segmentDuration=Number.isFinite(end)?Math.max(0,end-start):Infinity;
+  const requestedFadeIn=Math.max(0,Number(fadeIn.value)||0),requestedFadeOut=Math.max(0,Number(fadeOut.value)||0);
+  if(requestedFadeIn+requestedFadeOut>segmentDuration){volumeLabel.textContent="A soma dos fades deve caber no trecho";return;}
+  const fadeInSeconds=Math.min(30,requestedFadeIn,segmentDuration);
+  const fadeOutSeconds=Math.min(30,requestedFadeOut,segmentDuration);
   if(fadeInSeconds>0&&current<start+fadeInSeconds)fade=Math.min(fade,(current-start)/fadeInSeconds);
   if(fadeOutSeconds>0&&Number.isFinite(end)&&current>end-fadeOutSeconds)fade=Math.min(fade,(end-current)/fadeOutSeconds);
   audio.volume=Math.max(0,Math.min(1,Number(volume.value)||0))*Math.max(0,Math.min(1,fade));
