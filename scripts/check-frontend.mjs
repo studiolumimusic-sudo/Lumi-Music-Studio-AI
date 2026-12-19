@@ -72,9 +72,11 @@ if (!html.includes("async function loadCredits(engineId=\"musicapi\")") ||
     !html.includes('data.source!=="lumi"') ||
     !html.includes("/api/music/credits?engine_id=") ||
     html.includes("A geração para contas de cliente ainda não está habilitada")) {
-  throw new Error("Customer generation must read only the authenticated account's Lumi balance; provider balance lookup must remain disabled for Owner.");
+  throw new Error("Customer balances must be account-scoped and Owner provider balance lookup must remain read-only.");
 }
-if (!html.includes("Separar voz + instrumental (30 créditos)") ||
+if (!html.includes("data.source!==\"provider\"") ||
+    !html.includes("id=\"refreshCreditBalance\"") ||
+    !html.includes("Separar voz + instrumental (30 créditos)") ||
     !html.includes("Separação avançada multi-faixas (75 créditos)") ||
     !html.includes("provider_cost_consent=true") ||
     !html.includes("lumiPendingAudio:") ||
