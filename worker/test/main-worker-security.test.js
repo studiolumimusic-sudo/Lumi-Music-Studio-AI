@@ -631,6 +631,35 @@ test("Owner generation reaches the provider only after explicit cost consent", a
     assert.equal(upstreamUrl, "https://api.musicapi.ai/api/v1/sonic/create");
     assert.equal(upstreamBody.title, "Teste com consentimento");
     assert.equal(upstreamBody.provider_cost_consent, undefined);
+    const duplicate = await musicWorker.fetch(
+      new Request("https://lumi.example/api/music/create", {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "owner-generation-0001"
+        },
+        body: JSON.stringify({
+          engine_id: "musicapi",
+          title: "Teste com consentimento",
+          custom_mode: true,
+          mv: "sonic-v6-1",
+          prompt: "Letra original de teste",
+          tags: "Kizomba",
+          provider_cost_consent: true
+        })
+      }),
+      {
+        MUSICAPI_KEY: "test-only-key",
+        ALLOWED_ORIGIN: ORIGIN,
+        LUMI_ACCESS_PASSWORD: "test-password",
+        LUMI_DB: ownerTestDb,
+        CREATE_RATE_LIMITER: { limit: async () => ({ success: true }) }
+      }
+    );
+    assert.equal(duplicate.status, 409);
+    assert.equal((await duplicate.json()).code, "DUPLICATE_OR_UNAVAILABLE_OWNER_GENERATION_LEDGER");
   } finally {
     globalThis.fetch = originalFetch;
   }
