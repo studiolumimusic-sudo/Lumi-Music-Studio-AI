@@ -151,6 +151,17 @@ document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
 document.getElementById(id).classList.add('active');
 window.scrollTo(0,0);
 }
+// Identificadores compatíveis com navegadores sem lumiUUID().
+function lumiUUID(){
+ if(typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function")return crypto.randomUUID();
+ if(typeof crypto!=="undefined"&&typeof crypto.getRandomValues==="function"){
+  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+  bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+  const hex=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+  return hex.slice(0,8)+"-"+hex.slice(8,12)+"-"+hex.slice(12,16)+"-"+hex.slice(16,20)+"-"+hex.slice(20);
+ }
+ return "lumi-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+"-"+Math.random().toString(36).slice(2);
+}
 const LUMI_API_BASE = "https://lumi-music-api.studiolumimusic.workers.dev";
 const LUMI_CLOUD_API_BASE = "https://lumi-music-cloud-api.studiolumimusic.workers.dev";
 let lumiSessionToken = "";
@@ -540,9 +551,9 @@ async function syncCloudData(){
  if(status)status.textContent="Sincronizando projetos e ideias com a nuvem...";
  try{
   const [remoteProjects,remoteIdeas]=await Promise.all([cloudRequest("projects"),cloudRequest("ideas")]);
-  const localProjects=readProjects().map(p=>({...p,id:String(p.id??crypto.randomUUID())}));
+  const localProjects=readProjects().map(p=>({...p,id:String(p.id??lumiUUID())}));
   let localIdeas=[];try{localIdeas=JSON.parse(localStorage.getItem("lumiIdeas")||"[]")}catch(_){}
-  localIdeas=localIdeas.map(item=>({...item,id:String(item.id??crypto.randomUUID()),savedAt:item.savedAt||new Date().toISOString()}));
+  localIdeas=localIdeas.map(item=>({...item,id:String(item.id??lumiUUID()),savedAt:item.savedAt||new Date().toISOString()}));
   async function merge(kind,local,remote,key){
    const map=new Map();
    (remote.items||[]).forEach(row=>{if(row&&row.id&&row.payload)map.set(String(row.id),{...row.payload,id:String(row.id),_cloudUpdatedAt:row.updatedAt||""})});
@@ -647,7 +658,7 @@ document.getElementById("lumiBackupFile")?.addEventListener("change",async(event
   }
   const normalize=(items)=>items.map((item,index)=>{
    if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("O backup contém um registo inválido.");
-   return {...item,id:String(item.id||("import-"+Date.now()+"-"+index+"-"+crypto.randomUUID().slice(0,8))),savedAt:item.savedAt||item.updatedAt||backup.exportedAt||new Date().toISOString()};
+   return {...item,id:String(item.id||("import-"+Date.now()+"-"+index+"-"+lumiUUID().slice(0,8))),savedAt:item.savedAt||item.updatedAt||backup.exportedAt||new Date().toISOString()};
   });
   const incomingProjects=normalize(backup.projects);
   const incomingIdeas=normalize(backup.ideas);
@@ -777,7 +788,7 @@ function renderProjects(){
 async function save(){
  const name=document.getElementById("name").value.trim();
  if(!name){alert("Digite o nome da música.");return;}
- const item={id:String(Date.now())+"-"+crypto.randomUUID().slice(0,8),name,style:document.getElementById("style").value,voice:document.getElementById("vocalType").value,lyrics:document.getElementById("lyrics").value,description:document.getElementById("description").value,savedAt:new Date().toISOString()};
+ const item={id:String(Date.now())+"-"+lumiUUID().slice(0,8),name,style:document.getElementById("style").value,voice:document.getElementById("vocalType").value,lyrics:document.getElementById("lyrics").value,description:document.getElementById("description").value,savedAt:new Date().toISOString()};
  const projects=readProjects();projects.unshift(item);
  try{
   localStorage.setItem("lumiProjects",JSON.stringify(projects));renderProjects();
@@ -791,7 +802,7 @@ document.getElementById('voiceFile')?.addEventListener('change',async e=>{
  const player=document.getElementById('voicePlayer');if(player.dataset.url)URL.revokeObjectURL(player.dataset.url);
  const url=URL.createObjectURL(file);player.src=url;player.dataset.url=url;
  lumiLatestVoiceBlob=file;lumiLatestVoiceName=file.name||"lumi-audio";document.getElementById("voiceDownload").hidden=false;
- const id="voice-"+crypto.randomUUID();
+ const id="voice-"+lumiUUID();
  try{
   await saveLumiAudioRecord({id,module:"voice",name:file.name,type:file.type||"application/octet-stream",size:file.size,blob:file,savedAt:new Date().toISOString()});
   document.getElementById('voiceStatus').textContent='Áudio carregado e guardado neste dispositivo: '+file.name+' · '+Math.round(file.size/1024)+' KB. Será incluído no próximo backup.';
@@ -812,7 +823,7 @@ document.getElementById('recordStart')?.addEventListener('click',async()=>{
    const link=document.getElementById('voiceDownload');lumiLatestVoiceBlob=blob;link.hidden=false;
    stream.getTracks().forEach(t=>t.stop());
    const recordingExtension=(blob.type||'').includes('mp4')?'m4a':'webm';const recordingName='lumi-voice-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+recordingExtension;lumiLatestVoiceName=recordingName;
-   saveLumiAudioRecord({id:'voice-'+crypto.randomUUID(),module:'voice',name:recordingName,type:blob.type||'audio/webm',size:blob.size,blob,savedAt:new Date().toISOString()})
+   saveLumiAudioRecord({id:'voice-'+lumiUUID(),module:'voice',name:recordingName,type:blob.type||'audio/webm',size:blob.size,blob,savedAt:new Date().toISOString()})
     .then(()=>status.textContent='Gravação concluída em '+(blob.type||'formato do navegador')+' e guardada neste dispositivo. Será incluída no próximo backup.')
     .catch(error=>status.textContent='Gravação concluída, mas não foi possível guardá-la para backup: '+error.message);
   };
@@ -845,7 +856,7 @@ function addMixerTrack(savedRecord=null){
  const volumeLabel=document.createElement('label');volumeLabel.textContent='Volume: 100%';
  const volume=document.createElement('input');volume.type='range';volume.min='0';volume.max='1';volume.step='0.01';volume.value='1';
  volume.addEventListener('input',()=>{audio.volume=Number(volume.value);volumeLabel.textContent='Volume: '+Math.round(Number(volume.value)*100)+'%'});
- const trackId=savedRecord?.id||('mixer-'+crypto.randomUUID());
+ const trackId=savedRecord?.id||('mixer-'+lumiUUID());
  if(savedRecord?.blob){const url=URL.createObjectURL(savedRecord.blob);audio.src=url;audio.dataset.url=url;label.textContent='Faixa '+trackNumber+' — '+savedRecord.name;}
  file.addEventListener('change',async()=>{
   const f=file.files&&file.files[0];if(!f)return;
@@ -890,7 +901,7 @@ document.getElementById('saveIdea')?.addEventListener('click',async()=>{
  const theme=document.getElementById('idea').value.trim(),draft=document.getElementById('ideaOutput').value.trim();
  if(!theme&&!draft){alert('Escreva uma ideia antes de guardar.');return;}
  let items=[];try{items=JSON.parse(localStorage.getItem('lumiIdeas')||'[]')}catch(_){}
- const item={id:crypto.randomUUID(),theme,draft,date:new Date().toLocaleDateString("pt-BR"),savedAt:new Date().toISOString()};
+ const item={id:lumiUUID(),theme,draft,date:new Date().toLocaleDateString("pt-BR"),savedAt:new Date().toISOString()};
  items.unshift(item);
  try{localStorage.setItem("lumiIdeas",JSON.stringify(items));renderIdeas();const synced=await cloudSave("ideas",item);alert(synced?"Ideia guardada neste dispositivo e na nuvem!":"Ideia guardada localmente. A nuvem será sincronizada quando a ligação voltar.");}catch(_){alert("Não foi possível guardar: armazenamento cheio.")}
 });
