@@ -149,7 +149,7 @@ h1{font-size:clamp(28px,8vw,38px)}
 <div class="panel"><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os ficheiros ficam guardados neste dispositivo e entram no backup.</p><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><p id="mixerStatus" class="notice">A mixagem aqui é uma prévia local. Exportação de mixagem final ainda será desenvolvida.</p></div>
 </section>
 <section id="library" class="tab">
-<h2>My Music</h2><div class="panel"><p>Seus projetos ficam neste dispositivo e podem ser sincronizados com a nuvem.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div>
+<h2>My Music</h2><div class="panel"><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div>
 <div class="module" style="cursor:default">
  <h3>Backup e recuperação</h3>
  <p>Exporte projetos, ideias e ficheiros de áudio do Voice Lab e do Mixer para um arquivo JSON. A importação acrescenta ou atualiza registos; não apaga a biblioteca atual. Os áudios ficam guardados neste navegador e entram no backup exportado.</p>
@@ -163,7 +163,7 @@ h1{font-size:clamp(28px,8vw,38px)}
 <div id="list">Sua biblioteca está vazia.</div>
 <div class="module" style="cursor:default;margin-top:14px">
  <h3>♫ Músicas geradas</h3>
- <p>Guarde aqui os resultados que quiser manter. A lista fica neste dispositivo e entra no backup; o endereço de áudio fornecido pelo motor pode expirar, por isso descarregue também uma cópia do ficheiro.</p>
+ <p>Guarde aqui os resultados que quiser manter. A lista é privada, fica neste dispositivo e entra no backup; nada é publicado automaticamente. O endereço de áudio fornecido pelo motor pode expirar, por isso descarregue também uma cópia do ficheiro.</p>
  <label for="generatedMusicFilter">Mostrar</label>
  <select id="generatedMusicFilter" onchange="renderGeneratedSongs()"><option value="all">Todas as músicas</option><option value="favorites">Favoritas</option></select>
  <div id="generatedMusicLibrary" class="notice">Ainda não há músicas guardadas.</div>
