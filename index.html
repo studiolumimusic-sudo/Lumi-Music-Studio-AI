@@ -1329,6 +1329,7 @@ nav button.is-current:after{display:none}
   <link rel="stylesheet" href="./lumi-gold-refinement.css?v=1">
   <link rel="stylesheet" href="./lumi-soft-metallic.css?v=1">
   <link rel="stylesheet" href="./lumi-minimal-controls.css?v=1">
+<link rel="stylesheet" href="./lumi-library-compact.css">
 </head>
 <body>
 <header>
@@ -3062,28 +3063,36 @@ function renderGeneratedSongs(){
  const songs=filter==="favorites"?allSongs.filter(song=>song.favorite===true):allSongs;
  if(!allSongs.length){host.textContent="Ainda não há músicas guardadas neste dispositivo.";return;}
  if(!songs.length){host.textContent="Ainda não há músicas favoritas. Marque uma música com Favoritar para a encontrar aqui.";return;}
- songs.forEach(song=>{
-  const card=document.createElement("article");card.className="lumi-library-track";
-  const artwork=document.createElement("div");artwork.className="lumi-library-art";artwork.setAttribute("aria-hidden","true");const artworkNote=document.createElement("span");artworkNote.textContent="♫";artwork.appendChild(artworkNote);for(let bar=0;bar<5;bar++){const visualBar=document.createElement("i");artwork.appendChild(visualBar);}
+ songs.forEach((song,index)=>{
+  const card=document.createElement("article");card.className="lumi-library-track lumi-library-track-compact";
+  const artwork=document.createElement("div");artwork.className="lumi-library-art";artwork.setAttribute("aria-hidden","true");
+  const imageUrl=[song.coverUrl,song.cover_url,song.imageUrl,song.image_url,song.artworkUrl,song.artwork].find(value=>typeof value==="string"&&/^(https?:|data:image\/|blob:)/i.test(value));
+  if(imageUrl){const image=document.createElement("img");image.src=imageUrl;image.alt="";image.loading="lazy";image.addEventListener("error",()=>{image.remove();artwork.classList.add("has-placeholder");});artwork.appendChild(image);}
+  else{artwork.classList.add("has-placeholder");const artworkNote=document.createElement("span");artworkNote.textContent="♫";artwork.appendChild(artworkNote);for(let bar=0;bar<5;bar++){const visualBar=document.createElement("i");artwork.appendChild(visualBar);}}
   const content=document.createElement("div");content.className="lumi-library-track-content";
+  const heading=document.createElement("div");heading.className="lumi-library-row-heading";
   const title=document.createElement("strong");title.textContent=song.title||"Música sem título";
-  const meta=document.createElement("p");meta.textContent=[song.style,song.voice,song.language,song.provider||"MusicAPI","Gerada por IA"].filter(Boolean).join(" · ");
+  const statusDot=document.createElement("span");statusDot.className="lumi-library-status-dot";statusDot.setAttribute("aria-label",song.favorite?"Música favorita":"Música guardada");statusDot.title=song.favorite?"Favorita":"Guardada";
+  heading.append(title,statusDot);
+  const meta=document.createElement("p");meta.className="lumi-library-track-meta";meta.textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ")||"Produção Lumi";
   const localUrl=song.localAudioId?lumiGeneratedAudioUrls.get(song.localAudioId)||"": "";
-  const player=document.createElement("audio");player.controls=true;player.preload="metadata";player.playsInline=true;player.src=localUrl||song.audioUrl||"";player.style.width="100%";player.setAttribute("aria-label","Reproduzir "+(song.title||"música"));player.addEventListener("error",()=>{const code=player.error?.code;note.textContent=code===4?"O ficheiro de áudio não está disponível ou o link expirou. Se existir uma cópia local, restaure a biblioteca; caso contrário, o fornecedor terá de disponibilizar novamente o áudio.":code===3?"O navegador não conseguiu descodificar este formato de áudio.":"Não foi possível carregar o áudio. Verifique a ligação e tente novamente.";});player.addEventListener("playing",()=>{note.textContent="A reproduzir: "+(song.title||"música")+".";});player.addEventListener("canplay",()=>{note.textContent="Áudio carregado. Toque em Reproduzir.";});
-  const collection=document.createElement("p");collection.textContent=song.collection?"Coleção: "+song.collection:"Sem coleção";
-  const favorite=document.createElement("button");favorite.type="button";favorite.textContent=song.favorite?"★ Favorita":"☆ Favoritar";
+  const player=document.createElement("audio");player.controls=true;player.preload="metadata";player.playsInline=true;player.src=localUrl||song.audioUrl||"";player.setAttribute("aria-label","Reproduzir "+(song.title||"música"));
+  const note=document.createElement("p");note.className="lumi-library-track-note";note.textContent=song.localAudioId?"Cópia guardada neste dispositivo.":"O áudio depende da disponibilidade do link do fornecedor.";
+  player.addEventListener("error",()=>{const code=player.error?.code;note.textContent=code===4?"Áudio indisponível ou link expirado.":code===3?"Formato de áudio não compatível.":"Não foi possível carregar o áudio. Verifique a ligação.";});
+  player.addEventListener("playing",()=>{note.textContent="A reproduzir: "+(song.title||"música")+".";});
+  const favorite=document.createElement("button");favorite.type="button";favorite.className="lumi-library-inline-action";favorite.textContent=song.favorite?"★ Favorita":"☆ Favoritar";
   favorite.addEventListener("click",()=>updateGeneratedSong(song.id,{favorite:!song.favorite}));
-  const collectionInput=document.createElement("input");collectionInput.type="text";collectionInput.maxLength=80;collectionInput.placeholder="Álbum ou coleção";collectionInput.value=song.collection||"";
-  const saveCollection=document.createElement("button");saveCollection.type="button";saveCollection.textContent="Guardar coleção";
+  const collection=document.createElement("p");collection.className="lumi-library-collection-label";collection.textContent=song.collection?"Coleção · "+song.collection:"";
+  const collectionInput=document.createElement("input");collectionInput.type="text";collectionInput.maxLength=80;collectionInput.placeholder="Nome da coleção";collectionInput.value=song.collection||"";
+  const saveCollection=document.createElement("button");saveCollection.type="button";saveCollection.className="lumi-library-inline-action";saveCollection.textContent="Guardar coleção";
   saveCollection.addEventListener("click",()=>updateGeneratedSong(song.id,{collection:collectionInput.value.trim()}));
-  const note=document.createElement("p");
-  note.textContent=song.localAudioId?"Áudio guardado neste dispositivo. Descarregue também para Ficheiros para manter uma cópia fora do navegador.": "Por enquanto, esta música tem apenas uma referência ao fornecedor; o link pode expirar. A Lumi tentará guardar uma cópia local enquanto o link estiver ativo.";
-  const saveLocal=document.createElement("button");saveLocal.type="button";saveLocal.textContent="Guardar cópia neste dispositivo";saveLocal.hidden=!!song.localAudioId;
+  const saveLocal=document.createElement("button");saveLocal.type="button";saveLocal.className="lumi-library-inline-action";saveLocal.textContent="Guardar cópia neste dispositivo";saveLocal.hidden=!!song.localAudioId;
   saveLocal.addEventListener("click",()=>saveGeneratedSongLocally(song.id,saveLocal,note));
-  const download=document.createElement("a");download.textContent="Guardar ficheiro";download.hidden=!localUrl;download.href=localUrl||"#";download.download=(String(song.title||"lumi-audio").replace(/[^a-z0-9-_ ]/gi,"").trim()||"lumi-audio")+".mp3";
-  const remove=document.createElement("button");remove.type="button";remove.textContent="Remover da biblioteca";
+  const download=document.createElement("a");download.className="lumi-library-inline-action";download.textContent="Guardar ficheiro";download.hidden=!localUrl;download.href=localUrl||"#";download.download=(String(song.title||"lumi-audio").replace(/[^a-z0-9-_ ]/gi,"").trim()||"lumi-audio")+".mp3";
+  const remove=document.createElement("button");remove.type="button";remove.className="lumi-library-inline-action lumi-library-remove";remove.textContent="Remover";
   remove.addEventListener("click",async()=>{if(!confirm(song.localAudioId?"Remover a cópia local e a referência desta música?":"Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;if(song.localAudioId){const oldUrl=lumiGeneratedAudioUrls.get(song.localAudioId);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.delete(song.localAudioId);try{await deleteLumiAudioRecord(song.localAudioId);}catch(error){alert("Não foi possível remover o ficheiro local: "+error.message);return;}}lumiLocalSet("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
-  const details=document.createElement("details");details.className="lumi-library-more";const moreSummary=document.createElement("summary");moreSummary.textContent="Organizar e informações";details.append(moreSummary,collection,collectionInput,saveCollection,saveLocal,note,download,remove);content.append(title,meta,player,createGeneratedSongActions(song,{note,collectionInput,removeButton:remove}),favorite,details);card.append(artwork,content);host.appendChild(card);
+  const details=document.createElement("details");details.className="lumi-library-more";const moreSummary=document.createElement("summary");moreSummary.textContent="Organizar";details.append(moreSummary,collection,collectionInput,saveCollection,saveLocal,download,remove,note);
+  content.append(heading,meta,player,favorite,details);card.append(artwork,content);host.appendChild(card);
  });
 }
 function renderProjects(){
