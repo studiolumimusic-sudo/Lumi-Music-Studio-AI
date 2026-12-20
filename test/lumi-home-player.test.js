@@ -9,7 +9,7 @@ const worker = await readFile(new URL("sw.js", root), "utf8");
 
 test("Home player loads the isolated metallic visual layer after existing styles", () => {
   const minimal = html.indexOf('href="./lumi-minimal-controls.css?v=1"');
-  const polish = html.indexOf('href="./lumi-home-player-polish.css?v=1"');
+  const polish = html.indexOf('href="./lumi-home-player-polish.css?v=2"');
   assert.ok(minimal >= 0 && polish > minimal);
   assert.match(worker, /lumi-shell-v17/);
   assert.match(worker, /lumi-home-player-polish\.css\?v=2/);
