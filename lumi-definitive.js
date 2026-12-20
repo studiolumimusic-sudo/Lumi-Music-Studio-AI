@@ -23,6 +23,7 @@
   if(nav){
    const buttons=Array.from(nav.querySelectorAll("button"));
    if(buttons.length){
+    buttons[0].classList.add("is-current");buttons[0].setAttribute("aria-current","page");
     const groups=[["WORKSPACE",0],["PRODUÇÃO",3],["BIBLIOTECA",5],["SUPORTE",7]];
     groups.slice().reverse().forEach(([label,index])=>{
      if(buttons[index]){
