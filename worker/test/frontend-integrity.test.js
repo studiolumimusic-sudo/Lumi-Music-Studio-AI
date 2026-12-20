@@ -106,7 +106,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiPendingAudio:/);
   assert.match(html, /Downloads e exportações finais permanecem reservados/);
-  assert.match(html, /Guardada em My Music/);
+  assert.match(html, /Guardada em Music/);
   assert.match(html, /autoSavedCount/);
   assert.match(html, /lumiPlayerUpdateQueue\(\)/);
   assert.match(html, /Por enquanto, esta música tem apenas uma referência ao fornecedor; o link pode expirar/);
@@ -191,7 +191,7 @@ test("PWA shell does not cache API, cross-origin, or write requests", async () =
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /url\.origin !== self\.location\.origin/);
   assert.match(worker, /request\.mode === "navigate"/);
-  assert.match(worker, /lumi-shell-v14/);
+  assert.match(worker, /lumi-shell-v25/);
   assert.equal(manifest.display, "standalone");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
 });
@@ -219,7 +219,7 @@ test("Lumi premium SVG brand icon is used by the PWA and precached", async () =>
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "192x192"));
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "512x512"));
   assert.match(sw, /\.\/icons\/lumi-icon\.svg/);
-  assert.match(sw, /lumi-shell-v14/);
+  assert.match(sw, /lumi-shell-v25/);
 });
 
 
@@ -233,14 +233,51 @@ test("Voice Lab releases microphone tracks on startup failure and prevents overl
   assert.match(html, /Não foi possível iniciar a gravação/);
 });
 
+test("Portuguese-first experience settings and Music cover library are present", async () => {
+  const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
+  const experience = await readFile(new URL("../../lumi-experience.js", import.meta.url), "utf8");
+  assert.match(html, /card\.dataset\.songId=String\(song\.id\|\|""\)/);
+  assert.match(html, /id="lumiWorkspaceTracks"/);
+  assert.doesNotMatch(html, /My Music/);
+  assert.match(experience, /const languageKey="lumiLanguage"/);\n  assert.match(experience, /let language="pt"/);
+  assert.match(experience, /\["en","English"\],\["pt","Português"\]/);
+  assert.match(experience, /lumi-home-menu/);
+  assert.match(experience, /lumi-settings-panel/);
+  assert.match(experience, /function decorateMusicCards\(\)/);
+  assert.match(experience, /lumiTrackCover::/);
+  assert.match(experience, /typeof lumiAccountId!=="undefined"\?lumiAccountId:"guest"/);
+  assert.match(experience, /lumi-cover-play/);
+  assert.match(experience, /Upload cover/);
+  assert.match(experience, /Change cover/);
+  assert.match(experience, /MutationObserver/);
+  assert.match(experience, /Your account, music, subscription and credits are not changed/);
+});
+
 test("home player exposes playlist controls, media session and accessible motion states", async () => {
   const html = await readFile(new URL("../../index.html", import.meta.url), "utf8");
   assert.match(html, /class="lumi-home-player"/);
+  assert.match(html, /id="lumiWorkspaceTracks"/);
+  assert.match(html, /function renderLumiMusicWorkspace\(\)/);
+  assert.match(html, /function lumiWorkspaceSetPending\(/);
+  assert.match(html, /YOUR MUSIC · WORKSPACE/);
+  assert.match(html, /section\.appendChild\(copy\)/);
+  assert.match(html, /signature\.hidden=true/);
+  assert.match(html, /id="style" name="style" type="text"/);
+  assert.match(html, /lumiStyleSuggestions/);
+  assert.match(html, /data-lumi-style/);
+  assert.match(html, /Escolhe uma sugestão ou escreve livremente/);
+  assert.match(html, /lumiWorkspaceSearch/);
+  assert.match(html, /lumiWorkspaceFilter/);
+  assert.match(html, /lumi-workspace-art-title/);
+  assert.match(html, /createGeneratedSongActions\(song\)/);
   assert.match(html, /id="lumiPlayerQueue"/);
   assert.match(html, /id="lumiPlayerToggle"/);
   assert.match(html, /id="lumiPlayerSeek"/);
   assert.match(html, /id="lumiPlayerVolume"/);
   assert.match(html, /navigator\.mediaSession\.setActionHandler/);
+  assert.match(html, /\["play",\(\)=>\{if\(lumiHomeAudio\.paused\)/);
+  assert.match(html, /navigator\.mediaSession\.setPositionState/);
+  assert.match(html, /\["pause",\(\)=>\{if\(!lumiHomeAudio\.paused\)/);
   assert.match(html, /previoustrack/);
   assert.match(html, /nexttrack/);
   assert.match(html, /lumiPlayerSource/);
@@ -305,6 +342,8 @@ test("free studio enhancements add local draft recovery, archive health, offline
   assert.match(enhancements, /lumiCreatorDraft/);
   assert.match(enhancements, /lumiPlayerModes/);
   assert.match(enhancements, /repeatMode==="one"/);
+  assert.match(enhancements, /setActionHandler\("play",\(\)=>\{if\(audio\.paused\)/);
+  assert.match(enhancements, /lumiPlayerNext=function\(\)\{[\s\S]*?lumiPlayerUpdateQueue\(\);/);
   assert.match(enhancements, /navigator\.storage\?\.estimate/);
   assert.match(enhancements, /Exportar backup agora/);
   assert.match(enhancements, /api\/account\/credits\/history/);
