@@ -239,7 +239,8 @@ test("Portuguese-first experience settings and Music cover library are present",
   assert.match(html, /card\.dataset\.songId=String\(song\.id\|\|""\)/);
   assert.match(html, /id="lumiWorkspaceTracks"/);
   assert.doesNotMatch(html, /My Music/);
-  assert.match(experience, /const languageKey="lumiLanguage"/);\n  assert.match(experience, /let language="pt"/);
+  assert.match(experience, /const languageKey="lumiLanguage"/);
+  assert.match(experience, /let language="pt"/);
   assert.match(experience, /\["en","English"\],\["pt","Português"\]/);
   assert.match(experience, /lumi-home-menu/);
   assert.match(experience, /lumi-settings-panel/);
