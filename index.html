@@ -1636,7 +1636,25 @@ nav button.is-current:after{display:none}
 </nav>
 <script>
 const lumiOwnerEntry=document.querySelector(".lumi-entry-owner");
-if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1")lumiOwnerEntry.hidden=false;
+if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1"){lumiOwnerEntry.hidden=false;lumiOwnerEntry.open=true;}
+// Acesso privado Owner: cinco toques no wordmark Lumi em até três segundos.
+let lumiOwnerTapCount=0;
+let lumiOwnerLastTap=0;
+document.querySelectorAll(".logo,.lumi-entry-wordmark").forEach((trigger)=>{
+ trigger.addEventListener("click",()=>{
+  const now=Date.now();
+  if(now-lumiOwnerLastTap>3000)lumiOwnerTapCount=0;
+  lumiOwnerLastTap=now;
+  lumiOwnerTapCount++;
+  if(lumiOwnerTapCount>=5&&lumiOwnerEntry){
+   lumiOwnerTapCount=0;
+   lumiOwnerEntry.hidden=false;
+   lumiOwnerEntry.open=true;
+   const ownerPassword=document.getElementById("accessPassword");
+   if(ownerPassword)ownerPassword.focus();
+  }
+ });
+});
 function renderSavedMusicStudio(){
  const host=document.getElementById("studioVersionList");if(!host)return;
  const songs=readGeneratedSongs();
