@@ -22,6 +22,14 @@ Reconstruir a experiência sofisticada da Lumi Music Studio AI a partir da vers�
 7. Estado de reprodução consistente entre navegação e biblioteca.
 8. Créditos, planos e permissões transparentes.
 
+## Estado inicial da reconstrução
+- [x] Criar branch isolada a partir do snapshot estável.
+- [x] Documentar conceitos, limites de segurança e critérios de aceitação.
+- [x] Criar camada visual nova, sem copiar o script da experiência avançada anterior.
+- [x] Garantir ativação visual apenas depois de o gate de autenticação desaparecer.
+- [ ] Validar automaticamente e testar manualmente o login em dispositivos móveis.
+- [ ] Reconstruir e integrar os módulos seguintes por etapas.
+
 ## Estratégia de implementação
 ### Fase 0 — Base e inventário
 - Partir do snapshot estável atual.
