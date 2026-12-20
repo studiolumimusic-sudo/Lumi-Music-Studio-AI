@@ -1,5 +1,5 @@
-const CACHE_NAME = "lumi-shell-v16";
-const SHELL_URLS = ["./", "./index.html", "./manifest.webmanifest", "./icons/lumi-icon.svg", "./lumi-home-player-polish.css?v=1"];
+const CACHE_NAME = "lumi-shell-v17";
+const SHELL_URLS = ["./", "./index.html", "./manifest.webmanifest", "./icons/lumi-icon.svg", "./lumi-home-player-polish.css?v=2"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
