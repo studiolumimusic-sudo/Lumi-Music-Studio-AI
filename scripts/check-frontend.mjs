@@ -5,7 +5,6 @@ const root = new URL("../", import.meta.url);
 const html = await readFile(new URL("index.html", root), "utf8");
 const manifest = JSON.parse(await readFile(new URL("manifest.webmanifest", root), "utf8"));
 const serviceWorker = await readFile(new URL("sw.js", root), "utf8");
-const externalScripts = ["lumi-enhancements.js", "lumi-experience.js"];
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((match) => match[1])
   .filter((source) => source.trim());
@@ -15,12 +14,6 @@ if (scripts.length !== 1) {
 }
 
 new vm.Script(scripts[0], { filename: "index.html:inline-script" });
-
-for (const file of externalScripts) {
-  const source = await readFile(new URL(file, root), "utf8");
-  new vm.Script(source, { filename: file });
-  if (!html.includes(`src="./${file}"`)) throw new Error(`Required frontend script ${file} is not loaded by index.html.`);
-}
 
 if (manifest.name !== "Lumi Music Studio AI" || manifest.short_name !== "Lumi Studio" ||
     manifest.start_url !== "./" || manifest.scope !== "./" || manifest.display !== "standalone") {
@@ -46,8 +39,7 @@ if (!html.includes('name="viewport" content="width=device-width, initial-scale=1
   throw new Error("PWA install metadata, Apple touch icon, or service worker registration is missing.");
 }
 
-if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v25"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
-    !serviceWorker.includes('"./lumi-enhancements.js"') || !serviceWorker.includes('"./lumi-experience.js"') ||
+if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v7"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
     !serviceWorker.includes('url.origin !== self.location.origin') ||
     !serviceWorker.includes('request.method !== "GET"') ||
     !serviceWorker.includes('if (request.mode === "navigate")')) {
@@ -104,7 +96,7 @@ if (!html.includes('id="playerStudio"') || !html.includes('id="studioMainAudio"'
 if (html.includes('id="audioToolsPreview"') || !html.includes('id="creatorAccountDisclosure"') || !html.includes("Privacidade e direitos")) {
   throw new Error("Music Creator must stay concise and keep account controls and privacy details accessible.");
 }
-if (!/function saveGeneratedSong\(item\)[\s\S]*?lumiPlayerUpdateQueue\(\)/.test(html) || !html.includes("autoSavedCount") || !html.includes("guardada(s) em Music")) {
+if (!/function saveGeneratedSong\(item\)[\s\S]*?lumiPlayerUpdateQueue\(\)/.test(html) || !html.includes("autoSavedCount") || !html.includes("guardada(s) automaticamente em My Music")) {
   throw new Error("Generated songs must be saved to My Music and refresh the Home player queue.");
 }
 

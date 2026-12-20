@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Lumi Studio">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/lumi-icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="./icons/lumi-icon.svg">
 <style>
 .lumi-install-panel{margin:18px 0 22px;padding:16px 17px;text-align:left;border:1px solid rgba(214,177,91,.24);border-radius:14px;background:linear-gradient(145deg,rgba(214,177,91,.075),rgba(20,20,22,.82));}
 .lumi-install-panel h2{margin:3px 0 7px;color:#f0d58d;font-size:19px;letter-spacing:-.02em}
@@ -92,7 +92,6 @@ pre{max-width:100%;overflow:auto}
 
 
 /* Assinatura de autoria Lumi */
-.lumi-signature[hidden]{display:none!important}
 .lumi-signature{
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  gap:3px;margin:34px auto 22px;padding:22px 12px 18px;
@@ -552,13 +551,6 @@ nav button.is-current:after{
 }
 
  
-
-/* ACCESS GATE INTERACTION SAFETY — keep decorative metal layers from covering login controls */
-#accessGate{pointer-events:auto;touch-action:pan-y;}
-#accessGate>.lumi-entry-frame,#accessGate>.lumi-entry-glow{pointer-events:none!important;}
-#accessGate>.lumi-entry-card{position:relative;z-index:2;pointer-events:auto;isolation:isolate;}
-#accessGate .lumi-entry-form,#accessGate .lumi-entry-form label,#accessGate .lumi-entry-form input,#accessGate .lumi-entry-form button,#accessGate details,#accessGate summary{position:relative;z-index:3;pointer-events:auto;touch-action:manipulation;}
-#accessGate .lumi-entry-form input{ -webkit-user-select:text;user-select:text; }
 /* LUMI FIRST IMPRESSION — quiet cinematic entrance, same brand language */
 .lumi-entry-gate{
  position:fixed;inset:0;z-index:9999;display:flex;align-items:flex-start;justify-content:center;
@@ -1331,119 +1323,6 @@ nav button.is-current:after{display:none}
 .lumi-credit-entry:last-child{border-bottom:0}
 .lumi-credit-entry strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.lumi-connectivity{backdrop-filter:none}}
-
-/* Lumi Music Workspace — queue-first creation destination */
-.lumi-music-workspace{margin:18px 0 22px;padding:clamp(14px,2.5vw,22px);border:1px solid rgba(214,177,91,.2);border-radius:20px;background:linear-gradient(145deg,rgba(24,21,17,.96),rgba(9,12,17,.98) 62%,rgba(25,20,13,.94));box-shadow:0 18px 55px rgba(0,0,0,.22)}
-.lumi-workspace-heading,.lumi-workspace-library-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.lumi-workspace-heading h3,.lumi-workspace-library-head h3{margin:4px 0;color:#f0dfb4;font-size:clamp(19px,3vw,25px)}
-.lumi-workspace-heading p:not(.lumi-player-topline){margin:5px 0;color:#aeb5bf;font-size:13px}
-.lumi-workspace-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:18px 0}
-.lumi-workspace-stats>div{padding:12px;border:1px solid rgba(214,177,91,.13);border-radius:13px;background:rgba(255,255,255,.025)}
-.lumi-workspace-stats strong,.lumi-workspace-stats span{display:block}.lumi-workspace-stats strong{font-size:21px;color:#f0d79e}.lumi-workspace-stats span{font-size:11px;color:#aeb5bf;margin-top:3px}
-.lumi-workspace-pending{display:flex;align-items:center;gap:12px;padding:14px;margin:12px 0;border:1px solid rgba(214,177,91,.4);border-radius:14px;background:rgba(214,177,91,.07)}
-.lumi-workspace-pending[hidden]{display:none}.lumi-workspace-pending strong{color:#f1dfb5}.lumi-workspace-pending p{margin:4px 0 0;color:#b8bdc5;font-size:12px}
-.lumi-workspace-live{margin-left:auto;color:#d8b96e;font-size:9px;letter-spacing:.12em;white-space:nowrap}
-.lumi-workspace-spinner{width:24px;height:24px;flex:0 0 24px;border:2px solid rgba(214,177,91,.2);border-top-color:#d6b15b;border-radius:50%;animation:lumiWorkspaceSpin 1s linear infinite}
-@keyframes lumiWorkspaceSpin{to{transform:rotate(360deg)}}
-.lumi-workspace-library-head{margin:20px 0 12px}.lumi-workspace-tracks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
-.lumi-workspace-track{overflow:hidden;border:1px solid rgba(214,177,91,.16);border-radius:15px;background:rgba(255,255,255,.025)}
-.lumi-workspace-art{position:relative;display:grid;place-items:center;aspect-ratio:1.35;background:radial-gradient(circle at 70% 25%,rgba(232,199,127,.34),transparent 32%),linear-gradient(135deg,#352a1b,#11151d 58%,#090b10);overflow:hidden}
-.lumi-workspace-art:before{content:"";position:absolute;width:64%;aspect-ratio:1;border:1px solid rgba(235,207,151,.38);border-radius:50%;box-shadow:0 0 0 12px rgba(214,177,91,.05),0 0 0 28px rgba(214,177,91,.035)}
-.lumi-workspace-art:after{content:"♫";position:relative;color:#e7ce98;font:42px Georgia,serif;text-shadow:0 0 22px rgba(214,177,91,.45)}
-.lumi-workspace-track-body{padding:12px}.lumi-workspace-track-body strong{display:block;color:#f0dfb4;overflow-wrap:anywhere}.lumi-workspace-track-body p{font-size:11px;color:#aeb5bf;margin:5px 0 10px}
-.lumi-workspace-track-body button{font-size:11px;padding:8px 11px;margin:2px}
-@media(max-width:520px){.lumi-workspace-live{width:100%;margin:0 0 0 36px}.lumi-workspace-heading>button{width:100%}}
-
-/* MUSIC WORKSPACE — editorial library polish, zero-cost generated artwork */
-.lumi-music-workspace{margin:20px 0 24px;padding:clamp(16px,3vw,25px);border:1px solid rgba(214,177,91,.2);border-radius:20px;background:linear-gradient(145deg,rgba(27,26,27,.98),rgba(13,14,17,.98));box-shadow:0 20px 52px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.025)}
-.lumi-workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}.lumi-workspace-heading h3,.lumi-workspace-library-head h3{font-family:Georgia,serif;font-weight:500;font-size:clamp(23px,4vw,29px);color:#f2e7cb;margin:2px 0 4px}.lumi-workspace-heading p:not(.lumi-player-topline){margin:0;font-size:12px}.lumi-workspace-stats>div{background:linear-gradient(145deg,rgba(214,177,91,.065),rgba(255,255,255,.018));border-color:rgba(214,177,91,.16)}
-.lumi-workspace-library-head{display:flex;align-items:end;justify-content:space-between;gap:12px}.lumi-workspace-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 160px 160px;gap:9px;margin:12px 0 15px}.lumi-workspace-search{display:flex;align-items:center;gap:8px;min-width:0;margin:0;padding:0 12px;border:1px solid #39363a;border-radius:11px;background:#101012;color:#c9ae70}.lumi-workspace-search span{font-size:22px}.lumi-workspace-search input{min-width:0;min-height:42px;margin:0;padding:8px 2px;border:0;background:transparent;box-shadow:none;font-size:13px}.lumi-workspace-toolbar select{min-height:44px;margin:0;padding:8px 10px;font-size:12px}
-.lumi-workspace-tracks{grid-template-columns:repeat(auto-fill,minmax(min(100%,205px),1fr));gap:14px}.lumi-workspace-track{border-color:rgba(214,177,91,.16);border-radius:15px;background:linear-gradient(155deg,#1c1b1d,#111114);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}.lumi-workspace-track:hover{transform:translateY(-3px);border-color:rgba(214,177,91,.42);box-shadow:0 16px 32px rgba(0,0,0,.26)}
-.lumi-workspace-art{aspect-ratio:1.42;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:15px 16px;background:radial-gradient(circle at 72% 22%,rgba(232,199,127,.25),transparent 32%),linear-gradient(135deg,#332817,#171a20 62%,#090b10)}.lumi-workspace-art:before{width:56%;right:-8%;top:-18%;left:auto;border-color:rgba(235,207,151,.3);box-shadow:0 0 0 14px rgba(214,177,91,.04),0 0 0 32px rgba(214,177,91,.025)}.lumi-workspace-art:after{content:"";position:absolute;inset:auto 0 0;height:58%;background:linear-gradient(0deg,rgba(0,0,0,.52),transparent);pointer-events:none}.lumi-workspace-art[data-cover="1"]{background:radial-gradient(circle at 25% 20%,rgba(206,169,101,.3),transparent 35%),linear-gradient(135deg,#29251b,#172126 60%,#090b10)}.lumi-workspace-art[data-cover="2"]{background:radial-gradient(circle at 78% 28%,rgba(205,171,116,.25),transparent 35%),linear-gradient(135deg,#34201c,#1b1820 60%,#090b10)}.lumi-workspace-art[data-cover="3"]{background:radial-gradient(circle at 22% 25%,rgba(190,163,111,.27),transparent 34%),linear-gradient(135deg,#1e2b29,#17191d 60%,#090b10)}.lumi-workspace-art[data-cover="4"]{background:radial-gradient(circle at 70% 24%,rgba(230,203,148,.24),transparent 35%),linear-gradient(135deg,#2d2435,#171820 60%,#090b10)}.lumi-workspace-art-mark,.lumi-workspace-art-title,.lumi-workspace-art-style{position:relative;z-index:1}.lumi-workspace-art-mark{color:#d9bd7b;font-size:8px;font-weight:800;letter-spacing:3px}.lumi-workspace-art-title{max-width:100%;margin-top:7px;color:#fff0cf;font-family:Georgia,serif;font-size:clamp(17px,2vw,22px);line-height:1.15;overflow-wrap:anywhere;text-shadow:0 2px 10px #000}.lumi-workspace-art-style{margin-top:7px;color:#c4b99e;font-size:8px;letter-spacing:1.5px;text-transform:uppercase}
-.lumi-workspace-track-body{padding:12px 13px 13px}.lumi-workspace-track-body>strong{font-size:13px}.lumi-workspace-track-body>p{min-height:32px;font-size:10px;line-height:1.5}.lumi-workspace-track-actions{display:flex;align-items:center;gap:6px}.lumi-workspace-track-actions .lumi-workspace-play{flex:1;min-height:38px;margin:0;padding:8px 12px;border-radius:9px;background:linear-gradient(180deg,#d8bb78,#a7803e);color:#17130c;border-color:#d8bb78;font-size:11px}.lumi-workspace-track-actions .lumi-workspace-favorite{min-width:39px;min-height:38px;margin:0;padding:6px;border-color:rgba(214,177,91,.2);background:#171719;font-size:17px}.lumi-workspace-more{position:relative;margin-left:auto}.lumi-workspace-more>summary{display:grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(214,177,91,.2);border-radius:9px;color:#d9c18a;list-style:none;font-size:22px;cursor:pointer}.lumi-workspace-more>summary::-webkit-details-marker{display:none}.lumi-workspace-more[open]>summary{background:rgba(214,177,91,.1);border-color:#b99551}.lumi-workspace-more .lumi-track-actions-menu{right:0;left:auto;z-index:5;min-width:185px}.lumi-workspace-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 18px;border:1px dashed rgba(214,177,91,.2);border-radius:14px;background:rgba(255,255,255,.015)}.lumi-workspace-empty>span{font:34px Georgia,serif;color:#d6b15b}.lumi-workspace-empty strong{margin-top:8px;color:#ead8ae}.lumi-workspace-empty p{max-width:340px;margin:5px 0 0;font-size:12px}
-@media(max-width:600px){.lumi-workspace-heading{align-items:stretch;flex-direction:column}.lumi-workspace-heading>button{width:100%}.lumi-workspace-toolbar{grid-template-columns:1fr 1fr}.lumi-workspace-search{grid-column:1/-1}.lumi-workspace-library-head{align-items:center}.lumi-workspace-library-head>button{font-size:10px;padding:9px 10px}.lumi-workspace-tracks{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.lumi-workspace-art{aspect-ratio:1.12;padding:11px}.lumi-workspace-track-body{padding:10px}.lumi-workspace-track-actions{gap:4px}.lumi-workspace-track-actions .lumi-workspace-play{padding:7px 8px;font-size:10px}.lumi-workspace-more>summary,.lumi-workspace-track-actions .lumi-workspace-favorite{width:34px;min-width:34px;height:35px;min-height:35px}.lumi-workspace-toolbar select{font-size:11px}}
-@media(max-width:360px){.lumi-workspace-tracks{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.lumi-workspace-track{transition:none}}
-
-/* Open-ended genre field and quick style combinations */
-.lumi-style-hint{margin:5px 0 9px;color:#a79e8c;font-size:11px;line-height:1.55}.lumi-style-chips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 17px}.lumi-style-chips button{min-height:34px;margin:0;padding:7px 11px;border:1px solid rgba(214,177,91,.22);border-radius:999px;background:rgba(214,177,91,.055);color:#d8c69e;font-size:10px;font-weight:600}.lumi-style-chips button[aria-pressed="true"]{border-color:#d8b86f;background:rgba(214,177,91,.17);color:#fff0c7;box-shadow:0 0 14px rgba(214,177,91,.08)}#style{width:100%}
-
-/* LUMI ATELIER — restrained metallic navigation and borderless editorial surfaces */
-.lumi-home-menu{position:absolute!important;top:13px!important;right:14px!important;z-index:30!important;width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;margin:0!important;display:grid!important;place-items:center!important;border:0!important;border-radius:0!important;background:transparent!important;color:#d6b15b!important;font-size:20px!important;font-weight:300!important;line-height:1!important;letter-spacing:-2px!important;box-shadow:none!important;text-shadow:0 1px 7px rgba(214,177,91,.24);opacity:.88;transition:opacity .2s ease!important}
-.lumi-home-menu:hover,.lumi-home-menu:focus-visible{opacity:1!important;color:#f0d58d!important;background:transparent!important;box-shadow:none!important;transform:none!important}
-.lumi-settings-panel{align-items:flex-start!important;justify-content:flex-end!important;padding:58px 13px 13px!important;background:rgba(0,0,0,.36)!important;backdrop-filter:blur(5px)!important}
-.lumi-settings-card{width:min(290px,calc(100vw - 26px))!important;max-height:calc(100dvh - 76px)!important;padding:19px 18px 17px!important;border:1px solid rgba(214,177,91,.3)!important;border-radius:13px!important;background:linear-gradient(150deg,rgba(34,29,21,.98),rgba(15,15,16,.98))!important;box-shadow:0 16px 48px rgba(0,0,0,.48),inset 0 1px rgba(255,239,196,.06)!important}
-.lumi-settings-card h2{font-family:Georgia,serif!important;font-size:22px!important;font-weight:500!important;color:#e2c27e!important;margin:4px 0 16px!important}
-.lumi-settings-close{width:28px!important;min-height:28px!important;height:28px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#d6b15b!important;font-size:20px!important}
-.lumi-settings-card select{min-height:39px!important;border:1px solid rgba(214,177,91,.26)!important;border-radius:7px!important;background:#171615!important;color:#f0e7d6!important}
-.lumi-settings-note{font-size:11px!important;color:#a99f8c!important;line-height:1.55!important}
-.lumi-home-player{margin:12px 0 28px!important;padding:15px 0 12px!important;border:0!important;border-top:1px solid rgba(214,177,91,.24)!important;border-bottom:1px solid rgba(214,177,91,.18)!important;border-radius:0!important;background:linear-gradient(105deg,rgba(214,177,91,.035),transparent 58%)!important;box-shadow:none!important;overflow:visible!important}
-.lumi-player-topline{color:#a99466!important;font-size:8px!important;letter-spacing:2.2px!important}.lumi-player-live{color:#c8a45d!important}
-.lumi-player-main{margin:13px 0 8px!important;gap:13px!important}
-.lumi-player-art{width:46px!important;height:46px!important;flex-basis:46px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-.lumi-player-art:before,.lumi-player-art:after,.lumi-player-art-orbit,.lumi-player-art-disc,.lumi-player-art-ring{display:none!important}
-.lumi-player-note{width:29px!important;height:29px!important;filter:drop-shadow(0 1px 3px rgba(214,177,91,.18))!important}
-.lumi-player-info h3{font-family:Georgia,serif!important;font-weight:500!important;font-size:19px!important;color:#eee5d2!important}
-.lumi-player-visualizer{height:19px!important;margin:6px 0 8px!important;opacity:.42!important}.lumi-player-visualizer i{width:2px!important;max-height:13px!important}
-.lumi-player-timeline{gap:7px!important;font-size:9px!important}
-.lumi-player-timeline input[type=range],.lumi-player-volume input[type=range]{height:2px!important;border:0!important;background:rgba(214,177,91,.2)!important}
-.lumi-player-timeline input[type=range]::-webkit-slider-thumb,.lumi-player-volume input[type=range]::-webkit-slider-thumb{width:9px!important;height:9px!important;border:0!important;box-shadow:none!important}
-.lumi-player-controls{gap:19px!important;margin:11px 0 6px!important}
-.lumi-player-controls button,.lumi-player-controls .lumi-player-play{width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;color:#c9ad70!important;font-size:13px!important;box-shadow:none!important}
-.lumi-player-controls .lumi-player-play{width:38px!important;height:38px!important;min-height:38px!important;border:1px solid rgba(214,177,91,.48)!important;background:linear-gradient(145deg,rgba(214,177,91,.18),rgba(70,53,26,.14))!important;color:#ecd49a!important;font-size:15px!important}
-.lumi-player-controls button:hover,.lumi-player-controls button:focus-visible{background:rgba(214,177,91,.08)!important;box-shadow:none!important;transform:none!important}
-.lumi-player-volume{color:#9e8a61!important;font-size:7px!important}
-.lumi-player-queue-head{padding-top:10px!important;border-top:1px solid rgba(255,255,255,.055)!important}
-.lumi-player-track{min-height:39px!important;padding:7px 2px!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.055)!important;border-radius:0!important;background:transparent!important}
-.lumi-player-track:hover,.lumi-player-track.is-current{background:linear-gradient(90deg,rgba(214,177,91,.07),transparent)!important;border-color:rgba(214,177,91,.15)!important}
-.lumi-home-row-actions .lumi-track-actions>summary,.lumi-home-track-actions .lumi-track-actions>summary{border:0!important;background:transparent!important;color:#c8a45d!important;min-width:27px!important;min-height:27px!important;font-size:17px!important}
-.lumi-music-workspace{margin:13px 0 20px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-.lumi-workspace-heading{padding:0 0 13px!important;border-bottom:1px solid rgba(214,177,91,.19)!important}
-.lumi-workspace-heading h3,.lumi-workspace-library-head h3{font-family:Georgia,serif!important;font-weight:500!important;color:#ead9b3!important}
-.lumi-workspace-heading>button{width:auto!important;min-height:34px!important;padding:7px 0!important;border:0!important;border-bottom:1px solid rgba(214,177,91,.35)!important;border-radius:0!important;background:transparent!important;color:#d6b15b!important;box-shadow:none!important}
-.lumi-workspace-stats{display:flex!important;gap:25px!important;margin:14px 0 18px!important}
-.lumi-workspace-stats>div{flex:0 0 auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
-.lumi-workspace-stats strong{font-family:Georgia,serif!important;font-size:19px!important;font-weight:500!important;color:#d6b15b!important}
-.lumi-workspace-stats span{font-size:9px!important;letter-spacing:.7px!important;text-transform:uppercase!important;color:#9f9788!important}
-.lumi-workspace-pending{padding:11px 0!important;margin:10px 0!important;border:0!important;border-top:1px solid rgba(214,177,91,.22)!important;border-bottom:1px solid rgba(214,177,91,.16)!important;border-radius:0!important;background:transparent!important}
-.lumi-workspace-library-head{margin:20px 0 9px!important;padding-bottom:8px!important;border-bottom:1px solid rgba(255,255,255,.07)!important}
-.lumi-workspace-toolbar{display:flex!important;align-items:center!important;gap:10px!important;margin:12px 0 13px!important}
-.lumi-workspace-search{flex:1!important;border:0!important;border-bottom:1px solid rgba(214,177,91,.2)!important;border-radius:0!important;background:transparent!important;padding:0 2px!important}
-.lumi-workspace-search input{min-height:36px!important}
-.lumi-workspace-toolbar select{flex:0 1 115px!important;min-height:34px!important;padding:5px 7px!important;border:0!important;border-bottom:1px solid rgba(214,177,91,.2)!important;border-radius:0!important;background:transparent!important;font-size:10px!important}
-.lumi-workspace-tracks{display:flex!important;flex-direction:column!important;gap:0!important}
-.lumi-workspace-track{display:grid!important;grid-template-columns:76px minmax(0,1fr)!important;align-items:center!important;gap:0 13px!important;padding:11px 0!important;overflow:visible!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.075)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-.lumi-workspace-track:hover{transform:none!important;border-color:rgba(214,177,91,.2)!important;box-shadow:none!important}
-.lumi-workspace-art{grid-row:1/3!important;grid-column:1!important;aspect-ratio:1!important;width:76px!important;height:76px!important;padding:8px!important;border:1px solid rgba(214,177,91,.17)!important;border-radius:3px!important}
-.lumi-workspace-art:before{width:45%!important;opacity:.45!important}
-.lumi-workspace-art-title{font-size:13px!important}.lumi-workspace-art-mark,.lumi-workspace-art-style{font-size:6px!important;letter-spacing:1px!important}
-.lumi-workspace-track-body{display:contents!important}
-.lumi-workspace-track-body>strong{grid-column:2!important;align-self:end!important;font-family:Georgia,serif!important;font-size:14px!important;font-weight:500!important;color:#eee4d0!important}
-.lumi-workspace-track-body>p{grid-column:2!important;align-self:start!important;min-height:0!important;margin:3px 0 6px!important;font-size:9px!important;color:#9e978b!important}
-.lumi-workspace-track-actions{grid-column:2!important;grid-row:3!important;gap:12px!important;justify-content:flex-start!important}
-.lumi-workspace-track-actions .lumi-workspace-play{flex:0 0 auto!important;width:auto!important;min-height:24px!important;margin:0!important;padding:2px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#d6b15b!important;font-size:10px!important}
-.lumi-workspace-track-actions .lumi-workspace-favorite{min-width:24px!important;min-height:24px!important;width:24px!important;height:24px!important;padding:0!important;border:0!important;background:transparent!important;color:#c9ad70!important;font-size:14px!important}
-.lumi-workspace-more>summary{width:25px!important;height:25px!important;border:0!important;border-radius:0!important;background:transparent!important;color:#c8a45d!important;font-size:17px!important}
-.lumi-workspace-more .lumi-track-actions-menu{border:1px solid rgba(214,177,91,.24)!important;border-radius:7px!important;background:#171512!important}
-.lumi-studio-player-panel{padding:13px 0!important;border:0!important;border-top:1px solid rgba(214,177,91,.2)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-.lumi-studio-player-panel audio{height:34px!important;filter:sepia(.16) saturate(.75)!important}
-.tab .panel,.tab .module{border:0!important;border-top:1px solid rgba(214,177,91,.13)!important;border-radius:0!important;background:linear-gradient(105deg,rgba(214,177,91,.025),transparent 65%)!important;box-shadow:none!important;overflow:visible!important}
-.tab .panel:after,.tab .module:after{display:none!important}
-.tab .module.lumi-tool-link{padding:15px 2px!important;border-bottom:1px solid rgba(214,177,91,.12)!important}
-.tab .module.lumi-tool-link h3{color:#e4d0a3!important}
-.tab button:not(.lumi-home-menu),.tab select{accent-color:#c8a45d}.tab button{border-color:rgba(190,157,91,.22)!important}.tab button:not(.lumi-primary-action):not(.lumi-hero-cta){background-color:rgba(214,177,91,.035)}.tab button:hover{border-color:rgba(214,177,91,.42)!important}
-#library>h2{color:#e8d6ad!important}#library .lumi-scene-library{display:none!important}#library .panel,#library .module{padding-left:0!important;padding-right:0!important}
-#playerStudio .lumi-studio-header{border-bottom:1px solid rgba(214,177,91,.18)!important}
-@media(max-width:600px){.lumi-workspace-toolbar{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto!important;gap:7px!important}.lumi-workspace-toolbar select{min-width:0!important;max-width:95px!important}.lumi-workspace-track{grid-template-columns:62px minmax(0,1fr)!important;gap:0 10px!important}.lumi-workspace-art{width:62px!important;height:62px!important}.lumi-player-main{gap:8px!important}.lumi-player-art{width:38px!important;height:38px!important;flex-basis:38px!important}.lumi-player-note{width:25px!important;height:25px!important}.lumi-player-controls{gap:15px!important}}
-
-nav button{color:#c5a15d!important;font-weight:600!important;letter-spacing:.02em!important}
-nav button.is-current{color:#f0d58d!important}
-.lumi-track-actions>summary,.lumi-track-info>summary{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:26px!important;min-height:26px!important;width:26px!important;height:26px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#c8a45d!important;font-size:18px!important;font-weight:400!important;box-shadow:none!important}
-.lumi-track-actions>summary:hover,.lumi-track-actions>summary:focus-visible,.lumi-track-info>summary:hover{background:rgba(214,177,91,.07)!important;color:#f0d58d!important;outline:0!important}
-.lumi-track-actions-menu{border-color:rgba(214,177,91,.28)!important;border-radius:8px!important;background:linear-gradient(145deg,#211d17,#111112)!important}
-
-@media(prefers-reduced-motion:reduce){.lumi-home-menu,.lumi-workspace-track{transition:none!important}}
-
 </style>
 </head>
 <body>
@@ -1491,7 +1370,7 @@ nav button.is-current{color:#f0d58d!important}
    </details>
   </div>
   <details class="lumi-entry-customer lumi-entry-owner" hidden>
-   <summary>OWNER · ACESSO EXCLUSIVO DO PROPRIETÁRIO</summary>
+   <summary>Acesso reservado ao proprietário</summary>
    <form id="accessForm" class="lumi-entry-form">
     <label class="lumi-entry-label" for="accessPassword">SENHA DO PROPRIETÁRIO</label>
     <input id="accessPassword" type="password" autocomplete="current-password" placeholder="Senha Owner" required>
@@ -1537,10 +1416,10 @@ nav button.is-current{color:#f0d58d!important}
   <button type="button" id="lumiPlayerNext" aria-label="Próxima música" title="Próxima">▶|</button>
   <label class="lumi-player-volume"><span>VOLUME</span><input id="lumiPlayerVolume" type="range" min="0" max="1" step="0.01" value="0.85" aria-label="Volume"></label>
  </div>
- <details class="lumi-quiet-disclosure"><summary>Estado do player</summary><p class="lumi-player-foot" id="lumiPlayerStatus" role="status" aria-live="polite">As músicas guardadas em Music serão carregadas neste tocador.</p></details>
+ <details class="lumi-quiet-disclosure"><summary>Estado do player</summary><p class="lumi-player-foot" id="lumiPlayerStatus" role="status" aria-live="polite">As músicas guardadas em My Music serão carregadas neste tocador.</p></details>
  <audio id="lumiHomeAudio" preload="auto" playsinline></audio>
  <div class="lumi-player-queue-head"><strong>PLAYLIST</strong><span id="lumiPlayerCount">0 faixas</span></div>
- <div id="lumiPlayerQueue" class="lumi-player-queue"><p>As músicas geradas são guardadas em Music e aparecem aqui automaticamente.</p></div>
+ <div id="lumiPlayerQueue" class="lumi-player-queue"><p>As músicas geradas são guardadas em My Music e aparecem aqui automaticamente.</p></div>
 </section>
 </div>
 <h2 class="lumi-studio-section-title"><span>Seu estúdio</span></h2>
@@ -1548,7 +1427,7 @@ nav button.is-current{color:#f0d58d!important}
 <div class="module lumi-tool-link" onclick="show('create')"><h3>♫ Music Creator</h3><p>Criação musical por letra e estilo.</p><span class="gold">Preparado · geração requer 20 créditos</span></div>
 <div class="module lumi-tool-link" onclick="show('voice')"><h3><svg class="lumi-mic-icon" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lumiMicMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfad"/><stop offset=".42" stop-color="#c5a15d"/><stop offset=".72" stop-color="#80602f"/><stop offset="1" stop-color="#e2c27e"/></linearGradient></defs><rect x="17" y="5" width="14" height="25" rx="7" fill="url(#lumiMicMetal)" stroke="#f0d9a1" stroke-width="1"/><path d="M11 22v2a13 13 0 0 0 26 0v-2M24 37v6m-8 0h16" fill="none" stroke="url(#lumiMicMetal)" stroke-width="2.6" stroke-linecap="round"/></svg> Voice Lab</h3><p>Trabalho com gravações e vozes autorizadas.</p></div>
 <div class="module lumi-tool-link" onclick="show('mixer')"><h3>≋ Studio Mixer</h3><p>Produção e processamento de áudio.</p></div>
-<div class="module lumi-tool-link" onclick="show('library')"><h3>▤ Library</h3><p>Biblioteca de projetos musicais.</p></div>
+<div class="module lumi-tool-link" onclick="show('library')"><h3>▤ My Music</h3><p>Biblioteca de projetos musicais.</p></div>
 <div class="module lumi-tool-link" onclick="show('ideas')"><h3>✧ Lumi Intelligence</h3><p>Espaço de ideias e composição.</p></div>
 <div class="module lumi-tool-link" onclick="show('system')"><h3>◈ Studio System</h3><p>Painel central e acesso aos módulos do estúdio.</p></div>
 </div>
@@ -1558,7 +1437,7 @@ nav button.is-current{color:#f0d58d!important}
 <div class="panel lumi-create-panel">
  <label for="name">Nome da música</label><input id="name" maxlength="80" placeholder="Nome da música">
  <div id="lumiCreatorPresets" class="lumi-creator-presets" aria-label="Modelos rápidos de estilo"></div>
- <label for="style">Estilo musical</label><input id="style" name="style" type="text" maxlength="180" list="lumiStyleSuggestions" autocomplete="off" placeholder="Escreve ou combina estilos... (ex.: Afrobeat + R&amp;B + Zouk)"><datalist id="lumiStyleSuggestions"><option value="Afrobeat"></option><option value="Kizomba"></option><option value="Zouk"></option><option value="R&amp;B"></option><option value="Compa"></option><option value="Ndombolo"></option><option value="Kuduro"></option><option value="Gospel"></option><option value="Pop"></option><option value="Afro-house"></option><option value="Amapiano"></option><option value="Semba"></option><option value="Rumba congolesa"></option><option value="Soukous"></option><option value="Jazz"></option><option value="Soul"></option><option value="Hip-hop"></option><option value="Trap"></option><option value="Dancehall"></option><option value="Reggaeton"></option><option value="Salsa"></option><option value="Bachata"></option><option value="Drill"></option><option value="Lo-fi"></option><option value="Cinematic"></option><option value="Orquestral"></option><option value="Acústico"></option></datalist><p class="lumi-style-hint">Escolhe uma sugestão ou escreve livremente. Também podes misturar vários estilos.</p><div class="lumi-style-chips" aria-label="Sugestões rápidas"><button type="button" data-lumi-style="Afrobeat + R&amp;B">Afro R&amp;B</button><button type="button" data-lumi-style="Kizomba + Zouk">Kizomba Zouk</button><button type="button" data-lumi-style="Semba + Rumba congolesa">Semba · Rumba</button><button type="button" data-lumi-style="Amapiano + Afro-house">Amapiano</button><button type="button" data-lumi-style="R&amp;B + Soul">R&amp;B Soul</button><button type="button" data-lumi-style="Gospel + Orquestral">Gospel épico</button></div>
+ <label for="style">Estilo musical</label><select id="style"><option>Afrobeat</option><option>Kizomba</option><option>Zouk</option><option>R&amp;B</option><option>Compa</option><option>Ndombolo</option><option>Kuduro</option><option>Gospel</option><option>Pop</option></select>
  <div class="grid lumi-create-pair">
   <div><label for="vocalType">Tipo de voz</label><select id="vocalType"><option>Masculina</option><option>Feminina</option><option>Dueto</option><option>Instrumental</option></select></div>
   <div><label for="language">Idioma principal</label><select id="language"><option value="Português de Angola">Português de Angola</option><option value="Português do Brasil">Português do Brasil</option><option value="English">English</option><option value="Español">Español</option><option value="Français">Français</option><option value="Instrumental / sem voz">Instrumental / sem voz</option></select></div>
@@ -1601,15 +1480,7 @@ nav button.is-current{color:#f0d58d!important}
 <section id="playerStudio" class="tab"><div class="lumi-scene lumi-scene-player" aria-hidden="true"><span class="lumi-scene-icon">◉</span><div class="lumi-scene-copy"><b>PLAYBACK STUDIO</b><small>Listen · Review · Keep</small></div><div class="lumi-scene-bars"><i style="--bar:8px"></i><i style="--bar:15px"></i><i style="--bar:22px"></i><i style="--bar:29px"></i><i style="--bar:11px"></i><i style="--bar:18px"></i><i style="--bar:25px"></i><i style="--bar:32px"></i><i style="--bar:14px"></i><i style="--bar:21px"></i><i style="--bar:28px"></i><i style="--bar:10px"></i><i style="--bar:17px"></i><i style="--bar:24px"></i><i style="--bar:31px"></i><i style="--bar:13px"></i><i style="--bar:20px"></i><i style="--bar:27px"></i><i style="--bar:9px"></i><i style="--bar:16px"></i><i style="--bar:23px"></i><i style="--bar:30px"></i><i style="--bar:12px"></i><i style="--bar:19px"></i></div></div>
  <div class="lumi-studio-header">
   <div><p class="lumi-player-topline">LUMI MUSIC STUDIO · NOW PLAYING</p><h2>Music Player Studio</h2><p>As tuas versões geradas, organizadas num só lugar.</p></div>
-  <div class="lumi-studio-actions"><button type="button" onclick="show('create')">＋ Nova música</button><button type="button" onclick="show('library')">▤ Library</button></div>
- </div>
- <div class="lumi-music-workspace">
-  <div class="lumi-workspace-heading"><div><p class="lumi-player-topline">YOUR MUSIC · WORKSPACE</p><h3>As tuas criações</h3><p>Processamento, versões e coleções num só espaço.</p></div><button type="button" onclick="show('create')">＋ Criar música</button></div>
-  <div class="lumi-workspace-stats"><div><strong id="lumiWorkspaceTrackCount">0</strong><span>Músicas</span></div><div><strong id="lumiWorkspaceCollectionCount">0</strong><span>Coleções</span></div><div><strong id="lumiWorkspaceProjectCount">0</strong><span>Projetos</span></div></div>
-  <div id="lumiWorkspacePending" class="lumi-workspace-pending" hidden><span class="lumi-workspace-spinner" aria-hidden="true"></span><div><strong id="lumiWorkspacePendingTitle">A preparar a tua música</strong><p id="lumiWorkspacePendingStatus">O pedido está a ser processado.</p></div><span class="lumi-workspace-live">EM PROCESSAMENTO</span></div>
-  <div class="lumi-workspace-library-head"><div><p class="lumi-player-topline">YOUR COLLECTION</p><h3>Music</h3></div><button type="button" onclick="show('library')">Open Library ↗</button></div>
-  <div class="lumi-workspace-toolbar"><label class="lumi-workspace-search"><span aria-hidden="true">⌕</span><input id="lumiWorkspaceSearch" type="search" placeholder="Pesquisar músicas..." oninput="renderLumiMusicWorkspace()" aria-label="Pesquisar músicas"></label><select id="lumiWorkspaceFilter" aria-label="Filtrar músicas" onchange="renderLumiMusicWorkspace()"><option value="all">Todas as músicas</option><option value="favorites">Favoritas</option></select><select id="lumiWorkspaceSort" aria-label="Ordenar músicas" onchange="renderLumiMusicWorkspace()"><option value="newest">Mais recentes</option><option value="oldest">Mais antigas</option><option value="title">Nome A–Z</option></select></div>
-  <div id="lumiWorkspaceTracks" class="lumi-workspace-tracks"><p class="notice">As tuas músicas guardadas aparecerão aqui.</p></div>
+  <div class="lumi-studio-actions"><button type="button" onclick="show('create')">＋ Nova música</button><button type="button" onclick="show('library')">▤ My Music</button></div>
  </div>
  <div class="panel lumi-studio-player-panel">
   <p class="lumi-player-topline">A REPRODUZIR</p>
@@ -1656,7 +1527,7 @@ nav button.is-current{color:#f0d58d!important}
 <div class="panel"><details class="lumi-quiet-disclosure"><summary>Sobre o Mixer</summary><p>Adicione até quatro faixas de áudio. Cada faixa tem reprodução e volume independentes; os ficheiros ficam guardados neste dispositivo e entram no backup.</p></details><div id="mixerTracks"></div><button type="button" id="addMixerTrack">+ Adicionar faixa</button><div class="grid" style="margin-top:12px"><button type="button" id="playMixer">▶ Reproduzir todas</button><button type="button" id="stopMixer">■ Parar todas</button></div><div class="module" style="cursor:default;margin-top:14px"><h3>Exportação local</h3><details class="lumi-quiet-disclosure"><summary>Sobre a exportação</summary><p>Combine até quatro faixas locais num único ficheiro WAV, respeitando volume, recorte e fades. O processamento acontece no iPhone ou navegador, sem enviar áudio para servidores e sem consumir créditos.</p></details><button type="button" id="exportMixerWav">Exportar mixagem WAV</button><audio id="mixerMixPreview" controls hidden style="width:100%;margin-top:12px"></audio><a id="mixerMixDownload" hidden download="lumi-mixagem.wav" style="display:block;margin-top:10px;color:#d6b15b">Guardar mixagem WAV</a><details class="lumi-quiet-disclosure"><summary>Estado da exportação</summary><p id="mixerExportStatus" class="notice" role="status" aria-live="polite">A exportação suporta até dois minutos por mixagem e tem limites de memória para proteger o telemóvel.</p></details></div><details class="lumi-quiet-disclosure"><summary>Estado do Mixer</summary><p id="mixerStatus" class="notice">Ajuste as faixas e ouça a prévia antes de exportar.</p></details></div>
 </section>
 <section id="library" class="tab">
-<h2>Library</h2><div class="lumi-scene lumi-scene-library" aria-hidden="true"><span class="lumi-scene-icon">▤</span><div class="lumi-scene-copy"><b>YOUR MUSIC LIBRARY</b><small>Projects · Versions · Collections</small></div><div class="lumi-scene-record"></div></div><div class="panel"><details class="lumi-quiet-disclosure"><summary>Privacidade e sincronização</summary><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div></details>
+<h2>My Music</h2><div class="lumi-scene lumi-scene-library" aria-hidden="true"><span class="lumi-scene-icon">▤</span><div class="lumi-scene-copy"><b>YOUR MUSIC LIBRARY</b><small>Projects · Versions · Collections</small></div><div class="lumi-scene-record"></div></div><div class="panel"><details class="lumi-quiet-disclosure"><summary>Privacidade e sincronização</summary><p>Sua biblioteca é privada: os projetos ficam neste dispositivo e podem ser sincronizados com a nuvem. Nada é publicado automaticamente.</p><div id="cloudSyncStatus" class="notice" role="status" style="margin-bottom:12px">Entre no estúdio para sincronizar a biblioteca.</div></details>
 <div class="module" style="cursor:default">
  <details class="lumi-quiet-disclosure"><summary>Backup e recuperação</summary>
  <p>Exporte projetos, ideias, músicas guardadas e ficheiros de áudio locais para um arquivo JSON. A importação acrescenta ou atualiza registos; não apaga a biblioteca atual. Os áudios ficam guardados neste navegador e entram no backup exportado.</p>
@@ -1699,7 +1570,7 @@ nav button.is-current{color:#f0d58d!important}
 <div class="module" role="button" tabindex="0" onclick="show('create')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('create')}"><h3>♫ Music Creator</h3><p>Criação por letra, estilo e descrição através do motor atualmente ligado.</p><span class="gold">Owner isento · clientes usam créditos Lumi</span></div>
 <div class="module" role="button" tabindex="0" onclick="show('voice')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('voice')}"><h3><svg class="lumi-mic-icon" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lumiMicMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dfad"/><stop offset=".42" stop-color="#c5a15d"/><stop offset=".72" stop-color="#80602f"/><stop offset="1" stop-color="#e2c27e"/></linearGradient></defs><rect x="17" y="5" width="14" height="25" rx="7" fill="url(#lumiMicMetal)" stroke="#f0d9a1" stroke-width="1"/><path d="M11 22v2a13 13 0 0 0 26 0v-2M24 37v6m-8 0h16" fill="none" stroke="url(#lumiMicMetal)" stroke-width="2.6" stroke-linecap="round"/></svg> Voice Lab</h3><p>Gravação, importação e edição local. Personas e geração vocal ainda não integradas.</p><span class="gold">Disponível · ferramentas locais</span></div>
 <div class="module" role="button" tabindex="0" onclick="show('mixer')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('mixer')}"><h3>≋ Studio Mixer</h3><p>Prévia, organização e exportação WAV local de até quatro faixas.</p><span class="gold">Implementado · teste no iPhone pendente</span></div>
-<div class="module" role="button" tabindex="0" onclick="show('library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('library')}"><h3>♫ Music</h3><p>Private library, backups e referências de áudio; links externos podem expirar.</p><span class="gold">Disponível · biblioteca e backup</span></div>
+<div class="module" role="button" tabindex="0" onclick="show('library')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('library')}"><h3>▤ My Music</h3><p>Biblioteca privada, backups e referências de áudio; links externos podem expirar.</p><span class="gold">Disponível · biblioteca e backup</span></div>
 <div class="module" role="button" tabindex="0" onclick="show('ideas')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('ideas')}"><h3>✧ Lumi Intelligence</h3><p>Rascunhos de composição gerados localmente por estrutura, sem motor de IA externo.</p><span class="gold">Disponível · ferramenta local</span></div>
 </div>
 <h3 style="margin-top:22px">Recursos em desenvolvimento</h3>
@@ -1756,16 +1627,14 @@ nav button.is-current{color:#f0d58d!important}
 </main><nav aria-label="Navegação principal">
 <button onclick="show('home')">⌂ Home</button>
 <button onclick="show('create')">♫ Create</button>
-<button onclick="show('playerStudio')">♫ Music</button>
+<button onclick="show('playerStudio')">♫ Minhas músicas</button>
 <button onclick="show('voice')">Voice</button>
 <button onclick="show('mixer')">Mixer</button>
-<button onclick="show('library')">▤ Library</button>
-<button onclick="show('ideas')">✧ Ideas</button>
-<button onclick="show('legal')">Legal</button>
+<button onclick="show('library')">Biblioteca</button>
+<button onclick="show('ideas')">✧ Ideias</button>
+<button onclick="show('legal')">Direitos</button>
 </nav>
 <script>
-// Keep the Lumi author signature inside every studio section.
-(()=>{const signature=document.querySelector("main > .lumi-signature");if(!signature)return;document.querySelectorAll("main > section.tab").forEach(section=>{if(!section.querySelector(".lumi-signature")){const copy=signature.cloneNode(true);copy.removeAttribute("id");section.appendChild(copy);}});signature.hidden=true;})();
 const lumiOwnerEntry=document.querySelector(".lumi-entry-owner");
 if(lumiOwnerEntry&&new URLSearchParams(window.location.search).get("owner")==="1"){lumiOwnerEntry.hidden=false;lumiOwnerEntry.open=true;}
 // Acesso privado Owner: cinco toques no wordmark Lumi em até três segundos.
@@ -1791,7 +1660,7 @@ function renderSavedMusicStudio(){
  const songs=readGeneratedSongs();
  host.replaceChildren();
  if(!songs.length){
-  const empty=document.createElement("p");empty.className="notice";empty.textContent="Ainda não há músicas guardadas. Depois de gerar uma música, ela aparecerá aqui. Também podes abrir Music para consultar a biblioteca.";
+  const empty=document.createElement("p");empty.className="notice";empty.textContent="Ainda não há músicas guardadas. Depois de gerar uma música, ela aparecerá aqui. Também podes abrir My Music para consultar a biblioteca.";
   host.appendChild(empty);
   const go=document.createElement("button");go.type="button";go.textContent="Abrir biblioteca";go.addEventListener("click",()=>show("library"));host.appendChild(go);
   document.getElementById("studioPlayerTitle").textContent="As tuas músicas";
@@ -1838,7 +1707,7 @@ function show(id){
   else button.removeAttribute('aria-current');
  });
  if(id==='library'){renderProjects();renderIdeas();renderGeneratedSongs();}
- if(id==='playerStudio'){renderSavedMusicStudio();renderLumiMusicWorkspace();}
+ if(id==='playerStudio'){renderSavedMusicStudio();}
  if(id==='home'&&typeof lumiPlayerUpdateQueue==='function')lumiPlayerUpdateQueue();
  window.scrollTo(0,0);
 }
@@ -1859,8 +1728,6 @@ function updateCreatorCounters(){
  if(lyrics&&lyricsCount)lyricsCount.textContent=lyrics.value.length.toLocaleString("pt-BR")+"/5.000";
  if(description&&descriptionCount)descriptionCount.textContent=description.value.length+"/400";
 }
-document.querySelectorAll("[data-lumi-style]").forEach(button=>button.addEventListener("click",()=>{const field=document.getElementById("style");field.value=button.dataset.lumiStyle||"";field.focus();document.querySelectorAll("[data-lumi-style]").forEach(item=>item.setAttribute("aria-pressed",String(item===button)));}));
-document.getElementById("style")?.addEventListener("input",()=>document.querySelectorAll("[data-lumi-style]").forEach(item=>item.setAttribute("aria-pressed",String(item.dataset.lumiStyle===document.getElementById("style").value))));
 document.getElementById("lyrics")?.addEventListener("input",updateCreatorCounters);
 document.getElementById("description")?.addEventListener("input",updateCreatorCounters);
 updateCreatorCounters();
@@ -2392,7 +2259,6 @@ if(description.length>400){document.getElementById('generationStatus').textConte
 const language=document.getElementById('language').value;
 const generationSummary={title,style,voice,language,lyrics:lyrics||null,description:description||null,engine:engineName,engineId};
 show('playerStudio');
-lumiWorkspaceSetPending(title,'A validar o saldo, a confirmação e o envio ao motor.');
 status=document.getElementById('studioWorkspaceStatus');
 result=document.getElementById('studioGenerationDetails');
 document.getElementById('studioPlayerTitle').textContent=title;
@@ -2438,12 +2304,10 @@ try{
   availableCredits=await loadCredits(engineId);
   if(availableCredits===null){
    status.textContent='Não foi possível confirmar o saldo de créditos Lumi. Nenhum pedido foi enviado.';
-   lumiWorkspaceSetPending(title,'Não foi possível confirmar o saldo. Nenhum pedido foi enviado.',false);
    return;
   }
   if(availableCredits<generationCost){
    status.textContent='Saldo insuficiente de créditos Lumi. São necessários '+generationCost+' créditos. Nenhuma geração foi enviada.';
-   lumiWorkspaceSetPending(title,'Saldo insuficiente. Nenhum pedido foi enviado.',false);
    return;
   }
  }
@@ -2453,7 +2317,6 @@ const creditExplanation=lumiAccountRole==="owner"
  : generationCost+" créditos Lumi da tua conta.";
 if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descrição serão enviados ao motor '+engineName+'. A operação utiliza '+creditExplanation+' Confirma o envio?')){
   status.textContent='Geração cancelada. Nenhum crédito foi utilizado.';
-  lumiWorkspaceSetPending(title,'Geração cancelada. Nenhum crédito foi utilizado.',false);
   return;
  }
  if(lumiAccountRole==="owner")payload.provider_cost_consent=true;
@@ -2473,7 +2336,6 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
  if(lumiAccountRole==="customer")loadCredits(engineId);
  if(!response.ok){
   status.textContent=(data.error||data.message||'Não foi possível iniciar a geração.')+' (HTTP '+response.status+').';
-  lumiWorkspaceSetPending(title,'Não foi possível iniciar a geração.',false);
   showDetails(data);
   return;
  }
@@ -2487,7 +2349,6 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
  }
 
  status.textContent='Pedido recebido. A geração começou. Vou consultar o resultado a cada 20 segundos.';
- lumiWorkspaceSetPending(title,'O motor está a criar a tua música. Esta área será atualizada quando houver resultados.');
  showDetails(data);
  const deadline=Date.now()+8*60*1000;
 
@@ -2502,7 +2363,6 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
   const failed=state==='failed'||songs.some(song=>String(song&&song.state||'').toLowerCase()==='failed');
   if(failed){
    status.textContent=task.error||task.message||'A geração falhou no motor '+engineName+'. Confira os detalhes apresentados.';
-   lumiWorkspaceSetPending(title,'A geração falhou. Podes rever os detalhes abaixo.',false);
    return;
   }
 
@@ -2520,10 +2380,8 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
     if(saved)autoSavedCount++;
    });
    status.textContent=audioSongs.length
-    ?'Música concluída! '+autoSavedCount+' versão(ões) guardada(s) em Music. A Lumi está a tentar arquivar o áudio neste dispositivo para não depender do link temporário.'
+    ?'Música concluída! '+autoSavedCount+' versão(ões) guardada(s) em My Music. A Lumi está a tentar arquivar o áudio neste dispositivo para não depender do link temporário.'
     :'A tarefa foi concluída, mas a API não retornou um link de áudio.';
-   lumiWorkspaceSetPending(title,'Geração concluída.',false);
-   renderLumiMusicWorkspace();
    if(audioSongs.length){
     // Archive each result locally immediately while the provider URL is fresh.
     // This is a browser-to-provider download only; it does not request another
@@ -2561,7 +2419,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      const saveTrack=document.createElement('button');
      saveTrack.type='button';
      const existingSaved=readGeneratedSongs().find(item=>(song.clip_id&&String(item.clipId||'')===String(song.clip_id))||item.audioUrl===song.audio_url);
-     saveTrack.textContent=existingSaved?'Guardada em Music':'＋ Guardar em Music';
+     saveTrack.textContent=existingSaved?'Guardada em My Music':'＋ Guardar em My Music';
      saveTrack.disabled=!!existingSaved;
      saveTrack.addEventListener('click',()=>{
       const saved=saveGeneratedSong({
@@ -2571,8 +2429,8 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
        audioUrl:song.audio_url,style,voice,language,provider:'MusicAPI',aiGenerated:true,generatedAt:new Date().toISOString()
       });
       if(saved){
-       saveTrack.textContent='Guardada em Music';saveTrack.disabled=true;
-       document.getElementById('studioWorkspaceStatus').textContent='Música guardada na biblioteca. Já podes encontrá-la em Music e na playlist Home.';
+       saveTrack.textContent='Guardada em My Music';saveTrack.disabled=true;
+       document.getElementById('studioWorkspaceStatus').textContent='Música guardada na biblioteca. Já podes encontrá-la em My Music e na playlist Home.';
       }else{
        document.getElementById('studioWorkspaceStatus').textContent='Não foi possível guardar a referência. Confirma que estás na tua conta e que o link de áudio ainda está válido.';
       }
@@ -3203,7 +3061,7 @@ function renderGeneratedSongs(){
   const card=document.createElement("article");card.className="lumi-library-track";
   const artwork=document.createElement("div");artwork.className="lumi-library-art";artwork.setAttribute("aria-hidden","true");const artworkNote=document.createElement("span");artworkNote.textContent="♫";artwork.appendChild(artworkNote);for(let bar=0;bar<5;bar++){const visualBar=document.createElement("i");artwork.appendChild(visualBar);}
   const content=document.createElement("div");content.className="lumi-library-track-content";
-  const title=document.createElement("strong");title.textContent=song.title||"Untitled track";
+  const title=document.createElement("strong");title.textContent=song.title||"Música sem título";
   const meta=document.createElement("p");meta.textContent=[song.style,song.voice,song.language,song.provider||"MusicAPI","Gerada por IA"].filter(Boolean).join(" · ");
   const localUrl=song.localAudioId?lumiGeneratedAudioUrls.get(song.localAudioId)||"": "";
   const player=document.createElement("audio");player.controls=true;player.preload="metadata";player.playsInline=true;player.src=localUrl||song.audioUrl||"";player.style.width="100%";player.setAttribute("aria-label","Reproduzir "+(song.title||"música"));player.addEventListener("error",()=>{const code=player.error?.code;note.textContent=code===4?"O ficheiro de áudio não está disponível ou o link expirou. Se existir uma cópia local, restaure a biblioteca; caso contrário, o fornecedor terá de disponibilizar novamente o áudio.":code===3?"O navegador não conseguiu descodificar este formato de áudio.":"Não foi possível carregar o áudio. Verifique a ligação e tente novamente.";});player.addEventListener("playing",()=>{note.textContent="A reproduzir: "+(song.title||"música")+".";});player.addEventListener("canplay",()=>{note.textContent="Áudio carregado. Toque em Reproduzir.";});
@@ -3221,58 +3079,6 @@ function renderGeneratedSongs(){
   const remove=document.createElement("button");remove.type="button";remove.textContent="Remover da biblioteca";
   remove.addEventListener("click",async()=>{if(!confirm(song.localAudioId?"Remover a cópia local e a referência desta música?":"Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;if(song.localAudioId){const oldUrl=lumiGeneratedAudioUrls.get(song.localAudioId);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.delete(song.localAudioId);try{await deleteLumiAudioRecord(song.localAudioId);}catch(error){alert("Não foi possível remover o ficheiro local: "+error.message);return;}}lumiLocalSet("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
   const details=document.createElement("details");details.className="lumi-library-more";const moreSummary=document.createElement("summary");moreSummary.textContent="Organizar e informações";details.append(moreSummary,collection,collectionInput,saveCollection,saveLocal,note,download,remove);content.append(title,meta,player,createGeneratedSongActions(song,{note,collectionInput,removeButton:remove}),favorite,details);card.append(artwork,content);host.appendChild(card);
- });
-}
-function lumiWorkspaceSetPending(title,message,active=true){
- const panel=document.getElementById("lumiWorkspacePending");
- const heading=document.getElementById("lumiWorkspacePendingTitle");
- const status=document.getElementById("lumiWorkspacePendingStatus");
- if(heading)heading.textContent=title||"A preparar a tua música";
- if(status)status.textContent=message||"O pedido está a ser processado.";
- if(panel)panel.hidden=!active;
-}
-function renderLumiMusicWorkspace(){
- const host=document.getElementById("lumiWorkspaceTracks");if(!host)return;
- let songs=readGeneratedSongs().slice();
- const projects=readProjects();
- const collections=new Set(songs.map(song=>String(song.collection||"").trim()).filter(Boolean));
- const count=document.getElementById("lumiWorkspaceTrackCount");if(count)count.textContent=String(songs.length);
- const collectionCount=document.getElementById("lumiWorkspaceCollectionCount");if(collectionCount)collectionCount.textContent=String(collections.size);
- const projectCount=document.getElementById("lumiWorkspaceProjectCount");if(projectCount)projectCount.textContent=String(projects.length);
- const search=(document.getElementById("lumiWorkspaceSearch")?.value||"").trim().toLocaleLowerCase();
- const filter=document.getElementById("lumiWorkspaceFilter")?.value||"all";
- const sort=document.getElementById("lumiWorkspaceSort")?.value||"newest";
- if(filter==="favorites")songs=songs.filter(song=>song.favorite===true);
- if(search)songs=songs.filter(song=>[song.title,song.style,song.voice,song.language,song.collection].some(value=>String(value||"").toLocaleLowerCase().includes(search)));
- songs.sort((a,b)=>sort==="title"?String(a.title||"").localeCompare(String(b.title||""),"pt-BR"):sort==="oldest"?String(a.generatedAt||"").localeCompare(String(b.generatedAt||"")):String(b.generatedAt||"").localeCompare(String(a.generatedAt||"")));
- host.replaceChildren();
- if(!songs.length){const empty=document.createElement("div");empty.className="lumi-workspace-empty";const symbol=document.createElement("span");symbol.textContent=search||filter==="favorites"?"⌕":"♫";const title=document.createElement("strong");title.textContent=search?"Nenhum resultado encontrado":filter==="favorites"?"Ainda não tens músicas favoritas":"A tua biblioteca está pronta";const copy=document.createElement("p");copy.textContent=search?"Experimenta outro título, estilo ou coleção.":filter==="favorites"?"Toca na estrela de uma música para a guardar aqui.":"As tuas primeiras criações aparecerão aqui assim que gerares uma música.";empty.append(symbol,title,copy);host.appendChild(empty);return;}
- songs.forEach(song=>{
-  const card=document.createElement("article");card.className="lumi-workspace-track";card.dataset.songId=String(song.id||"");
-  const art=document.createElement("div");art.className="lumi-workspace-art";
-  let hash=0;for(const char of String(song.title||song.id||"Lumi"))hash=(hash*31+char.charCodeAt(0))>>>0;
-  art.dataset.cover=String(hash%5);art.setAttribute("role","img");art.setAttribute("aria-label","Capa gráfica gratuita Lumi: "+(song.title||"música"));
-  const coverMark=document.createElement("span");coverMark.className="lumi-workspace-art-mark";coverMark.textContent="LUMI";
-  const coverTitle=document.createElement("span");coverTitle.className="lumi-workspace-art-title";coverTitle.textContent=song.title||"Untitled";
-  const coverStyle=document.createElement("span");coverStyle.className="lumi-workspace-art-style";coverStyle.textContent=song.style||"ORIGINAL SOUND";
-  art.append(coverMark,coverTitle,coverStyle);
-  const body=document.createElement("div");body.className="lumi-workspace-track-body";
-  const title=document.createElement("strong");title.textContent=song.title||"Música sem título";
-  const meta=document.createElement("p");meta.textContent=[song.style,song.voice,song.collection||"No collection"].filter(Boolean).join(" · ");
-  const actions=document.createElement("div");actions.className="lumi-workspace-track-actions";
-  const play=document.createElement("button");play.type="button";play.className="lumi-workspace-play";play.textContent="▶  Play";
-  play.addEventListener("click",async()=>{
-   const player=document.getElementById("studioMainAudio");if(!player)return;
-   const url=song.localAudioId?lumiGeneratedAudioUrls.get(song.localAudioId)||"": "";
-   player.src=url||song.audioUrl||"";player.load();
-   document.getElementById("studioPlayerTitle").textContent=song.title||"Música sem título";
-   document.getElementById("studioPlayerMeta").textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ");
-   try{await player.play();}catch(_){document.getElementById("studioWorkspaceStatus").textContent="Toque em Reproduzir para ouvir esta música.";}
-  });
-  const favorite=document.createElement("button");favorite.type="button";favorite.className="lumi-workspace-favorite";favorite.textContent=song.favorite?"★":"☆";favorite.title=song.favorite?"Remover dos favoritos":"Adicionar aos favoritos";favorite.setAttribute("aria-label",favorite.title);
-  favorite.addEventListener("click",()=>{updateGeneratedSong(song.id,{favorite:!song.favorite});renderLumiMusicWorkspace();});
-  const more=createGeneratedSongActions(song);more.classList.add("lumi-workspace-more");
-  actions.append(play,favorite,more);body.append(title,meta,actions);card.append(art,body);host.appendChild(card);
  });
 }
 function renderProjects(){
@@ -3774,7 +3580,7 @@ function lumiPlayerUpdateQueue(){
  if(!host)return;
  host.replaceChildren();lumiHomeQueue=readGeneratedSongs();
  if(count)count.textContent=lumiHomeQueue.length+" faixa(s)";
- if(!lumiHomeQueue.length){const empty=document.createElement("p");empty.textContent="Guarde uma música em Music para começar a sua playlist.";host.appendChild(empty);return;}
+ if(!lumiHomeQueue.length){const empty=document.createElement("p");empty.textContent="Guarde uma música em My Music para começar a sua playlist.";host.appendChild(empty);return;}
  lumiHomeQueue.forEach((song,index)=>{const wrap=document.createElement("div");wrap.className="lumi-player-track-row";const row=document.createElement("button");row.type="button";row.className="lumi-player-track"+(index===lumiHomeIndex?" is-current":"");row.setAttribute("aria-label","Reproduzir "+(song.title||"Música sem título"));const number=document.createElement("span");number.className="lumi-player-track-number";number.textContent=String(index+1).padStart(2,"0");const name=document.createElement("span");name.className="lumi-player-track-name";name.textContent=song.title||"Música sem título";const action=document.createElement("span");action.className="lumi-player-track-play";action.textContent=index===lumiHomeIndex&&!lumiHomeAudio.paused?"Ⅱ":"▶";row.append(number,name,action);row.addEventListener("click",()=>lumiPlayerPlay(index));const actions=createGeneratedSongActions(song);actions.classList.add("lumi-home-row-actions");wrap.append(row,actions);host.appendChild(wrap);});
  const activeSong=lumiHomeQueue[lumiHomeIndex>=0?lumiHomeIndex:0];const homeActions=document.getElementById("lumiHomeTrackActions");if(activeSong&&homeActions){homeActions.replaceChildren(createGeneratedSongActions(activeSong));}
 }
@@ -3791,7 +3597,7 @@ function lumiPlayerSetSong(index,autoplay){
  if(lumiPlayerStatus)lumiPlayerStatus.textContent=autoplay?"A iniciar reprodução…":"Faixa selecionada.";
  if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title||"Música Lumi",artist:"Lumi Music Studio",album:song.collection||"Minha playlist",artwork:[{src:new URL("./icons/lumi-icon.svg",location.href).href,sizes:"any",type:"image/svg+xml"}]});}catch(_){}}
  lumiPlayerUpdateQueue();
- if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir: "+(song.title||"música")+".";}).catch(error=>{if(!lumiPlayerStatus)return;const message=error?.name==="NotAllowedError"?"O Safari bloqueou a reprodução automática. Toque novamente em Reproduzir.":error?.name==="NotSupportedError"?"O formato ou endereço deste áudio não é compatível ou já não está disponível.":"Não foi possível iniciar o áudio. Verifique a ligação ou tente guardar uma cópia local em Music.";lumiPlayerStatus.textContent=message;});
+ if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir: "+(song.title||"música")+".";}).catch(error=>{if(!lumiPlayerStatus)return;const message=error?.name==="NotAllowedError"?"O Safari bloqueou a reprodução automática. Toque novamente em Reproduzir.":error?.name==="NotSupportedError"?"O formato ou endereço deste áudio não é compatível ou já não está disponível.":"Não foi possível iniciar o áudio. Verifique a ligação ou tente guardar uma cópia local em My Music.";lumiPlayerStatus.textContent=message;});
 }
 function lumiPlayerPlay(index){lumiPlayerUpdateQueue();if(index!==undefined){lumiPlayerSetSong(index,true);return;}if(lumiHomeIndex<0){lumiPlayerSetSong(0,true);return;}if(lumiHomeAudio.paused)lumiHomeAudio.play().catch(error=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent=error?.name==="NotAllowedError"?"Toque novamente em Reproduzir para autorizar o áudio.":"O player não conseguiu iniciar esta faixa. Confirme a disponibilidade do ficheiro.";});else lumiHomeAudio.pause();}
 function lumiPlayerNext(){if(!lumiHomeQueue.length)return;lumiPlayerSetSong(lumiHomeIndex<0?0:lumiHomeIndex+1,true);}
@@ -3804,18 +3610,18 @@ document.getElementById("lumiPlayerSeek")?.addEventListener("input",event=>{if(N
 lumiHomeAudio.volume=.85;
 lumiHomeAudio.addEventListener("play",()=>{document.querySelector(".lumi-home-player")?.classList.add("is-playing");document.getElementById("lumiPlayerToggle").textContent="Ⅱ";document.getElementById("lumiPlayerToggle").setAttribute("aria-label","Pausar");lumiPlayerUpdateQueue();if("mediaSession" in navigator)navigator.mediaSession.playbackState="playing";});
 lumiHomeAudio.addEventListener("pause",()=>{lumiPlayerClearWaitTimer();document.querySelector(".lumi-home-player")?.classList.remove("is-playing");document.getElementById("lumiPlayerToggle").textContent="▶";document.getElementById("lumiPlayerToggle").setAttribute("aria-label","Reproduzir");lumiPlayerUpdateQueue();if("mediaSession" in navigator)navigator.mediaSession.playbackState="paused";});
-lumiHomeAudio.addEventListener("timeupdate",()=>{const seek=document.getElementById("lumiPlayerSeek");if(seek&&Number.isFinite(lumiHomeAudio.duration)&&lumiHomeAudio.duration>0)seek.value=String(Math.round(lumiHomeAudio.currentTime/lumiHomeAudio.duration*1000));document.getElementById("lumiPlayerCurrent").textContent=lumiPlayerTime(lumiHomeAudio.currentTime);if("mediaSession" in navigator&&typeof navigator.mediaSession.setPositionState==="function"&&Number.isFinite(lumiHomeAudio.duration)&&lumiHomeAudio.duration>0){try{navigator.mediaSession.setPositionState({duration:lumiHomeAudio.duration,playbackRate:lumiHomeAudio.playbackRate||1,position:Math.min(lumiHomeAudio.currentTime,lumiHomeAudio.duration)});}catch(_){}}});
+lumiHomeAudio.addEventListener("timeupdate",()=>{const seek=document.getElementById("lumiPlayerSeek");if(seek&&Number.isFinite(lumiHomeAudio.duration)&&lumiHomeAudio.duration>0)seek.value=String(Math.round(lumiHomeAudio.currentTime/lumiHomeAudio.duration*1000));document.getElementById("lumiPlayerCurrent").textContent=lumiPlayerTime(lumiHomeAudio.currentTime);});
 lumiHomeAudio.addEventListener("loadedmetadata",()=>{document.getElementById("lumiPlayerDuration").textContent=lumiPlayerTime(lumiHomeAudio.duration);});
 lumiHomeAudio.addEventListener("canplay",()=>{if(lumiPlayerStatus&&lumiHomeAudio.paused)lumiPlayerStatus.textContent="Áudio carregado. Toque em Reproduzir.";lumiPlayerWarmNext();});
 let lumiPlayerWaitTimer=null;
 function lumiPlayerClearWaitTimer(){if(lumiPlayerWaitTimer){clearTimeout(lumiPlayerWaitTimer);lumiPlayerWaitTimer=null;}}
-function lumiPlayerStartWaitTimer(){lumiPlayerClearWaitTimer();lumiPlayerWaitTimer=setTimeout(()=>{if(lumiPlayerStatus&&!lumiHomeAudio.paused&&lumiHomeAudio.readyState<3)lumiPlayerStatus.textContent="O áudio continua sem resposta. O link pode ter expirado ou a ligação estar instável. Em Music, tente guardar uma cópia local.";},18000);}
+function lumiPlayerStartWaitTimer(){lumiPlayerClearWaitTimer();lumiPlayerWaitTimer=setTimeout(()=>{if(lumiPlayerStatus&&!lumiHomeAudio.paused&&lumiHomeAudio.readyState<3)lumiPlayerStatus.textContent="O áudio continua sem resposta. O link pode ter expirado ou a ligação estar instável. Em My Music, tente guardar uma cópia local.";},18000);}
 lumiHomeAudio.addEventListener("waiting",()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A carregar áudio…";lumiPlayerStartWaitTimer();});
 lumiHomeAudio.addEventListener("playing",()=>{lumiPlayerClearWaitTimer();if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir.";});
 
 lumiHomeAudio.addEventListener("ended",lumiPlayerNext);
-lumiHomeAudio.addEventListener("error",()=>{lumiPlayerClearWaitTimer();const code=lumiHomeAudio.error?.code;const reason=code===3?"O navegador não conseguiu descodificar o áudio.":code===4?"O formato ou endereço do áudio não é compatível ou já não está disponível.":"A ligação ao áudio falhou.";if(lumiPlayerStatus)lumiPlayerStatus.textContent=reason+" Em Music, tente guardar uma cópia local se o link ainda estiver ativo.";});
-if("mediaSession" in navigator){for(const [action,handler] of [["play",()=>{if(lumiHomeAudio.paused){const pending=lumiHomeAudio.play();if(pending&&typeof pending.catch==="function")pending.catch(()=>{});}}],["pause",()=>{if(!lumiHomeAudio.paused)lumiHomeAudio.pause();}],["previoustrack",()=>lumiPlayerPrev()],["nexttrack",()=>lumiPlayerNext()],["seekbackward",details=>{if(Number.isFinite(lumiHomeAudio.duration))lumiHomeAudio.currentTime=Math.max(0,lumiHomeAudio.currentTime-(details.seekOffset||10));}],["seekforward",details=>{if(Number.isFinite(lumiHomeAudio.duration))lumiHomeAudio.currentTime=Math.min(lumiHomeAudio.duration,lumiHomeAudio.currentTime+(details.seekOffset||10));}],["seekto",details=>{if(Number.isFinite(details.seekTime)&&Number.isFinite(lumiHomeAudio.duration))lumiHomeAudio.currentTime=Math.max(0,Math.min(lumiHomeAudio.duration,details.seekTime));}]]){try{navigator.mediaSession.setActionHandler(action,handler);}catch(_){}}}
+lumiHomeAudio.addEventListener("error",()=>{lumiPlayerClearWaitTimer();const code=lumiHomeAudio.error?.code;const reason=code===3?"O navegador não conseguiu descodificar o áudio.":code===4?"O formato ou endereço do áudio não é compatível ou já não está disponível.":"A ligação ao áudio falhou.";if(lumiPlayerStatus)lumiPlayerStatus.textContent=reason+" Em My Music, tente guardar uma cópia local se o link ainda estiver ativo.";});
+if("mediaSession" in navigator){for(const [action,handler] of [["play",()=>lumiPlayerPlay()],["pause",()=>lumiHomeAudio.pause()],["previoustrack",lumiPlayerPrev],["nexttrack",lumiPlayerNext],["seekbackward",details=>{lumiHomeAudio.currentTime=Math.max(0,lumiHomeAudio.currentTime-(details.seekOffset||10));}],["seekforward",details=>{lumiHomeAudio.currentTime=Math.min(lumiHomeAudio.duration||Infinity,lumiHomeAudio.currentTime+(details.seekOffset||10));}],["seekto",details=>{if(Number.isFinite(details.seekTime))lumiHomeAudio.currentTime=details.seekTime;}]]){try{navigator.mediaSession.setActionHandler(action,handler);}catch(_){}}}
 
 renderProjects();renderIdeas();renderGeneratedSongs();restoreLumiAudioLibrary().then(()=>lumiPlayerUpdateQueue()).catch(()=>lumiPlayerUpdateQueue());
 
@@ -3865,7 +3671,6 @@ if("serviceWorker" in navigator){
 }
 </script>
 <script src="./lumi-enhancements.js" defer></script>
-<script src="./lumi-experience.js" defer></script>
 </body>
 </html>
 <!-- Lumi Pages refresh: trigger deployment of the latest verified studio features. -->
