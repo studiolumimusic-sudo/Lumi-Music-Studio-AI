@@ -1680,7 +1680,7 @@ function renderSavedMusicStudio(){
    player.src=audioUrl;player.load();
    document.getElementById("studioPlayerTitle").textContent=song.title||"Música sem título";
    document.getElementById("studioPlayerMeta").textContent=[song.style,song.voice,song.language].filter(Boolean).join(" · ");
-   try{await player.play();}catch(_){document.getElementById("studioWorkspaceStatus").textContent="Toque no botão Reproduzir do leitor para ouvir esta faixa.";}
+   try{await player.play();document.getElementById("studioWorkspaceStatus").textContent="A reproduzir: "+(song.title||"música")+".";}catch(error){document.getElementById("studioWorkspaceStatus").textContent=error?.name==="NotAllowedError"?"O Safari bloqueou o início automático. Toque diretamente no leitor de áudio.":error?.name==="NotSupportedError"?"O formato ou endereço deste áudio não é compatível ou já não está disponível.":"Não foi possível iniciar a reprodução. Verifique se o link do áudio ainda está ativo.";}
   });
   const note=document.createElement("p");note.className="notice";note.textContent=song.localAudioId?"Cópia de áudio guardada neste dispositivo.":audioUrl?"O áudio depende da validade do link do fornecedor.":"Esta entrada não tem um endereço de áudio disponível.";
   const actions=createGeneratedSongActions(song,{note});
@@ -3064,7 +3064,7 @@ function renderGeneratedSongs(){
   const title=document.createElement("strong");title.textContent=song.title||"Música sem título";
   const meta=document.createElement("p");meta.textContent=[song.style,song.voice,song.language,song.provider||"MusicAPI","Gerada por IA"].filter(Boolean).join(" · ");
   const localUrl=song.localAudioId?lumiGeneratedAudioUrls.get(song.localAudioId)||"": "";
-  const player=document.createElement("audio");player.controls=true;player.preload="none";player.src=localUrl||song.audioUrl||"";player.style.width="100%";
+  const player=document.createElement("audio");player.controls=true;player.preload="metadata";player.playsInline=true;player.src=localUrl||song.audioUrl||"";player.style.width="100%";player.setAttribute("aria-label","Reproduzir "+(song.title||"música"));player.addEventListener("error",()=>{const code=player.error?.code;note.textContent=code===4?"O ficheiro de áudio não está disponível ou o link expirou. Se existir uma cópia local, restaure a biblioteca; caso contrário, o fornecedor terá de disponibilizar novamente o áudio.":code===3?"O navegador não conseguiu descodificar este formato de áudio.":"Não foi possível carregar o áudio. Verifique a ligação e tente novamente.";});player.addEventListener("playing",()=>{note.textContent="A reproduzir: "+(song.title||"música")+".";});player.addEventListener("canplay",()=>{note.textContent="Áudio carregado. Toque em Reproduzir.";});
   const collection=document.createElement("p");collection.textContent=song.collection?"Coleção: "+song.collection:"Sem coleção";
   const favorite=document.createElement("button");favorite.type="button";favorite.textContent=song.favorite?"★ Favorita":"☆ Favoritar";
   favorite.addEventListener("click",()=>updateGeneratedSong(song.id,{favorite:!song.favorite}));
@@ -3597,9 +3597,9 @@ function lumiPlayerSetSong(index,autoplay){
  if(lumiPlayerStatus)lumiPlayerStatus.textContent=autoplay?"A iniciar reprodução…":"Faixa selecionada.";
  if("mediaSession" in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:song.title||"Música Lumi",artist:"Lumi Music Studio",album:song.collection||"Minha playlist",artwork:[{src:new URL("./icons/lumi-icon.svg",location.href).href,sizes:"any",type:"image/svg+xml"}]});}catch(_){}}
  lumiPlayerUpdateQueue();
- if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A iniciar reprodução…";}).catch(error=>{if(!lumiPlayerStatus)return;const message=error?.name==="NotAllowedError"?"O navegador bloqueou a reprodução automática. Toque em Reproduzir.":error?.name==="NotSupportedError"?"Este formato ou endereço de áudio não é compatível com o navegador.":"Não foi possível iniciar o áudio. Verifique a ligação ou tente guardar uma cópia local em My Music.";lumiPlayerStatus.textContent=message;});
+ if(autoplay)lumiHomeAudio.play().then(()=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent="A reproduzir: "+(song.title||"música")+".";}).catch(error=>{if(!lumiPlayerStatus)return;const message=error?.name==="NotAllowedError"?"O Safari bloqueou a reprodução automática. Toque novamente em Reproduzir.":error?.name==="NotSupportedError"?"O formato ou endereço deste áudio não é compatível ou já não está disponível.":"Não foi possível iniciar o áudio. Verifique a ligação ou tente guardar uma cópia local em My Music.";lumiPlayerStatus.textContent=message;});
 }
-function lumiPlayerPlay(index){lumiPlayerUpdateQueue();if(index!==undefined){lumiPlayerSetSong(index,true);return;}if(lumiHomeIndex<0){lumiPlayerSetSong(0,true);return;}if(lumiHomeAudio.paused)lumiHomeAudio.play().catch(()=>{});else lumiHomeAudio.pause();}
+function lumiPlayerPlay(index){lumiPlayerUpdateQueue();if(index!==undefined){lumiPlayerSetSong(index,true);return;}if(lumiHomeIndex<0){lumiPlayerSetSong(0,true);return;}if(lumiHomeAudio.paused)lumiHomeAudio.play().catch(error=>{if(lumiPlayerStatus)lumiPlayerStatus.textContent=error?.name==="NotAllowedError"?"Toque novamente em Reproduzir para autorizar o áudio.":"O player não conseguiu iniciar esta faixa. Confirme a disponibilidade do ficheiro.";});else lumiHomeAudio.pause();}
 function lumiPlayerNext(){if(!lumiHomeQueue.length)return;lumiPlayerSetSong(lumiHomeIndex<0?0:lumiHomeIndex+1,true);}
 function lumiPlayerPrev(){if(lumiHomeAudio.currentTime>3){lumiHomeAudio.currentTime=0;return;}if(!lumiHomeQueue.length)return;lumiPlayerSetSong(lumiHomeIndex<=0?lumiHomeQueue.length-1:lumiHomeIndex-1,true);}
 document.getElementById("lumiPlayerToggle")?.addEventListener("click",()=>lumiPlayerPlay());
