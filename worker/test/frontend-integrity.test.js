@@ -109,7 +109,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /Guardada em My Music/);
   assert.match(html, /autoSavedCount/);
   assert.match(html, /lumiPlayerUpdateQueue\(\)/);
-  assert.match(html, /Por enquanto, esta música tem apenas uma referência ao fornecedor; o link pode expirar/);
+  assert.match(html, /O áudio depende da disponibilidade do link do fornecedor/);
   assert.match(html, /async function saveGeneratedSongLocally/);
   assert.match(html, /module:"generated"/);
   assert.match(html, /Cópia de áudio guardada neste dispositivo/);
@@ -125,7 +125,7 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /navigator\.storage\?\.persist/);
   assert.match(html, /navigator\.storage\?\.estimate/);
   assert.doesNotMatch(html, /records\.length>=100|totalBytes\+blob\.size>30\*1024\*1024/);
-  assert.match(html, /Por enquanto, esta música tem apenas uma referência ao fornecedor/);
+  assert.match(html, /O áudio depende da disponibilidade do link do fornecedor/);
   assert.match(html, /updateGeneratedSong/);
   assert.match(html, /lumi-library-backup",version:3/);
   assert.match(html, /audioEditorProcess/);
@@ -191,7 +191,7 @@ test("PWA shell does not cache API, cross-origin, or write requests", async () =
   assert.match(worker, /request\.method !== "GET"/);
   assert.match(worker, /url\.origin !== self\.location\.origin/);
   assert.match(worker, /request\.mode === "navigate"/);
-  assert.match(worker, /lumi-shell-v14/);
+  assert.match(worker, /lumi-shell-v15/);
   assert.equal(manifest.display, "standalone");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
 });
@@ -219,7 +219,7 @@ test("Lumi premium SVG brand icon is used by the PWA and precached", async () =>
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "192x192"));
   assert.ok(manifest.icons.some(item => item.src === "./icons/lumi-icon.svg" && item.sizes === "512x512"));
   assert.match(sw, /\.\/icons\/lumi-icon\.svg/);
-  assert.match(sw, /lumi-shell-v14/);
+  assert.match(sw, /lumi-shell-v15/);
 });
 
 

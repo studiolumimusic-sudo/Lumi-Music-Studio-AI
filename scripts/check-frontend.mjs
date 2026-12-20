@@ -39,7 +39,7 @@ if (!html.includes('name="viewport" content="width=device-width, initial-scale=1
   throw new Error("PWA install metadata, Apple touch icon, or service worker registration is missing.");
 }
 
-if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v7"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
+if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v15"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
     !serviceWorker.includes('url.origin !== self.location.origin') ||
     !serviceWorker.includes('request.method !== "GET"') ||
     !serviceWorker.includes('if (request.mode === "navigate")')) {
@@ -113,4 +113,16 @@ if (!html.includes('const rawAudioUrl=String(item.audioUrl||"").trim()') ||
 
 if (!html.includes('class="lumi-brand-mark" src="./icons/lumi-icon.svg"')) throw new Error("Lumi premium brand mark is missing from the application header.");
 
-console.log("Frontend syntax, Lumi brand assets, PWA metadata, and mobile accessibility checks are valid.");
+
+const libraryMotionCss = await readFile(new URL("lumi-library-motion.css", root), "utf8");
+if (!html.includes('href="./lumi-library-motion.css?v=1"') ||
+    !html.includes("coverUrl:safeGeneratedMediaUrl") ||
+    !html.includes("videoUrl:safeGeneratedMediaUrl") ||
+    !html.includes("song.image_url") || !html.includes("song.video_url") ||
+    !html.includes("lumi-library-caption") ||
+    !libraryMotionCss.includes("lumi-library-lyric-scroll") ||
+    !libraryMotionCss.includes("prefers-reduced-motion")) {
+  throw new Error("Generated cover art, motion previews, lyric captions, and reduced-motion support must be preserved in My Music.");
+}
+
+console.log("Frontend syntax, Lumi brand assets, PWA metadata, mobile accessibility, and music-library artwork checks are valid.");
