@@ -3066,7 +3066,7 @@ function renderGeneratedSongs(){
  songs.forEach((song,index)=>{
   const card=document.createElement("article");card.className="lumi-library-track lumi-library-track-compact";
   const artwork=document.createElement("div");artwork.className="lumi-library-art";artwork.setAttribute("aria-hidden","true");
-  const imageUrl=[song.coverUrl,song.cover_url,song.imageUrl,song.image_url,song.artworkUrl,song.artwork].find(value=>typeof value==="string"&&/^(https?:|data:image\/|blob:)/i.test(value));
+  const imageUrl=[song.coverUrl,song.cover_url,song.imageUrl,song.image_url,song.artworkUrl,song.artwork,song.cover,song.thumbnailUrl,song.thumbnail_url].find(value=>typeof value==="string"&&/^(https?:|data:image\/|blob:)/i.test(value));
   if(imageUrl){const image=document.createElement("img");image.src=imageUrl;image.alt="";image.loading="lazy";image.addEventListener("error",()=>{image.remove();artwork.classList.add("has-placeholder");});artwork.appendChild(image);}
   else{artwork.classList.add("has-placeholder");const artworkNote=document.createElement("span");artworkNote.textContent="♫";artwork.appendChild(artworkNote);for(let bar=0;bar<5;bar++){const visualBar=document.createElement("i");artwork.appendChild(visualBar);}}
   const content=document.createElement("div");content.className="lumi-library-track-content";
@@ -3092,7 +3092,8 @@ function renderGeneratedSongs(){
   const remove=document.createElement("button");remove.type="button";remove.className="lumi-library-inline-action lumi-library-remove";remove.textContent="Remover";
   remove.addEventListener("click",async()=>{if(!confirm(song.localAudioId?"Remover a cópia local e a referência desta música?":"Remover esta referência de música guardada deste dispositivo? O ficheiro remoto não será apagado."))return;if(song.localAudioId){const oldUrl=lumiGeneratedAudioUrls.get(song.localAudioId);if(oldUrl)URL.revokeObjectURL(oldUrl);lumiGeneratedAudioUrls.delete(song.localAudioId);try{await deleteLumiAudioRecord(song.localAudioId);}catch(error){alert("Não foi possível remover o ficheiro local: "+error.message);return;}}lumiLocalSet("lumiGeneratedSongs",JSON.stringify(readGeneratedSongs().filter(item=>String(item.id)!==String(song.id))));renderGeneratedSongs();});
   const details=document.createElement("details");details.className="lumi-library-more";const moreSummary=document.createElement("summary");moreSummary.textContent="Organizar";details.append(moreSummary,collection,collectionInput,saveCollection,saveLocal,download,remove,note);
-  content.append(heading,meta,player,favorite,details);card.append(artwork,content);host.appendChild(card);
+  const trackActions=createGeneratedSongActions(song,{note,collectionInput,removeButton:remove});
+  content.append(heading,meta,player,trackActions,favorite,details);card.append(artwork,content);host.appendChild(card);
  });
 }
 function renderProjects(){
