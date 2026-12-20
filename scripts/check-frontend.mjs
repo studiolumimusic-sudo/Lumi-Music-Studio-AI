@@ -104,7 +104,7 @@ if (!html.includes('id="playerStudio"') || !html.includes('id="studioMainAudio"'
 if (html.includes('id="audioToolsPreview"') || !html.includes('id="creatorAccountDisclosure"') || !html.includes("Privacidade e direitos")) {
   throw new Error("Music Creator must stay concise and keep account controls and privacy details accessible.");
 }
-if (!/function saveGeneratedSong\(item\)[\s\S]*?lumiPlayerUpdateQueue\(\)/.test(html) || !html.includes("autoSavedCount") || !html.includes("guardada(s) automaticamente em My Music")) {
+if (!/function saveGeneratedSong\(item\)[\s\S]*?lumiPlayerUpdateQueue\(\)/.test(html) || !html.includes("autoSavedCount") || !html.includes("guardada(s) em Music")) {
   throw new Error("Generated songs must be saved to My Music and refresh the Home player queue.");
 }
 
