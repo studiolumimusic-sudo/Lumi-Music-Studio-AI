@@ -87,6 +87,7 @@
   const oldNext=lumiPlayerNext,oldPrev=lumiPlayerPrev;
   audio.removeEventListener("ended",oldNext);
   lumiPlayerNext=function(){
+   if(typeof lumiPlayerUpdateQueue==="function")lumiPlayerUpdateQueue();
    if(!Array.isArray(lumiHomeQueue)||!lumiHomeQueue.length)return;
    if(repeatMode==="one"&&!shuffle){audio.currentTime=0;audio.play().catch(()=>{});return;}
    let next;
@@ -120,7 +121,12 @@
   shuffleButton.addEventListener("click",()=>{shuffle=!shuffle;persistModes();updateModeButtons();});
   modes.append(repeatButton,shuffleButton);controls.after(modes);updateModeButtons();
   if("mediaSession" in navigator){
-   try{navigator.mediaSession.setActionHandler("nexttrack",lumiPlayerNext);navigator.mediaSession.setActionHandler("previoustrack",lumiPlayerPrev);}catch(_){}
+   try{
+    navigator.mediaSession.setActionHandler("play",()=>{if(audio.paused){const pending=audio.play();if(pending&&typeof pending.catch==="function")pending.catch(()=>{});}});
+    navigator.mediaSession.setActionHandler("pause",()=>{if(!audio.paused)audio.pause();});
+    navigator.mediaSession.setActionHandler("nexttrack",()=>lumiPlayerNext());
+    navigator.mediaSession.setActionHandler("previoustrack",()=>lumiPlayerPrev());
+   }catch(_){}
   }
  }
 
