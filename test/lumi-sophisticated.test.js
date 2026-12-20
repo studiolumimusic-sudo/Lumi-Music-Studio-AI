@@ -10,7 +10,7 @@ const js = await readFile(new URL("lumi-sophisticated.js", root), "utf8");
 
 test("new presentation layer is wired without replacing the stable application", () => {
   assert.match(html, /lumi-sophisticated\.css\?v=1/);
-  assert.match(html, /lumi-sophisticated\.js/);
+  assert.match(html, /lumi-sophisticated\.js\?v=1/);
   assert.match(html, /id="accessGate"/);
   assert.match(html, /id="customerLoginForm"/);
   assert.match(html, /id="customerEmail"/);
