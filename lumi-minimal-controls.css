@@ -64,3 +64,17 @@
  67%,100%{left:128%;opacity:0}
 }
 @media(prefers-reduced-motion:reduce){#home .lumi-home-player:before{animation:none!important;display:none!important}}
+
+/* Lumi atmosphere polish — subtle depth and motion outside the Home player. */
+.tab.active{animation:lumi-page-arrive .28s ease both}
+.tab>h2{position:relative;text-shadow:0 0 18px rgba(214,177,91,.10)}
+.tab>h2:after{content:"";display:block;width:54px;height:1px;margin-top:10px;background:linear-gradient(90deg,#d6b15b,rgba(214,177,91,.08));transform-origin:left;animation:lumi-title-line 5.5s ease-in-out infinite}
+.tab .panel,.tab .module{transition:border-color .24s ease,box-shadow .24s ease,background-color .24s ease}
+.tab .module[role="button"]:hover,.tab .module:not([style*="cursor:default"]):hover{border-color:rgba(214,177,91,.32);box-shadow:0 15px 36px rgba(0,0,0,.24),0 0 22px rgba(214,177,91,.035)}
+nav button.is-current,nav button[aria-current="page"]{color:#e5c675!important;text-shadow:0 0 12px rgba(214,177,91,.22)}
+nav button.is-current:after,nav button[aria-current="page"]:after{content:"";display:block;width:14px;height:1px;margin:4px auto 0;background:#d6b15b;box-shadow:0 0 8px rgba(214,177,91,.42)}
+.lumi-definitive-topbar{border-color:rgba(214,177,91,.12)!important}
+.lumi-definitive-session i{box-shadow:0 0 9px rgba(214,177,91,.55)}
+@keyframes lumi-page-arrive{from{opacity:.82;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lumi-title-line{0%,100%{opacity:.58;transform:scaleX(.78)}50%{opacity:1;transform:scaleX(1.12)}}
+@media(prefers-reduced-motion:reduce){.tab.active{animation:none!important}.tab>h2:after{animation:none!important}}
