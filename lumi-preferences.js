@@ -72,6 +72,10 @@
  function updateSettings(){
   const menu=document.getElementById("lumiLanguageMenu");
   if(!menu)return;
+  const heading=menu.querySelector(".lumi-language-heading");
+  if(heading)heading.textContent=language==="en"?"Interface language":"Idioma da interface";
+  const trigger=document.getElementById("lumiSettingsButton");
+  if(trigger){trigger.setAttribute("aria-label",language==="en"?"Settings":"Configurações");trigger.title=language==="en"?"Settings":"Configurações";}
   menu.querySelectorAll("button[data-language]").forEach(button=>{
    button.setAttribute("aria-pressed",String(button.dataset.language===language));
   });
