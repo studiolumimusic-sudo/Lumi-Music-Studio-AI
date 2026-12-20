@@ -39,7 +39,7 @@ if (!html.includes('name="viewport" content="width=device-width, initial-scale=1
   throw new Error("PWA install metadata, Apple touch icon, or service worker registration is missing.");
 }
 
-if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v15"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
+if (!serviceWorker.includes('const CACHE_NAME = "lumi-shell-v16"') || !serviceWorker.includes('./icons/lumi-icon.svg') ||
     !serviceWorker.includes('url.origin !== self.location.origin') ||
     !serviceWorker.includes('request.method !== "GET"') ||
     !serviceWorker.includes('if (request.mode === "navigate")')) {
