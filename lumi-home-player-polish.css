@@ -178,3 +178,40 @@
   #home .lumi-home-player:before,
   #home .lumi-home-player:after{animation:none!important;display:none!important}
 }
+
+
+
+
+
+/* Final Home transport treatment: keep only the original player symbols,
+   with the refreshed metallic-gold color. No circles, tiles or button shells. */
+#home .lumi-player-controls{gap:clamp(19px,4vw,30px)!important;margin:13px 0 8px!important}
+#home .lumi-player-controls button,
+#home .lumi-player-controls button:hover,
+#home .lumi-player-controls button:active,
+#home .lumi-player-controls button:focus{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:38px!important;min-height:40px!important;height:40px!important;
+ margin:0!important;padding:0 3px!important;border:0!important;border-radius:0!important;
+ outline:none!important;background:transparent!important;box-shadow:none!important;
+ color:#c9b17b!important;font-size:19px!important;font-weight:500!important;line-height:1!important;
+ text-shadow:0 1px 8px rgba(197,161,93,.12)!important;transform:none!important;filter:none!important;
+}
+#home .lumi-player-controls button:hover{
+ color:#f0d99e!important;text-shadow:0 0 13px rgba(214,177,91,.34)!important;
+}
+#home .lumi-player-controls button:focus-visible{
+ outline:1px solid rgba(214,177,91,.52)!important;outline-offset:4px!important;
+}
+#home .lumi-player-controls #lumiPlayerToggle{
+ min-width:48px!important;height:48px!important;min-height:48px!important;
+ color:#f0d99e!important;font-size:25px!important;
+ text-shadow:0 0 15px rgba(214,177,91,.25)!important;
+}
+#home .lumi-player-controls #lumiPlayerToggle:hover{
+ color:#fff0c4!important;text-shadow:0 0 19px rgba(214,177,91,.42)!important;
+}
+@media(max-width:600px){
+ #home .lumi-player-controls{gap:20px!important}
+ #home .lumi-player-controls #lumiPlayerToggle{min-width:46px!important}
+}
