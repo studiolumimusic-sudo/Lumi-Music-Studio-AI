@@ -19,7 +19,7 @@ export function createMusicApiAdapter({ apiKey, fetchImpl = fetch } = {}) {
     name: "MusicAPI Sonic",
     status: configured ? ENGINE_STATUS.ACTIVE : ENGINE_STATUS.PLANNED,
     generationCost: 20,
-    capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems"],
+    capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems", "download"],
 
     async generate(payload) {
       if (!configured) return { ok: false, code: "ENGINE_NOT_CONFIGURED", httpStatus: 503 };
