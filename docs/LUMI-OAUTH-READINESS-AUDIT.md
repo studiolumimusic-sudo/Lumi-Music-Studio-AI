@@ -84,3 +84,24 @@ Após a auditoria, foi adicionada à mesma branch uma fundação técnica reutil
 **Importante:** isto ainda não é um servidor OAuth funcional. As rotas authorize/token/revoke, consentimento, consumo atómico de códigos, rotação e deteção de replay de refresh tokens, middleware de scopes e endpoints de música ainda não foram implementados. A migration 0007 não foi aplicada a nenhum banco. Não foi criado cliente OAuth, client secret ou redirect URI.
 
 A validação inicial identificou um defeito na expressão regular Base64URL: 118 testes passaram e 4 falharam. O defeito foi corrigido. No commit `bb261a9606874420efb200213d34dce169e916d0`, o workflow `Lumi quality checks` concluiu com sucesso: verificação de sintaxe e 122 testes passaram. O teste de segurança contra API implantada foi ignorado pelo workflow; não houve teste de integração OAuth real.
+
+
+## Implementação OAuth — camada de autorização e tokens
+
+Na branch de integração foi implementada uma primeira camada funcional, ainda sem cliente externo ativo:
+
+- `worker/src/oauth-service.js`: emissão de códigos após consentimento explícito; verificação de redirect URI, scopes e PKCE; troca por access/refresh tokens; rotação de refresh tokens; deteção de reutilização; revogação da família; revogação do grant; resolução de access tokens com verificação de conta, cliente, família, grant, expiração e scopes.
+- `worker/src/index.js`: rotas `POST /api/integrations/v1/oauth/token` e `POST /api/integrations/v1/oauth/revoke` para chamadas backend-to-backend sem CORS; `GET/POST /api/integrations/v1/oauth/authorize` para utilizador autenticado; `DELETE /api/integrations/v1/oauth/grants/{client_id}` para desconexão pelo utilizador; e `GET /api/integrations/v1/me` protegido pelo scope `profile:read`.
+- Clientes confidenciais podem autenticar por HTTP Basic ou `client_secret_post`; o secret é validado por hash. O endpoint de token aceita form-urlencoded e JSON, mas chamadas de produção devem usar TLS e preferir HTTP Basic.
+- As rotas verificam a instalação da migration 0007 e falham fechadas quando o esquema não existe. A migration permanece não aplicada remotamente.
+- O consumo do authorization code é um `UPDATE ... WHERE consumed_at IS NULL` dentro de `D1.batch()`; todas as inserções subsequentes dependem de um marcador aleatório exclusivo gravado por esse UPDATE. Se outra troca vencer, as inserções condicionais do concorrente afetam zero linhas e nenhum token é devolvido.
+- A rotação usa a mesma estratégia de marcador para condicionar a criação do novo access token e refresh token ao consumo único do refresh anterior. A reutilização detetada revoga a família e os access tokens relacionados.
+- Os grants são obrigatórios na resolução dos access tokens e na rotação; ausência ou revogação do grant bloqueia a utilização.
+
+### Limites e validação pendente
+
+- Os testes unitários usam um D1 fake para validar fluxos, parâmetros e comportamento de vitória/perda da operação condicional. Ainda é necessária uma prova de concorrência contra D1/SQLite real ou ambiente de teste compatível antes de afirmar que a corrida foi validada em integração.
+- A rota `/api/integrations/v1/me` é o único recurso protegido por OAuth implementado até agora. Geração, estado de tarefas, biblioteca e download/importação de áudio ainda não foram ligados ao principal OAuth.
+- O consentimento tem endpoints de metadados e confirmação, mas a interface visual de consentimento do Lumi Music ainda não foi construída.
+- Não há registo de cliente de produção: o repositório do Lumi Studio, domínio e callback real continuam por confirmar.
+- Não aplicar migration, criar secrets, ativar clientes, realizar operações pagas ou publicar em produção sem autorização explícita.
