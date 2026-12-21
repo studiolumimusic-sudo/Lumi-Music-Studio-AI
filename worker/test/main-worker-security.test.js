@@ -215,7 +215,7 @@ test("read-only engine catalog requires a valid session and exposes safe metadat
       id: "musicapi",
       name: "MusicAPI Sonic",
       status: "active",
-      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems"],
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems", "download"],
       generationCost: 20
     }]
   });
@@ -325,7 +325,7 @@ test("engine catalog remains available but marks the provider planned when its k
       id: "musicapi",
       name: "MusicAPI Sonic",
       status: "planned",
-      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems"],
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems", "download"],
       generationCost: 20
     }]
   });
