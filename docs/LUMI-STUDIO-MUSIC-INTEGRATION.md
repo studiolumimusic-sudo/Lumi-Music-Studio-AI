@@ -179,3 +179,17 @@ A documentação atual do fornecedor confirma:
 **Custos:** a tarifa pública documentada é 12 créditos do fornecedor por geração Producer e 2 créditos adicionais por tarefa de download/exportação. A regra Owner de não pagar créditos internos Lumi não elimina custos do fornecedor; cada operação externa continua sujeita ao consentimento explícito antes de ser enviada.
 
 **Não executado:** não foi feita nenhuma geração real, download pago, alteração de credenciais ou chamada de API de produção. A recomendação acima baseia-se na documentação do fornecedor e precisa de validação de qualidade com autorização explícita para consumir créditos. Fontes consultadas: Producer API Overview (https://docs.musicapi.ai/producer-api-overview) e Credits Usage Guide (https://docs.musicapi.ai/credits-usage-guide).
+
+## 12. Descoberta sobre exportação Sonic MP3/WAV (2026-12-20)
+
+A documentação atual do endpoint Sonic `POST /api/v1/sonic/download` confirma:
+- recebe `clip_id` e `formats` (mp3, m4a e/ou wav);
+- custa 2 créditos do fornecedor por chamada, independentemente de pedir um ou vários formatos;
+- responde 202 enquanto prepara os ficheiros, sem cobrar; repetir a mesma chamada após 202 é gratuito;
+- responde 200 com `data.files[]`, contendo `format` e `file_url`;
+- os ficheiros são servidos pela CDN do fornecedor e a documentação diz que os URLs são estáveis;
+- clips antigos podem deixar de estar disponíveis para download.
+
+**Implicação para a implementação:** não é necessário inventar conversão de áudio no browser. O adapter Sonic deve implementar a operação oficial de download e o backend deve acompanhar a tarefa, validar a propriedade do clip e devolver apenas formatos/links autorizados. Para evitar cobranças surpresa, a UI deve mostrar que MP3+WAV juntos custam os mesmos 2 créditos externos e recolher consentimento explícito quando aplicável antes de iniciar. A operação deve ser idempotente e não aceitar URLs arbitrárias.
+
+A rota Lumi `/api/music/download` continua atualmente bloqueada com HTTP 423; esta descoberta técnica não altera a produção nem ativa o endpoint. Nenhum download real foi solicitado. Fonte: https://docs.musicapi.ai/download.
