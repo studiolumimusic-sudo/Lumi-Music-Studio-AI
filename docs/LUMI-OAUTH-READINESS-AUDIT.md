@@ -96,11 +96,11 @@ Na branch de integração foi implementada uma primeira camada funcional, ainda 
 - As rotas verificam a instalação da migration 0007 e falham fechadas quando o esquema não existe. A migration permanece não aplicada remotamente.
 - O consumo do authorization code é um `UPDATE ... WHERE consumed_at IS NULL` dentro de `D1.batch()`; todas as inserções subsequentes dependem de um marcador aleatório exclusivo gravado por esse UPDATE. Se outra troca vencer, as inserções condicionais do concorrente afetam zero linhas e nenhum token é devolvido.
 - A rotação usa a mesma estratégia de marcador para condicionar a criação do novo access token e refresh token ao consumo único do refresh anterior. A reutilização detetada revoga a família e os access tokens relacionados.
-- Os grants são obrigatórios na resolução dos access tokens e na rotação; ausência ou revogação do grant bloqueia a utilização.
+- Os grants são obrigatórios na resolução dos access tokens e na rotação; ausência ou revogação do grant bloqueia a utilização. Os scopes do token também são comparados com os scopes atualmente autorizados no grant e na configuração do cliente, para impedir que uma redução posterior de permissões deixe tokens antigos com privilégios maiores.
 
 ### Limites e validação pendente
 
-- Os testes unitários usam um D1 fake para validar fluxos, parâmetros e comportamento de vitória/perda da operação condicional. Ainda é necessária uma prova de concorrência contra D1/SQLite real ou ambiente de teste compatível antes de afirmar que a corrida foi validada em integração.
+- Os testes unitários usam um D1 fake para validar fluxos, parâmetros e comportamento de vitória/perda da operação condicional, incluindo replay de refresh. Ainda é necessária uma prova de concorrência contra D1/SQLite real ou ambiente de teste compatível antes de afirmar que a corrida foi validada em integração.
 - A rota `/api/integrations/v1/me` é o único recurso protegido por OAuth implementado até agora. Geração, estado de tarefas, biblioteca e download/importação de áudio ainda não foram ligados ao principal OAuth.
 - O consentimento tem endpoints de metadados e confirmação, mas a interface visual de consentimento do Lumi Music ainda não foi construída.
 - Não há registo de cliente de produção: o repositório do Lumi Studio, domínio e callback real continuam por confirmar.
