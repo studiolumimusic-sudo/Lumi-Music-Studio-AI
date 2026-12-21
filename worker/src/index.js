@@ -12,8 +12,10 @@ import {
   rotateOAuthRefreshToken,
   revokeOAuthToken,
   revokeOAuthGrant,
-  getOAuthClientAuthorizationDetails
+  getOAuthClientAuthorizationDetails,
+  resolveOAuthAccessToken
 } from "./oauth-service.js";
+import { parseBearerToken } from "./oauth-security.js";
 import {
   createInvitation,
   changeCustomerPassword,
@@ -335,6 +337,21 @@ export default {
     // cloud-facing operations require a short-lived signed session token.
     const accountSession = await resolveRequestAccount(suppliedCredential, env);
     const authenticated = !!accountSession;
+
+    if (url.pathname === "/api/integrations/v1/me" && request.method === "GET") {
+      if (!(await oauthSchemaReady(env))) return json({error:"A integração OAuth ainda não foi instalada."},503,origin);
+      const oauthToken = parseBearerToken(authHeader);
+      const principal = oauthToken
+        ? await resolveOAuthAccessToken(env.LUMI_DB, oauthToken, ["profile:read"])
+        : null;
+      if (!principal) return json({error:"Token OAuth inválido, expirado ou sem o scope profile:read."},401,origin);
+      return json({
+        ok:true,
+        account:{id:principal.accountId,role:principal.role},
+        client_id:principal.clientId,
+        scopes:principal.scopes
+      },200,origin);
+    }
 
     if (url.pathname === "/api/integrations/v1/oauth/authorize" && request.method === "GET") {
       if (!accountSession) return json({error:"Entre no Lumi Music antes de autorizar uma integração."},401,origin);
