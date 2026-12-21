@@ -240,3 +240,24 @@ Foi adicionada à branch `architecture/lumi-studio-music-bridge` uma página ind
 - O script da página foi incluído na verificação de sintaxe do projeto.
 
 **Limitações ainda abertas:** não existe cliente OAuth Lumi Studio ativo nem redirect URI real confirmado; a página ainda não pode completar uma ligação de produção. O fluxo depende de o domínio publicado da Lumi Music estar na origem permitida pelo Worker. A migração 0007 continua sem aplicação remota. A geração, tarefas, biblioteca e transferência via OAuth continuam por implementar.
+
+
+## 15. Verificação do projeto Lumi Studio no Cloudflare (2026-12-21)
+
+Foi feita uma leitura somente de metadados do Cloudflare Pages e uma pesquisa nos repositórios GitHub acessíveis à instalação ligada.
+
+**O que foi confirmado:**
+- Existe um projeto Pages chamado `lumi-studio`, com subdomínio `lumi-studio-12r.pages.dev`.
+- A implantação de produção consultada é um deploy manual (`ad_hoc`) na branch indicada como `main`, sem hash de commit e sem informação de repositório de origem.
+- A implantação de preview mais recente também é `ad_hoc`, identificada como `foundation-alpha`, igualmente sem hash de commit.
+- O projeto Pages consultado indica `uses_functions: false`; portanto, não há evidência nessa configuração de um backend Pages Functions ativo.
+- A pesquisa dos repositórios instalados/localizáveis encontrou o repositório Lumi Music, mas não encontrou um repositório do Lumi Studio associado à conta/instalação disponível.
+
+**Consequência técnica:**
+- Não foi possível inspecionar o código-fonte, a arquitetura da timeline, o media bin, a autenticação ou o armazenamento do Lumi Studio.
+- Não foram criados callback OAuth, armazenamento de tokens, rotas backend do Studio nem importador para a timeline. Implementá-los sem o código-fonte e sem o domínio/callback oficial seria especulativo e inseguro.
+- O domínio Pages acima é um endereço confirmado do projeto, mas ainda não foi confirmado como domínio final aprovado para o OAuth. Não registar redirect URI nem criar client secret com base apenas nessa descoberta.
+- A ligação entre aplicações permanece desativada. A API OAuth no lado Lumi Music continua em branch, e as migrations 0006/0007 não foram aplicadas remotamente.
+- Nenhuma configuração, variável, secret, migration, publicação ou recurso Cloudflare foi alterado nesta verificação.
+
+**Próximo passo técnico quando o código do Studio estiver acessível:** ligar o repositório correto à integração de trabalho, mapear a arquitetura real do editor e implementar callback server-side com PKCE, armazenamento cifrado/servidor dos tokens, refresh/revogação, importação de áudio com validação de MIME/tamanho/integridade e criação de asset real na biblioteca/timeline. Até lá, manter o PR em draft e não publicar.
