@@ -92,7 +92,7 @@ O Lumi Studio deve retomar a consulta após fechar/reabrir o projeto, sem submet
 
 Não expor URL do fornecedor, credenciais, tokens de tarefa ou links permanentes. Não criar proxy de URL arbitrária: isso gera risco de SSRF. Restringir a transferência a IDs de faixas confirmadas pela Lumi Music e a hosts/objetos aprovados.
 
-Importar primeiro o formato efetivamente disponibilizado pelo fornecedor. MP3/WAV, conversão, sample rate e bit depth só podem ser anunciados após confirmação do endpoint real e testes. A exportação MP3/WAV atual da Lumi Music continua pendente.
+Importar primeiro o formato efetivamente disponibilizado pelo fornecedor. A API Sonic já documenta MP3/M4A/WAV; a transferência para Lumi Studio ainda exige uma rota autenticada própria, validação de MIME/tamanho e armazenamento no projeto.
 
 ## 6. Segurança e privacidade
 
@@ -128,7 +128,7 @@ Explicar que a geração ocorre na Lumi Music e que conta, plano e créditos con
 ### Fase A — preparação, sem chamadas pagas
 - [x] Identificar autenticação individual, papéis, idempotência e isolamento por conta já existentes na Lumi Music.
 - [x] Identificar que o catálogo atual usa sessão Lumi Music e não oferece OAuth para aplicações externas.
-- [x] Identificar que download/exportação MP3/WAV permanece bloqueado/pendente.
+- [x] Confirmar endpoint oficial de download Sonic e implementar o fluxo de exportação na branch de trabalho (sem deploy).
 - [ ] Registar o cliente OAuth Lumi Studio e redirect URIs oficiais.
 - [ ] Confirmar repositório, domínio e backend ativos do Lumi Studio.
 
@@ -158,7 +158,7 @@ Explicar que a geração ocorre na Lumi Music e que conta, plano e créditos con
 - O projeto Cloudflare Pages chamado lumi-studio existe. A leitura do projeto mostra produção na branch main e um preview recente da branch foundation-alpha, publicado por trigger ad_hoc sem commit hash; a configuração consultada não expõe uma ligação Git nem Pages Functions. É necessário localizar/confirmar o repositório-fonte e a forma de publicação antes de integrar código.
 - O backend Lumi Music usa sessão própria e ainda não possui o servidor OAuth descrito acima.
 - A rota atual de geração é interna à Lumi Music, não uma API pública de integração.
-- Exportação final MP3/WAV continua pendente e bloqueada na rota atual.
+- O endpoint de exportação MP3/WAV foi implementado na branch `architecture/lumi-studio-music-bridge`, mas depende da aplicação da migração D1 `0006_lumi_audio_download_requests`; não foi publicado nem ativado em produção.
 - Este documento não significa que as aplicações já estejam ligadas. Define o contrato seguro para implementação quando backend e repositório Lumi Studio forem confirmados.
 
 ## 10. Decisão de arquitetura
@@ -183,4 +183,18 @@ A documentação atual do endpoint Sonic `POST /api/v1/sonic/download` confirma:
 
 **Implicação para a implementação:** não é necessário inventar conversão de áudio no browser. O adapter Sonic deve implementar a operação oficial de download e o backend deve acompanhar a tarefa, validar a propriedade do clip e devolver apenas formatos/links autorizados. Para evitar cobranças surpresa, a UI deve mostrar que MP3+WAV juntos custam os mesmos 2 créditos externos e recolher consentimento explícito quando aplicável antes de iniciar. A operação deve ser idempotente e não aceitar URLs arbitrárias.
 
-A camada adapter/registry Sonic na branch desta PR agora reconhece a operação `download`, valida `clip_id` e os formatos permitidos (mp3, m4a, wav), envia formatos em conjunto e preserva a resposta HTTP 202 como estado pendente. Foram acrescentados testes automatizados com `fetch` mockado para o pedido MP3+WAV e para rejeição de formatos inválidos. A rota pública Lumi `/api/music/download` continua bloqueada com HTTP 423: ainda faltam validação de propriedade, consentimento/cobrança idempotente, polling do estado e entrega segura dos ficheiros. Nenhum download real foi solicitado e a produção não foi alterada. Fonte: https://docs.musicapi.ai/download.
+A branch desta PR implementa a rota `POST /api/music/download` com: verificação de clip pertencente à conta para clientes; consentimento individual do Owner para os 2 créditos externos; débito único de 2 créditos Lumi para clientes; chave idempotente por conta; repetição da mesma operação após HTTP 202 sem novo débito; cache do resultado concluído; validação de HTTPS e dos formatos pedidos; devolução de ficheiros MP3/WAV. A UI oferece a ação MP3+WAV e repete a consulta a cada 25 segundos, respeitando o limite de chamadas. A migração D1 `0006_lumi_audio_download_requests` foi criada, mas ainda não foi aplicada ao banco. Os testes automatizados de sintaxe e a suíte completa passaram no GitHub Actions para o commit `ca5cf5970411f17edee445ba47851ff9f12e20a`. Nenhum download real ou chamada paga foi efetuado; não houve deploy. Para integração com Lumi Studio, será necessária uma rota OAuth dedicada que não exponha links do fornecedor diretamente.
+
+
+## 13. Estado da exportação MP3/WAV na branch de implementação
+
+- Endpoint interno: `POST /api/music/download`.
+- Clientes: 2 créditos Lumi por pedido, descontados uma única vez; a conta deve possuir o clip.
+- Owner: sem débito interno; confirmação explícita dos 2 créditos externos em cada pedido.
+- MP3 e WAV podem ser solicitados juntos por uma única chamada, pelo mesmo custo externo.
+- HTTP 202: o estado fica pendente; a repetição da mesma chave de idempotência não volta a debitar créditos.
+- HTTP 200: devolve apenas ficheiros nos formatos pedidos, com URLs HTTPS recebidos do fornecedor.
+- Falha de rede ou estado ambíguo: a operação fica bloqueada para reconciliação, sem incentivar nova cobrança.
+- Migração `cloud-worker/migrations/0006_lumi_audio_download_requests.sql` criada; aplicação no D1 e deploy permanecem pendentes de aprovação e janela de publicação.
+- A suíte `npm run check` e `npm test` passou no GitHub Actions para o commit `ca5cf5970411f17edee445ba47851ff9f12e20a`; alterações posteriores de documentação não modificam o runtime.
+- A implementação atual destina-se ao frontend Lumi Music. A futura ligação OAuth Lumi Studio deverá ter endpoint de transferência separado, autorização por escopo e validação adicional de ficheiro/projeto.
