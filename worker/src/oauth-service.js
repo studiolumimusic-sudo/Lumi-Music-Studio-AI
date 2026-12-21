@@ -29,6 +29,13 @@ function changes(result) {
   return Number(result?.meta?.changes ?? result?.changes ?? 0);
 }
 
+function constantTimeStringEqual(left, right) {
+  if (typeof left !== "string" || typeof right !== "string" || left.length !== right.length) return false;
+  let difference = 0;
+  for (let i = 0; i < left.length; i++) difference |= left.charCodeAt(i) ^ right.charCodeAt(i);
+  return difference === 0;
+}
+
 async function loadClient(db, clientId) {
   if (!isValidOAuthClientId(clientId)) return null;
   return db.prepare(
@@ -41,7 +48,7 @@ async function authenticateClient(db, clientId, clientSecret) {
   if (!client || client.status !== "active") return null;
   if (client.is_confidential === 1) {
     const suppliedHash = await hashOAuthSecret(clientSecret);
-    if (!suppliedHash || !client.client_secret_hash || suppliedHash !== client.client_secret_hash) return null;
+    if (!suppliedHash || !client.client_secret_hash || !constantTimeStringEqual(suppliedHash, client.client_secret_hash)) return null;
   }
   return client;
 }
@@ -258,7 +265,8 @@ async function revokeOAuthFamily(db, familyId, timestamp = new Date().toISOStrin
 
 export async function revokeOAuthToken(db, { clientId, clientSecret, token, now = new Date() }) {
   const client = await authenticateClient(db, clientId, clientSecret);
-  if (!client || typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+  if (!client) return { ok: false, error: "invalid_client" };
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
     // RFC 7009: invalid tokens are intentionally indistinguishable from success.
     return { ok: true };
   }
@@ -296,4 +304,27 @@ export async function resolveOAuthAccessToken(db, token, requiredScopes = [], no
     clientId: row.client_id,
     scopes
   };
+}
+
+/** Revoke the user's authorization grant for one connected client. */
+export async function revokeOAuthGrant(db, { accountId, clientId, now = new Date() }) {
+  if (!db || typeof accountId !== "string" || !accountId || !isValidOAuthClientId(clientId)) {
+    return { ok: false, error: "invalid_request" };
+  }
+  const timestamp = now.toISOString();
+  const result = await db.prepare(
+    "UPDATE lumi_oauth_grants SET revoked_at = COALESCE(revoked_at, ?), updated_at = ? WHERE account_id = ? AND client_id = ? AND revoked_at IS NULL"
+  ).bind(timestamp, timestamp, accountId, clientId).run();
+  await db.batch([
+    db.prepare(
+      "UPDATE lumi_oauth_refresh_families SET revoked_at = COALESCE(revoked_at, ?) WHERE account_id = ? AND client_id = ?"
+    ).bind(timestamp, accountId, clientId),
+    db.prepare(
+      "UPDATE lumi_oauth_refresh_tokens SET revoked_at = COALESCE(revoked_at, ?) WHERE family_id IN (SELECT family_id FROM lumi_oauth_refresh_families WHERE account_id = ? AND client_id = ?)"
+    ).bind(timestamp, accountId, clientId),
+    db.prepare(
+      "UPDATE lumi_oauth_access_tokens SET revoked_at = COALESCE(revoked_at, ?) WHERE account_id = ? AND client_id = ?"
+    ).bind(timestamp, accountId, clientId)
+  ]);
+  return { ok: true, revoked: changes(result) > 0 };
 }
