@@ -200,7 +200,7 @@ export async function rotateOAuthRefreshToken(db, {
 
   const oldHash = await hashOAuthSecret(refreshToken);
   const record = await db.prepare(
-    "SELECT t.token_hash, t.used_at, t.revoked_at, t.expires_at AS token_expires_at, f.family_id, f.account_id, f.scopes_json, f.expires_at AS family_expires_at, f.revoked_at AS family_revoked_at, g.grant_id AS grant_id, g.revoked_at AS grant_revoked_at, a.status AS account_status FROM lumi_oauth_refresh_tokens t JOIN lumi_oauth_refresh_families f ON f.family_id = t.family_id JOIN lumi_accounts a ON a.account_id = f.account_id LEFT JOIN lumi_oauth_grants g ON g.client_id = f.client_id AND g.account_id = f.account_id WHERE t.token_hash = ? AND f.client_id = ? LIMIT 1"
+    "SELECT t.token_hash, t.used_at, t.revoked_at, t.expires_at AS token_expires_at, f.family_id, f.account_id, f.scopes_json, f.expires_at AS family_expires_at, f.revoked_at AS family_revoked_at, g.grant_id AS grant_id, g.scopes_json AS grant_scopes_json, g.revoked_at AS grant_revoked_at, a.status AS account_status FROM lumi_oauth_refresh_tokens t JOIN lumi_oauth_refresh_families f ON f.family_id = t.family_id JOIN lumi_accounts a ON a.account_id = f.account_id LEFT JOIN lumi_oauth_grants g ON g.client_id = f.client_id AND g.account_id = f.account_id WHERE t.token_hash = ? AND f.client_id = ? LIMIT 1"
   ).bind(oldHash, clientId).first();
   if (!record) return { ok: false, error: "invalid_grant" };
 
@@ -218,6 +218,10 @@ export async function rotateOAuthRefreshToken(db, {
   try { scopes = normalizeOAuthScopes(JSON.parse(record.scopes_json), JSON.parse(client.allowed_scopes_json)); }
   catch { scopes = null; }
   if (!scopes) return { ok: false, error: "invalid_grant" };
+  let grantedScopes;
+  try { grantedScopes = normalizeOAuthScopes(scopes, JSON.parse(record.grant_scopes_json)); }
+  catch { grantedScopes = null; }
+  if (!grantedScopes) return { ok: false, error: "invalid_grant" };
 
   const nextAccess = randomId();
   const nextRefresh = randomId();
@@ -289,7 +293,7 @@ export async function resolveOAuthAccessToken(db, token, requiredScopes = [], no
       !Array.isArray(requiredScopes) || requiredScopes.some(scope => typeof scope !== "string")) return null;
   const hash = await hashOAuthSecret(token);
   const row = await db.prepare(
-    "SELECT t.account_id, t.client_id, t.scopes_json, t.expires_at, t.revoked_at, f.revoked_at AS family_revoked_at, g.grant_id AS grant_id, g.revoked_at AS grant_revoked_at, a.role, a.status AS account_status, c.status AS client_status FROM lumi_oauth_access_tokens t JOIN lumi_accounts a ON a.account_id = t.account_id JOIN lumi_oauth_clients c ON c.client_id = t.client_id LEFT JOIN lumi_oauth_refresh_families f ON f.family_id = t.family_id LEFT JOIN lumi_oauth_grants g ON g.client_id = t.client_id AND g.account_id = t.account_id WHERE t.token_hash = ? LIMIT 1"
+    "SELECT t.account_id, t.client_id, t.scopes_json, t.expires_at, t.revoked_at, f.revoked_at AS family_revoked_at, g.grant_id AS grant_id, g.scopes_json AS grant_scopes_json, g.revoked_at AS grant_revoked_at, a.role, a.status AS account_status, c.status AS client_status, c.allowed_scopes_json FROM lumi_oauth_access_tokens t JOIN lumi_accounts a ON a.account_id = t.account_id JOIN lumi_oauth_clients c ON c.client_id = t.client_id LEFT JOIN lumi_oauth_refresh_families f ON f.family_id = t.family_id LEFT JOIN lumi_oauth_grants g ON g.client_id = t.client_id AND g.account_id = t.account_id WHERE t.token_hash = ? LIMIT 1"
   ).bind(hash).first();
   if (!row || row.revoked_at || row.family_revoked_at || !row.grant_id || row.grant_revoked_at ||
       row.account_status !== "active" || row.client_status !== "active" ||
@@ -298,6 +302,15 @@ export async function resolveOAuthAccessToken(db, token, requiredScopes = [], no
   try { scopes = JSON.parse(row.scopes_json); }
   catch { return null; }
   if (!Array.isArray(scopes) || requiredScopes.some(scope => !scopes.includes(scope))) return null;
+  let clientScopes;
+  let grantScopes;
+  try {
+    clientScopes = normalizeOAuthScopes(scopes, JSON.parse(row.allowed_scopes_json));
+    grantScopes = normalizeOAuthScopes(scopes, JSON.parse(row.grant_scopes_json));
+  } catch {
+    return null;
+  }
+  if (!clientScopes || !grantScopes) return null;
   return {
     accountId: row.account_id,
     role: row.role,
