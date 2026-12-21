@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS lumi_oauth_authorization_codes (
   state_hash TEXT NOT NULL,
   expires_at TEXT NOT NULL,
   consumed_at TEXT,
+  consumed_by TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS idx_lumi_oauth_codes_expiry ON lumi_oauth_authorization_codes(expires_at, consumed_at);
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS lumi_oauth_access_tokens (
   client_id TEXT NOT NULL REFERENCES lumi_oauth_clients(client_id) ON DELETE CASCADE,
   account_id TEXT NOT NULL REFERENCES lumi_accounts(account_id) ON DELETE CASCADE,
   scopes_json TEXT NOT NULL,
+  family_id TEXT REFERENCES lumi_oauth_refresh_families(family_id) ON DELETE CASCADE,
   expires_at TEXT NOT NULL,
   revoked_at TEXT,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
@@ -53,6 +55,7 @@ CREATE TABLE IF NOT EXISTS lumi_oauth_refresh_tokens (
   token_hash TEXT PRIMARY KEY,
   family_id TEXT NOT NULL REFERENCES lumi_oauth_refresh_families(family_id) ON DELETE CASCADE,
   used_at TEXT,
+  consumed_by TEXT,
   revoked_at TEXT,
   expires_at TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
