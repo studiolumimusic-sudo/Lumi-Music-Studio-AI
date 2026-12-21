@@ -149,3 +149,27 @@ test("download file normalization accepts only requested HTTPS files", () => {
   }, ["mp3", "wav"]);
   assert.deepEqual(files.map(file => file.format), ["mp3", "wav"]);
 });
+
+import { getAudioDownloadRequest, isAllowedProviderFileUrl } from "../src/audio-downloads.js";
+
+test("provider file URLs require an exact configured HTTPS host", () => {
+  const hosts = ["cdn.musicapi.ai"];
+  assert.equal(isAllowedProviderFileUrl("https://cdn.musicapi.ai/audio/file.mp3",hosts),true);
+  assert.equal(isAllowedProviderFileUrl("http://cdn.musicapi.ai/file.mp3",hosts),false);
+  assert.equal(isAllowedProviderFileUrl("https://evil-cdn.musicapi.ai/file.mp3",hosts),false);
+  assert.equal(isAllowedProviderFileUrl("https://cdn.musicapi.ai.evil.test/file.mp3",hosts),false);
+  assert.equal(isAllowedProviderFileUrl("https://user@cdn.musicapi.ai/file.mp3",hosts),false);
+  assert.equal(isAllowedProviderFileUrl("https://cdn.musicapi.ai:8443/file.mp3",hosts),false);
+  assert.equal(isAllowedProviderFileUrl("https://cdn.musicapi.ai/file.mp3",[]),false);
+});
+
+test("download request lookup is bound to the OAuth account", async () => {
+  const calls=[];
+  const db={prepare(sql){return {bind(...values){calls.push({sql,values});return {first:async()=>({request_id:values[1],account_id:values[0],status:"completed"})}}}}};
+  const row=await getAudioDownloadRequest(db,{accountId:"account-a",requestId:"123e4567-e89b-12d3-a456-426614174000"});
+  assert.equal(row.account_id,"account-a");
+  assert.deepEqual(calls[0].values,["account-a","123e4567-e89b-12d3-a456-426614174000"]);
+  assert.match(calls[0].sql,/account_id = \? AND request_id = \?/);
+  assert.equal(await getAudioDownloadRequest(db,{accountId:"account-b",requestId:"invalid"}),null);
+  assert.equal(calls.length,1);
+});
