@@ -75,7 +75,7 @@ O Lumi Studio deve retomar a consulta após fechar/reabrir o projeto, sem submet
 
 - A geração acionada no Lumi Studio é contabilizada na conta Lumi Music ligada.
 - O Lumi Studio não cria uma carteira paralela nem duplica créditos.
-- Owner mantém a regra especial da Lumi Music: uma única versão/áudio por pedido e sem cobrança interna Lumi.
+- Owner e clientes seguem a mesma quantidade padrão de resultados do motor selecionado; no fluxo Sonic atual, isso significa duas músicas por pedido. Não existe regra especial de uma única saída para Owner. O Owner não paga créditos internos Lumi, mas custos externos continuam sujeitos a consentimento explícito.
 - Custos externos de fornecedor/API continuam a exigir consentimento explícito por pedido para Owner. A integração não pode contornar essa confirmação.
 - Clientes seguem os planos, créditos e quantidade de saídas efetivamente definidos no backend Lumi Music.
 - Quantidade de saídas é regra de servidor por papel/conta; nunca confiar no browser.
