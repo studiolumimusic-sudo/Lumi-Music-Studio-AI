@@ -367,7 +367,9 @@ export default {
       if (!(await oauthSchemaReady(env))) return oauthResponse({error:"A integração OAuth ainda não foi instalada."},503);
       const token = parseBearerToken(authHeader);
       const path = url.pathname;
-      const requiredScope = path === "/api/integrations/v1/music/library"
+      const requiredScope = request.method === "POST" && path === "/api/integrations/v1/music/generations"
+        ? "music:generate"
+        : path === "/api/integrations/v1/music/library"
         ? "music:library:read"
         : path.startsWith("/api/integrations/v1/music/tracks/")
           ? "music:library:read"
@@ -378,6 +380,92 @@ export default {
       if (!principal) return oauthResponse({error:"Token OAuth inválido, expirado ou sem a permissão necessária."},401);
       if (!(await allowRateLimit(env, "oauth-music:" + principal.clientId + ":" + principal.accountId))) {
         return oauthResponse({error:"Limite de consultas atingido. Aguarde e tente novamente."},429);
+      }
+      if (request.method === "POST" && path === "/api/integrations/v1/music/generations") {
+        if (!(await allowRateLimit(env, "oauth-generate:" + principal.clientId + ":" + principal.accountId))) {
+          return oauthResponse({error:"Limite de gerações atingido. Aguarde e tente novamente."},429);
+        }
+        const rawBody = await request.text();
+        if (rawBody.length > 16000) return oauthResponse({error:"Pedido demasiado grande."},413);
+        let body;
+        try { body = JSON.parse(rawBody); } catch { return oauthResponse({error:"JSON inválido."},400); }
+        const built = buildOAuthGenerationPayload(body);
+        if (!built.ok) return oauthResponse({error:"Pedido de geração inválido.",code:built.error},400);
+        const engineId = "musicapi";
+        const engine = createEngineRegistry([createMusicApiAdapter({apiKey:env.MUSICAPI_KEY})]);
+        const selectedEngine = engine.get(engineId);
+        if (!selectedEngine || selectedEngine.status !== "active" ||
+            !Number.isSafeInteger(selectedEngine.generationCost) || selectedEngine.generationCost < 0) {
+          return oauthResponse({error:"O motor musical não está disponível ou o custo não está confirmado."},503);
+        }
+        const suppliedKey = request.headers.get("Idempotency-Key") || body.idempotency_key || "";
+        if (!/^[A-Za-z0-9:_-]{8,120}$/.test(suppliedKey)) {
+          return oauthResponse({error:"Envie uma chave Idempotency-Key válida."},400);
+        }
+        const idempotencyDigest = await crypto.subtle.digest(
+          "SHA-256", new TextEncoder().encode(principal.clientId + ":" + principal.accountId + ":" + suppliedKey)
+        );
+        const idempotencyKey = "oauth:" + [...new Uint8Array(idempotencyDigest)].map(b => b.toString(16).padStart(2,"0")).join("");
+        const requestDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(built.payload)));
+        const requestHash = [...new Uint8Array(requestDigest)].map(b => b.toString(16).padStart(2,"0")).join("");
+        let customerReservation = null;
+        let ownerReservation = null;
+        if (principal.role === "customer") {
+          customerReservation = await reserveGenerationCredits(env.LUMI_DB, {
+            accountId:principal.accountId, engineId, credits:selectedEngine.generationCost, idempotencyKey
+          });
+          if (!customerReservation.ok) {
+            const insufficient = customerReservation.code === "INSUFFICIENT_LUMI_CREDITS";
+            return oauthResponse({
+              error:insufficient ? "Saldo insuficiente de créditos Lumi." : "Este pedido já foi registado ou não pode ser repetido.",
+              code:customerReservation.code
+            },insufficient ? 402 : 409);
+          }
+        } else {
+          if (body.provider_cost_consent !== true) {
+            return oauthResponse({error:"O Owner deve confirmar o custo externo do fornecedor nesta operação.",code:"OWNER_COST_APPROVAL_REQUIRED"},403);
+          }
+          ownerReservation = await reserveOwnerGenerationRequest(env.LUMI_DB, {
+            accountId:principal.accountId, engineId, idempotencyKey, requestHash
+          });
+          if (!ownerReservation.ok) return oauthResponse({
+            error:"Não foi possível reservar este pedido com segurança.",code:ownerReservation.code
+          },ownerReservation.code === "OWNER_GENERATION_LEDGER_UNAVAILABLE" ? 503 : 409);
+        }
+        const result = await engine.generate(engineId, built.payload);
+        if (!result.ok) {
+          if (customerReservation) await refundReservedGeneration(env.LUMI_DB,{
+            accountId:principal.accountId,chargeId:customerReservation.chargeId
+          });
+          if (ownerReservation) await updateOwnerGenerationRequest(env.LUMI_DB,{
+            accountId:principal.accountId,requestId:ownerReservation.requestId,status:"unknown"
+          });
+          return oauthResponse({
+            error:"Não foi possível confirmar a geração no motor musical. Consulte o histórico antes de repetir.",
+            code:result.code
+          },result.httpStatus||502);
+        }
+        const taskId = result.data?.task_id || result.data?.id || result.data?.data?.task_id;
+        if (typeof taskId !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(taskId)) {
+          if (ownerReservation) await updateOwnerGenerationRequest(env.LUMI_DB,{
+            accountId:principal.accountId,requestId:ownerReservation.requestId,status:"unknown"
+          });
+          return oauthResponse({error:"O motor respondeu sem um identificador de tarefa verificável. Não repita o pedido.",code:"TASK_ASSOCIATION_UNKNOWN"},502);
+        }
+        if (customerReservation && !(await attachGenerationTask(env.LUMI_DB,{
+          accountId:principal.accountId,chargeId:customerReservation.chargeId,taskId
+        }))) {
+          return oauthResponse({error:"A tarefa foi iniciada, mas não foi associada à conta. Não repita o pedido.",code:"TASK_ASSOCIATION_UNKNOWN"},502);
+        }
+        if (ownerReservation && !(await updateOwnerGenerationRequest(env.LUMI_DB,{
+          accountId:principal.accountId,requestId:ownerReservation.requestId,status:"pending",taskId
+        }))) {
+          await updateOwnerGenerationRequest(env.LUMI_DB,{
+            accountId:principal.accountId,requestId:ownerReservation.requestId,status:"unknown"
+          });
+          return oauthResponse({error:"A tarefa foi iniciada, mas não foi registada com segurança. Não repita o pedido.",code:"TASK_ASSOCIATION_UNKNOWN"},502);
+        }
+        return oauthResponse({ok:true,generation:{id:taskId,state:"processing",status_url:"/api/integrations/v1/music/generations/"+encodeURIComponent(taskId)}},202);
       }
       if (request.method === "GET" && path === "/api/integrations/v1/music/library") {
         try {
