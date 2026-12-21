@@ -16,7 +16,7 @@ import {
   resolveOAuthAccessToken
 } from "./oauth-service.js";
 import { parseBearerToken } from "./oauth-security.js";
-import { findOAuthTask, listOAuthLibrary, findOAuthTrack } from "./oauth-music-resources.js";
+import { findOAuthTask, listOAuthLibrary, findOAuthTrack, buildOAuthGenerationPayload } from "./oauth-music-resources.js";
 import {
   createInvitation,
   changeCustomerPassword,
@@ -517,6 +517,20 @@ export default {
           const state = ["complete","completed","success","succeeded","finished"].includes(providerState) ? "completed"
             : ["failed","error","cancelled","canceled"].includes(providerState) ? "failed"
               : ["queued","pending","processing","running"].includes(providerState) ? "processing" : "unknown";
+          if (state === "failed" && principal.role === "customer") {
+            await settleGenerationTask(env.LUMI_DB,{accountId:principal.accountId,taskId:task.task_id,failed:true});
+          }
+          if (state === "completed") {
+            if (principal.role === "customer") {
+              await settleGenerationTask(env.LUMI_DB,{accountId:principal.accountId,taskId:task.task_id,failed:false});
+            }
+            const completedAt = new Date().toISOString();
+            if (tracks.length) {
+              await env.LUMI_DB.batch(tracks.map(track => env.LUMI_DB.prepare(
+                "INSERT OR IGNORE INTO lumi_account_clips (clip_id, account_id, source_task_id, created_at) VALUES (?, ?, ?, ?)"
+              ).bind(track.id,principal.accountId,task.task_id,completedAt)));
+            }
+          }
           return oauthResponse({ok:true,generation:{id:task.task_id,state,tracks}},200);
         } catch {
           return oauthResponse({error:"Não foi possível consultar esta tarefa."},503);
