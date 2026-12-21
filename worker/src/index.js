@@ -373,7 +373,7 @@ export default {
       return json({ok:true,redirect_url:callback.href,expires_in:result.expiresIn},201,origin);
     }
 
-    const grantRevokeMatch = url.pathname.match(/^\\/api\\/integrations\\/v1\\/oauth\\/grants\\/([A-Za-z0-9_-]{16,80})$/);
+    const grantRevokeMatch = url.pathname.match(/^\/api\/integrations\/v1\/oauth\/grants\/([A-Za-z0-9_-]{16,80})$/);
     if (grantRevokeMatch && request.method === "DELETE") {
       if (!accountSession) return json({error:"Entre no Lumi Music para gerir integrações."},401,origin);
       if (!(await oauthSchemaReady(env))) return json({error:"A integração OAuth ainda não foi instalada."},503,origin);
