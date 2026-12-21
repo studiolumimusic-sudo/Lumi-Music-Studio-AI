@@ -75,10 +75,10 @@ test("authorization code is opaque, short-lived, and stores only hashes", async 
   assert.notEqual(insert.args[0], result.code);
   assert.equal(insert.args[1], "client_1234567890123456");
   assert.equal(insert.args[2], "customer-1");
-  assert.equal(insert.args[6], JSON.stringify(["music:generate", "profile:read"]));
+  assert.equal(insert.args[5], JSON.stringify(["music:generate", "profile:read"]));
   assert.match(insert.args[0], /^[a-f0-9]{64}$/);
-  assert.match(insert.args[7], /^[a-f0-9]{64}$/);
-  assert.equal(insert.args[8], "2026-12-20T12:05:00.000Z");
+  assert.match(insert.args[6], /^[a-f0-9]{64}$/);
+  assert.equal(insert.args[7], "2026-12-20T12:05:00.000Z");
 });
 
 test("authorization rejects unregistered redirect URI and scope escalation", async () => {
