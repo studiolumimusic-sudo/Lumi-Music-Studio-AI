@@ -147,5 +147,5 @@ test("download file normalization accepts only requested HTTPS files", () => {
       { format: "wav", file_url: "https://cdn.example/song.wav" }
     ]}
   }, ["mp3", "wav"]);
-  assert.deepEqual(files.map(file => file.format), ["mp3"]);
+  assert.deepEqual(files.map(file => file.format), ["mp3", "wav"]);
 });
