@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createOAuthAuthorizationCode, exchangeOAuthAuthorizationCode,
-  rotateOAuthRefreshToken
+  rotateOAuthRefreshToken, resolveOAuthAccessToken
 } from "../src/oauth-service.js";
 import { createOAuthSecret, hashOAuthSecret, createPkceChallenge } from "../src/oauth-security.js";
 
@@ -248,4 +248,67 @@ test("refresh rotation conditions replacement token on successful one-time consu
   assert.match(result.refreshToken,/^[A-Za-z0-9_-]{43}$/);
   assert.ok(batches[0][0].includes("used_at IS NULL"));
   assert.ok(batches[0][2].includes("old.consumed_by = ?"));
+});
+
+test("refresh-token reuse revokes the whole family", async () => {
+  const refreshToken = createOAuthSecret();
+  const refreshHash = await hashOAuthSecret(refreshToken);
+  const batchSql = [];
+  const db = {
+    prepare(sql) {
+      return {
+        sql, bind() { return this; },
+        async first() {
+          if (sql.includes("FROM lumi_oauth_clients")) return tokenClient();
+          if (sql.includes("FROM lumi_oauth_refresh_tokens t")) {
+            return {
+              token_hash:refreshHash, used_at:"2026-12-21T11:59:00.000Z",
+              revoked_at:null, token_expires_at:"2027-01-20T12:00:00.000Z",
+              family_id:"family-1", account_id:"customer-1",
+              scopes_json:JSON.stringify(["profile:read"]),
+              family_expires_at:"2027-01-20T12:00:00.000Z",
+              family_revoked_at:null, grant_id:"grant-1",
+              grant_revoked_at:null, account_status:"active"
+            };
+          }
+          return null;
+        }
+      };
+    },
+    async batch(statements) {
+      batchSql.push(...statements.map(statement => statement.sql));
+      return statements.map(() => ({meta:{changes:1}}));
+    }
+  };
+  const result = await rotateOAuthRefreshToken(db,{
+    clientId:"client_1234567890123456",
+    refreshToken,
+    now:new Date("2026-12-21T12:00:00.000Z")
+  });
+  assert.deepEqual(result,{ok:false,error:"invalid_grant"});
+  assert.ok(batchSql.some(sql => sql.includes("UPDATE lumi_oauth_refresh_families")));
+  assert.ok(batchSql.some(sql => sql.includes("UPDATE lumi_oauth_access_tokens")));
+});
+
+test("access token resolution fails closed when its grant is missing", async () => {
+  const token = createOAuthSecret();
+  const db = {
+    prepare(sql) {
+      return {
+        sql, bind() { return this; },
+        async first() {
+          return {
+            account_id:"customer-1", client_id:"client_1234567890123456",
+            scopes_json:JSON.stringify(["profile:read"]),
+            expires_at:"2027-01-01T00:00:00.000Z",
+            revoked_at:null, family_revoked_at:null, grant_id:null,
+            grant_revoked_at:null, role:"customer", account_status:"active",
+            client_status:"active"
+          };
+        }
+      };
+    }
+  };
+  const result = await resolveOAuthAccessToken(db,token,["profile:read"],new Date("2026-12-21T12:00:00.000Z"));
+  assert.equal(result,null);
 });
