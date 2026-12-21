@@ -200,6 +200,18 @@ A branch desta PR implementa a rota `POST /api/music/download` com: verificaçã
 - A implementação atual destina-se ao frontend Lumi Music. A futura ligação OAuth Lumi Studio deverá ter endpoint de transferência separado, autorização por escopo e validação adicional de ficheiro/projeto.
 
 
+## 13. Recursos OAuth de leitura — primeira etapa (2026-12-21)
+
+Foram implementados na branch endpoints backend-to-backend com scopes específicos:
+- GET `/api/integrations/v1/music/library` — lista apenas clips associados à conta autorizada.
+- GET `/api/integrations/v1/music/tracks/{id}` — consulta metadados mínimos de uma faixa que pertença à conta.
+- GET `/api/integrations/v1/music/generations/{id}` — consulta tarefas existentes apenas quando o ID está associado à conta; Owner e cliente usam tabelas de propriedade separadas.
+- As rotas rejeitam chamadas com Origin de browser, validam token, grant, cliente e scope em cada pedido, aplicam rate limit e respondem sem cache.
+- Não devolvem URLs do fornecedor nem aceitam IDs de conta, papel ou privilégios enviados no body.
+- Foram adicionados testes unitários para isolamento por conta, papel, validação de identificadores e limite da listagem.
+
+**Ainda não implementado:** POST de geração via OAuth, transferência/download OAuth e associação automática dos resultados do Owner à biblioteca. Nenhuma chamada paga foi executada e nenhum deploy/migration remota foi feito.
+
 ## 13. Implementação OAuth em branch (2026-12-21)
 
 Foi adicionada à branch `architecture/lumi-studio-music-bridge` uma página independente de autorização:
