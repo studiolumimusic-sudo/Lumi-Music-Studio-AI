@@ -1,6 +1,12 @@
 import { createEngineRegistry } from "./engines/registry.js";
 import { createMusicApiAdapter } from "./engines/musicapi.js";
 import {
+  reserveAudioDownload,
+  updateAudioDownloadRequest,
+  refundAudioDownload,
+  normalizeDownloadFiles
+} from "./audio-downloads.js";
+import {
   createInvitation,
   changeCustomerPassword,
   revokeOtherAccountSessions,
@@ -92,6 +98,18 @@ async function ownerSessionSchemaReady(env) {
     const row = await env.LUMI_DB.prepare(
       "SELECT 1 AS ready FROM lumi_schema_migrations WHERE version = ? LIMIT 1"
     ).bind("0003_owner_session_auth_version").first();
+    return !!row;
+  } catch {
+    return false;
+  }
+}
+
+async function audioDownloadSchemaReady(env) {
+  if (!env.LUMI_DB) return false;
+  try {
+    const row = await env.LUMI_DB.prepare(
+      "SELECT 1 AS ready FROM lumi_schema_migrations WHERE version = ? LIMIT 1"
+    ).bind("0006_lumi_audio_download_requests").first();
     return !!row;
   } catch {
     return false;
@@ -361,15 +379,157 @@ export default {
     }
 
     // Customers read only their own Lumi ledger; Owner may perform a read-only
-    // provider balance lookup. This endpoint never starts a paid operation.
-    const pausedAudioAction = url.pathname.match(/^\/api\/music\/(download|wav)$/);
-    if (pausedAudioAction && request.method === "POST") {
-      return json({error:"As exportações finais do fornecedor estão reservadas para a última etapa.",code:"FINAL_EXPORTS_DEFERRED"},423,origin);
-    }
+    // provider balance lookup. Paid download handling is implemented below the engine registry.
 
     const engines = createEngineRegistry([
       createMusicApiAdapter({ apiKey: env.MUSICAPI_KEY })
     ]);
+    // Provider downloads are account-scoped and idempotent. A 202 retry reuses
+    // the same reservation; customers are charged 2 Lumi credits once, Owner
+    // requires explicit per-operation provider-cost consent.
+    if (url.pathname === "/api/music/download" && request.method === "POST") {
+      if (!(await audioDownloadSchemaReady(env))) {
+        return json({error:"O registo seguro de exportações ainda não foi instalado.",code:"AUDIO_DOWNLOAD_LEDGER_UNAVAILABLE"},503,origin);
+      }
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const rateKey = "download:" + accountSession.id;
+      if (!(await allowRateLimit(env, rateKey))) {
+        return json({error:"Limite de exportações atingido. Aguarde um pouco e tente novamente."},429,origin);
+      }
+      const rawBody = await request.text();
+      if (rawBody.length > 3000) return json({error:"Pedido de exportação demasiado grande."},413,origin);
+      let body;
+      try { body = JSON.parse(rawBody); }
+      catch { return json({error:"Envie um JSON válido."},400,origin); }
+      if (!body || typeof body !== "object" || Array.isArray(body)) {
+        return json({error:"O conteúdo enviado deve ser um objeto JSON."},400,origin);
+      }
+      const clipId = typeof body.clip_id === "string" ? body.clip_id.trim() : "";
+      const formats = Array.isArray(body.formats) ? [...body.formats] : [];
+      if (!/^[A-Za-z0-9_-]{8,128}$/.test(clipId) ||
+          formats.length < 1 || formats.length > 3 ||
+          formats.some(format => !["mp3","m4a","wav"].includes(format)) ||
+          new Set(formats).size !== formats.length) {
+        return json({error:"Identificador ou formato de áudio inválido.",code:"INVALID_AUDIO_DOWNLOAD_REQUEST"},400,origin);
+      }
+      formats.sort();
+      if (accountSession.role === "customer") {
+        let ownedClip = null;
+        try {
+          ownedClip = await env.LUMI_DB.prepare(
+            "SELECT clip_id FROM lumi_account_clips WHERE account_id = ? AND clip_id = ? LIMIT 1"
+          ).bind(accountSession.id,clipId).first();
+        } catch {
+          return json({error:"A verificação de propriedade do áudio ainda não está disponível."},503,origin);
+        }
+        if (!ownedClip) return json({error:"Esta música não pertence a esta conta ou ainda não foi sincronizada."},404,origin);
+      } else if (body.provider_cost_consent !== true) {
+        return json({error:"Confirme explicitamente o custo de 2 créditos do fornecedor antes de exportar.",code:"OWNER_COST_APPROVAL_REQUIRED"},403,origin);
+      }
+
+      const engineId = typeof body.engine_id === "string" && body.engine_id.trim()
+        ? body.engine_id.trim()
+        : "musicapi";
+      const selectedEngine = engines.get(engineId);
+      if (!selectedEngine || selectedEngine.status !== "active" ||
+          !selectedEngine.capabilities.includes("download")) {
+        return json({error:"A exportação não está disponível neste motor.",code:"ENGINE_NOT_AVAILABLE"},400,origin);
+      }
+      const idempotencyKey = request.headers.get("Idempotency-Key") || body.idempotency_key || "";
+      const requestBytes = new TextEncoder().encode(JSON.stringify({engineId,clipId,formats}));
+      const requestDigest = await crypto.subtle.digest("SHA-256",requestBytes);
+      const requestHash = Array.from(new Uint8Array(requestDigest),byte => byte.toString(16).padStart(2,"0")).join("");
+      const reservation = await reserveAudioDownload(env.LUMI_DB,{
+        accountId:accountSession.id,
+        role:accountSession.role,
+        engineId,
+        clipId,
+        formats,
+        idempotencyKey,
+        requestHash
+      });
+      if (!reservation.ok) {
+        const insufficient = reservation.code === "INSUFFICIENT_LUMI_CREDITS";
+        const unavailable = reservation.code === "AUDIO_DOWNLOAD_LEDGER_UNAVAILABLE";
+        const conflict = [
+          "IDEMPOTENCY_KEY_CONFLICT",
+          "AUDIO_DOWNLOAD_ALREADY_IN_PROGRESS",
+          "AUDIO_DOWNLOAD_RESULT_UNKNOWN",
+          "AUDIO_DOWNLOAD_RESULT_UNAVAILABLE"
+        ].includes(reservation.code);
+        return json({
+          error: insufficient
+            ? "Saldo insuficiente: esta exportação custa 2 créditos Lumi."
+            : unavailable
+              ? "O registo seguro de exportações está indisponível."
+              : "Este pedido já foi iniciado ou não pode ser repetido com estes dados.",
+          code: reservation.code
+        }, insufficient ? 402 : unavailable ? 503 : conflict ? 409 : 400, origin);
+      }
+      if (reservation.completed) {
+        return json({ok:true,files:reservation.response.files,cached:true},200,origin);
+      }
+
+      const result = await engines.processAudio(engineId,"download",{clip_id:clipId,formats});
+      if (!result.ok) {
+        if (result.code === "PROVIDER_CONNECTION_FAILED") {
+          await updateAudioDownloadRequest(env.LUMI_DB,{
+            requestId:reservation.requestId,accountId:accountSession.id,status:"unknown"
+          });
+          return json({
+            error:"Não foi possível confirmar se o fornecedor recebeu o pedido. A reserva foi mantida por segurança; não repita a operação.",
+            code:"PROVIDER_RESULT_UNKNOWN"
+          },502,origin);
+        }
+        if (accountSession.role === "customer") {
+          await refundAudioDownload(env.LUMI_DB,{
+            accountId:accountSession.id,requestId:reservation.requestId,idempotencyKey
+          });
+        }
+        await updateAudioDownloadRequest(env.LUMI_DB,{
+          requestId:reservation.requestId,accountId:accountSession.id,status:"failed"
+        });
+        return json({
+          error:result.code === "PROVIDER_RATE_LIMITED"
+            ? "O fornecedor está temporariamente limitado. A reserva de créditos foi devolvida."
+            : "O fornecedor recusou a exportação. A reserva de créditos foi devolvida.",
+          code:result.code
+        },result.httpStatus||502,origin);
+      }
+
+      if (result.pending || result.httpStatus === 202) {
+        const saved = await updateAudioDownloadRequest(env.LUMI_DB,{
+          requestId:reservation.requestId,accountId:accountSession.id,status:"pending"
+        });
+        if (!saved) {
+          await updateAudioDownloadRequest(env.LUMI_DB,{
+            requestId:reservation.requestId,accountId:accountSession.id,status:"unknown"
+          });
+          return json({error:"O fornecedor está a preparar o ficheiro, mas o estado não pôde ser guardado. Não repita com outra chave.",code:"AUDIO_DOWNLOAD_STATE_UNKNOWN"},502,origin);
+        }
+        return json({ok:true,pending:true},202,origin);
+      }
+
+      const files = normalizeDownloadFiles(result.data,formats);
+      if (!files.length || files.length !== formats.length) {
+        await updateAudioDownloadRequest(env.LUMI_DB,{
+          requestId:reservation.requestId,accountId:accountSession.id,status:"unknown"
+        });
+        return json({
+          error:"O fornecedor concluiu a exportação sem devolver todos os ficheiros solicitados. A operação foi preservada para verificação.",
+          code:"AUDIO_DOWNLOAD_RESULT_UNKNOWN"
+        },502,origin);
+      }
+      const responsePayload = {files};
+      const completed = await updateAudioDownloadRequest(env.LUMI_DB,{
+        requestId:reservation.requestId,accountId:accountSession.id,status:"completed",response:responsePayload
+      });
+      if (!completed) {
+        return json({error:"O ficheiro foi preparado, mas não foi possível guardar o resultado com segurança.",code:"AUDIO_DOWNLOAD_RESULT_UNKNOWN"},502,origin);
+      }
+      return json({ok:true,files},200,origin);
+    }
+
     // Read-only catalog exposes capabilities, never credentials or adapter internals.
     if (url.pathname === "/api/music/engines" && request.method === "GET") {
       return json({ ok: true, engines: engines.list() }, 200, origin);
