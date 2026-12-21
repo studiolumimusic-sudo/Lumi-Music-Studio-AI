@@ -4,7 +4,9 @@ import {
   reserveAudioDownload,
   updateAudioDownloadRequest,
   refundAudioDownload,
-  normalizeDownloadFiles
+  normalizeDownloadFiles,
+  getAudioDownloadRequest,
+  isAllowedProviderFileUrl
 } from "./audio-downloads.js";
 import {
   createOAuthAuthorizationCode,
@@ -367,13 +369,17 @@ export default {
       if (!(await oauthSchemaReady(env))) return oauthResponse({error:"A integração OAuth ainda não foi instalada."},503);
       const token = parseBearerToken(authHeader);
       const path = url.pathname;
+      const isOAuthDownloadSubmit = request.method === "POST" && /^\/api\/integrations\/v1\/music\/tracks\/[A-Za-z0-9_-]{8,128}\/download$/.test(path);
+      const isOAuthDownloadFile = request.method === "GET" && /^\/api\/integrations\/v1\/music\/downloads\/[0-9a-f-]{36}\/(mp3|m4a|wav)$/i.test(path);
       const requiredScope = request.method === "POST" && path === "/api/integrations/v1/music/generations"
         ? "music:generate"
-        : path === "/api/integrations/v1/music/library"
-        ? "music:library:read"
-        : path.startsWith("/api/integrations/v1/music/tracks/")
-          ? "music:library:read"
-          : "music:tasks:read";
+        : isOAuthDownloadSubmit || isOAuthDownloadFile
+          ? "music:download"
+          : path === "/api/integrations/v1/music/library"
+            ? "music:library:read"
+            : path.startsWith("/api/integrations/v1/music/tracks/")
+              ? "music:library:read"
+              : "music:tasks:read";
       const principal = token
         ? await resolveOAuthAccessToken(env.LUMI_DB, token, [requiredScope])
         : null;
@@ -466,6 +472,119 @@ export default {
           return oauthResponse({error:"A tarefa foi iniciada, mas não foi registada com segurança. Não repita o pedido.",code:"TASK_ASSOCIATION_UNKNOWN"},502);
         }
         return oauthResponse({ok:true,generation:{id:taskId,state:"processing",status_url:"/api/integrations/v1/music/generations/"+encodeURIComponent(taskId)}},202);
+      }
+      if (isOAuthDownloadSubmit) {
+        if (!(await audioDownloadSchemaReady(env))) {
+          return oauthResponse({error:"O registo seguro de exportações ainda não foi instalado."},503);
+        }
+        if (!(await allowRateLimit(env,"oauth-download:"+principal.clientId+":"+principal.accountId))) {
+          return oauthResponse({error:"Limite de exportações atingido."},429);
+        }
+        const match=path.match(/^\/api\/integrations\/v1\/music\/tracks\/([A-Za-z0-9_-]{8,128})\/download$/);
+        const clipId=match?.[1]||"";
+        const track=await findOAuthTrack(env.LUMI_DB,{accountId:principal.accountId,clipId});
+        if (!track) return oauthResponse({error:"Esta faixa não pertence à biblioteca autorizada."},404);
+        const rawBody=await request.text();
+        if (rawBody.length>3000) return oauthResponse({error:"Pedido de exportação demasiado grande."},413);
+        let body;
+        try { body=rawBody ? JSON.parse(rawBody) : {}; } catch { return oauthResponse({error:"JSON inválido."},400); }
+        if (!body || typeof body!=="object" || Array.isArray(body)) return oauthResponse({error:"Pedido inválido."},400);
+        const formats=Array.isArray(body.formats)?[...body.formats]:["mp3"];
+        if (formats.length<1 || formats.length>3 || formats.some(f=>!["mp3","m4a","wav"].includes(f)) || new Set(formats).size!==formats.length) {
+          return oauthResponse({error:"Formato de áudio inválido."},400);
+        }
+        formats.sort();
+        if (principal.role==="owner" && body.provider_cost_consent!==true) {
+          return oauthResponse({error:"O Owner deve confirmar o custo externo do fornecedor nesta exportação.",code:"OWNER_COST_APPROVAL_REQUIRED"},403);
+        }
+        const engineId="musicapi";
+        const selectedEngine=engines.get(engineId);
+        if (!selectedEngine || selectedEngine.status!=="active" || !selectedEngine.capabilities.includes("download")) {
+          return oauthResponse({error:"A exportação não está disponível."},503);
+        }
+        const suppliedKey=request.headers.get("Idempotency-Key")||body.idempotency_key||"";
+        if (!/^[A-Za-z0-9:_-]{8,120}$/.test(suppliedKey)) return oauthResponse({error:"Envie uma chave Idempotency-Key válida."},400);
+        const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(principal.clientId+":"+principal.accountId+":"+suppliedKey));
+        const idempotencyKey="oauth:"+[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+        const hashBytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify({engineId,clipId,formats})));
+        const requestHash=[...new Uint8Array(hashBytes)].map(b=>b.toString(16).padStart(2,"0")).join("");
+        const reservation=await reserveAudioDownload(env.LUMI_DB,{
+          accountId:principal.accountId,role:principal.role,engineId,clipId,formats,idempotencyKey,requestHash
+        });
+        if (!reservation.ok) {
+          const insufficient=reservation.code==="INSUFFICIENT_LUMI_CREDITS";
+          const unavailable=reservation.code==="AUDIO_DOWNLOAD_LEDGER_UNAVAILABLE";
+          const conflict=["IDEMPOTENCY_KEY_CONFLICT","AUDIO_DOWNLOAD_ALREADY_IN_PROGRESS","AUDIO_DOWNLOAD_RESULT_UNKNOWN","AUDIO_DOWNLOAD_RESULT_UNAVAILABLE"].includes(reservation.code);
+          return oauthResponse({error:insufficient?"Saldo insuficiente de créditos Lumi.":"Não foi possível iniciar esta exportação.",code:reservation.code},insufficient?402:unavailable?503:conflict?409:400);
+        }
+        let files=reservation.completed?reservation.response?.files:null;
+        if (!files) {
+          const result=await engines.processAudio(engineId,"download",{clip_id:clipId,formats});
+          if (!result.ok) {
+            if (result.code==="PROVIDER_CONNECTION_FAILED") {
+              await updateAudioDownloadRequest(env.LUMI_DB,{requestId:reservation.requestId,accountId:principal.accountId,status:"unknown"});
+              return oauthResponse({error:"Não foi possível confirmar a resposta do fornecedor. Não repita com outra chave.",code:"PROVIDER_RESULT_UNKNOWN"},502);
+            }
+            if (principal.role==="customer") {
+              const refunded=await refundAudioDownload(env.LUMI_DB,{accountId:principal.accountId,requestId:reservation.requestId,idempotencyKey});
+              if (!refunded) {
+                await updateAudioDownloadRequest(env.LUMI_DB,{requestId:reservation.requestId,accountId:principal.accountId,status:"unknown"});
+                return oauthResponse({error:"Não foi possível confirmar o reembolso. Não repita a operação.",code:"AUDIO_DOWNLOAD_REFUND_UNKNOWN"},503);
+              }
+            }
+            await updateAudioDownloadRequest(env.LUMI_DB,{requestId:reservation.requestId,accountId:principal.accountId,status:"failed"});
+            return oauthResponse({error:"O fornecedor recusou a exportação.",code:result.code},result.httpStatus||502);
+          }
+          if (result.pending || result.httpStatus===202) {
+            const saved=await updateAudioDownloadRequest(env.LUMI_DB,{requestId:reservation.requestId,accountId:principal.accountId,status:"pending"});
+            if (!saved) {
+              await updateAudioDownloadRequest(env.LUMI_DB,{requestId:reservation.requestId,accountId:principal.accountId,status:"unknown"});
+              return oauthResponse({error:"O fornecedor prepara o ficheiro, mas o estado não foi confirmado. Não repita com outra chave.",code:"AUDIO_DOWNLOAD_STATE_UNKNOWN"},502);
+            }
+            return oauthResponse({ok:true,pending:true,request_id:reservation.requestId,retry_after_seconds:20},202);
+          }
+          files=normalizeDownloadFiles(result.data,formats);
+          if (!files.length || files.length!==formats.length) {
+            await updateAudioDownloadRequest(env.LUMI_DB,{requestId:reservation.requestId,accountId:principal.accountId,status:"unknown"});
+            return oauthResponse({error:"O fornecedor não devolveu todos os ficheiros solicitados.",code:"AUDIO_DOWNLOAD_RESULT_UNKNOWN"},502);
+          }
+          const saved=await updateAudioDownloadRequest(env.LUMI_DB,{requestId:reservation.requestId,accountId:principal.accountId,status:"completed",response:{files}});
+          if (!saved) return oauthResponse({error:"O resultado foi criado, mas não foi guardado com segurança.",code:"AUDIO_DOWNLOAD_RESULT_UNKNOWN"},502);
+        }
+        return oauthResponse({ok:true,pending:false,request_id:reservation.requestId,files:files.map(file=>({
+          format:file.format,download_url:"/api/integrations/v1/music/downloads/"+reservation.requestId+"/"+file.format
+        }))},200);
+      }
+      if (isOAuthDownloadFile) {
+        const match=path.match(/^\/api\/integrations\/v1\/music\/downloads\/([0-9a-f-]{36})\/(mp3|m4a|wav)$/i);
+        const requestId=match?.[1]||"", format=match?.[2]||"";
+        const row=await getAudioDownloadRequest(env.LUMI_DB,{accountId:principal.accountId,requestId});
+        if (!row || row.status!=="completed") return oauthResponse({error:"Ficheiro não encontrado ou ainda não concluído."},404);
+        let stored;
+        try { stored=JSON.parse(row.response_json||"null"); } catch {}
+        const file=Array.isArray(stored?.files)?stored.files.find(item=>item?.format===format):null;
+        const allowedHosts=(env.MUSICAPI_CDN_HOSTS||"").split(",").map(host=>host.trim().toLowerCase()).filter(Boolean);
+        if (!file || !isAllowedProviderFileUrl(file.file_url,allowedHosts)) {
+          return oauthResponse({error:"A origem CDN do ficheiro não está autorizada na configuração do servidor."},503);
+        }
+        let upstream;
+        try { upstream=await fetch(file.file_url,{method:"GET",redirect:"manual"}); }
+        catch { return oauthResponse({error:"Não foi possível transferir o ficheiro do fornecedor."},502); }
+        if (upstream.status!==200 || !upstream.body) {
+          try { await upstream.body?.cancel(); } catch {}
+          return oauthResponse({error:"O fornecedor não disponibilizou o ficheiro solicitado."},502);
+        }
+        const mime={mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav"}[format];
+        const headers=new Headers({
+          "Content-Type":mime,
+          "Content-Disposition":'attachment; filename="lumi-'+row.clip_id+'.'+format+'"',
+          "Cache-Control":"private, no-store",
+          "X-Content-Type-Options":"nosniff",
+          "Content-Security-Policy":"default-src 'none'"
+        });
+        const length=upstream.headers.get("Content-Length");
+        if (length && /^[0-9]{1,12}$/.test(length)) headers.set("Content-Length",length);
+        return new Response(upstream.body,{status:200,headers});
       }
       if (request.method === "GET" && path === "/api/integrations/v1/music/library") {
         try {
