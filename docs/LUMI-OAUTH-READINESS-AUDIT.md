@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-20  
 **Escopo:** leitura estática do Worker e das migrações na branch `architecture/lumi-studio-music-bridge`.  
-**Estado:** auditoria concluída; implementação OAuth ainda não iniciada. Nenhuma alteração de produção foi feita.
+**Estado:** auditoria concluída; fundação criptográfica e esquema OAuth adicionados na branch. Endpoints e fluxo de autorização ainda não implementados. Nenhuma alteração de produção foi feita.
 
 ## Resultado
 
@@ -76,11 +76,11 @@ Depois de confirmar os dados acima, implementar em branch/PR:
 
 Após a auditoria, foi adicionada à mesma branch uma fundação técnica reutilizável, sem ativar cliente externo:
 
-- `worker/src/oauth-security.js`: geração de segredos opacos de 256 bits, validação estrita de client IDs, normalização de scopes permitidos, comparação exata de redirect URIs HTTPS, geração/verificação de PKCE S256, hash SHA-256 de segredos e parser estrito de Bearer token.
+- `worker/src/oauth-security.js`: geração de segredos opacos de 256 bits, validação estrita de client IDs, normalização de scopes permitidos, comparação literal de redirect URIs HTTPS já canonicalizadas, geração/verificação de PKCE S256, hash SHA-256 de segredos e parser estrito de Bearer token.
 - `cloud-worker/migrations/0007_lumi_oauth_foundation.sql`: esquema aditivo para clientes OAuth, códigos de autorização, access tokens, famílias/refresh tokens e concessões/revogação.
 - `worker/test/oauth-security.test.js`: testes unitários das primitivas acima.
 - `package.json`: o verificador de sintaxe inclui agora o novo módulo.
 
 **Importante:** isto ainda não é um servidor OAuth funcional. As rotas authorize/token/revoke, consentimento, consumo atómico de códigos, rotação e deteção de replay de refresh tokens, middleware de scopes e endpoints de música ainda não foram implementados. A migration 0007 não foi aplicada a nenhum banco. Não foi criado cliente OAuth, client secret ou redirect URI.
 
-O commit mais recente desta etapa é `a1bb90d5472ce1701466f3d5b3dbe884ddded89e`. No momento da verificação, o GitHub ainda não apresentava execuções de workflow nem status associados a esse commit; portanto, não declarar os novos testes aprovados até uma execução real do CI.
+A validação inicial identificou um defeito na expressão regular Base64URL: 118 testes passaram e 4 falharam. O defeito foi corrigido. No commit `bb261a9606874420efb200213d34dce169e916d0`, o workflow `Lumi quality checks` concluiu com sucesso: verificação de sintaxe e 122 testes passaram. O teste de segurança contra API implantada foi ignorado pelo workflow; não houve teste de integração OAuth real.
