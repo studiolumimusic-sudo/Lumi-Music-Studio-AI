@@ -27,6 +27,8 @@ function sqliteD1() {
     prepare(sql) {
       let values = [];
       return {
+        sql,
+        get values() { return values; },
         bind(...args) { values = args; return this; },
         async first() {
           return sqlite.prepare(sql).get(...values) ?? null;
