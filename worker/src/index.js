@@ -149,6 +149,25 @@ function oauthResponse(data, status = 200) {
   });
 }
 
+function oauthClientCredentials(request, body) {
+  const authorization = request.headers.get("Authorization") || "";
+  if (authorization.startsWith("Basic ")) {
+    try {
+      const decoded = atob(authorization.slice(6));
+      const separator = decoded.indexOf(":");
+      if (separator <= 0) return null;
+      const clientId = decoded.slice(0, separator);
+      const clientSecret = decoded.slice(separator + 1);
+      if (body.client_id && body.client_id !== clientId) return null;
+      return { clientId, clientSecret };
+    } catch {
+      return null;
+    }
+  }
+  if (typeof body.client_id !== "string" || typeof body.client_secret !== "string") return null;
+  return { clientId:body.client_id, clientSecret:body.client_secret };
+}
+
 async function accountSchemaReady(env) {
   if (!env.LUMI_DB) return false;
   try {
@@ -201,12 +220,14 @@ export default {
       } catch {
         return oauthResponse({error:"Parâmetros OAuth inválidos."},400);
       }
+      const credentials = oauthClientCredentials(request, body);
+      if (!credentials) return oauthResponse({error:"invalid_client"},401);
       if (url.pathname.endsWith("/token")) {
         let result;
         if (body.grant_type === "authorization_code") {
           result = await exchangeOAuthAuthorizationCode(env.LUMI_DB, {
-            clientId: body.client_id,
-            clientSecret: body.client_secret,
+            clientId: credentials.clientId,
+            clientSecret: credentials.clientSecret,
             code: body.code,
             redirectUri: body.redirect_uri,
             codeVerifier: body.code_verifier
@@ -233,8 +254,8 @@ export default {
         },200);
       }
       const revoked = await revokeOAuthToken(env.LUMI_DB, {
-        clientId:body.client_id,
-        clientSecret:body.client_secret,
+        clientId:credentials.clientId,
+        clientSecret:credentials.clientSecret,
         token:body.token
       });
       return revoked.ok
