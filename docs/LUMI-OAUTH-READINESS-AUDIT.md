@@ -71,3 +71,16 @@ Depois de confirmar os dados acima, implementar em branch/PR:
 - Não foram alteradas configurações Cloudflare, secrets, domínios ou deployments.
 - Não foi feita geração ou transferência de áudio paga.
 - Esta auditoria não altera a regra existente: o fluxo Sonic padrão continua a produzir duas músicas por pedido, inclusive para Owner.
+
+## Atualização de implementação — fundação isolada
+
+Após a auditoria, foi adicionada à mesma branch uma fundação técnica reutilizável, sem ativar cliente externo:
+
+- `worker/src/oauth-security.js`: geração de segredos opacos de 256 bits, validação estrita de client IDs, normalização de scopes permitidos, comparação exata de redirect URIs HTTPS, geração/verificação de PKCE S256, hash SHA-256 de segredos e parser estrito de Bearer token.
+- `cloud-worker/migrations/0007_lumi_oauth_foundation.sql`: esquema aditivo para clientes OAuth, códigos de autorização, access tokens, famílias/refresh tokens e concessões/revogação.
+- `worker/test/oauth-security.test.js`: testes unitários das primitivas acima.
+- `package.json`: o verificador de sintaxe inclui agora o novo módulo.
+
+**Importante:** isto ainda não é um servidor OAuth funcional. As rotas authorize/token/revoke, consentimento, consumo atómico de códigos, rotação e deteção de replay de refresh tokens, middleware de scopes e endpoints de música ainda não foram implementados. A migration 0007 não foi aplicada a nenhum banco. Não foi criado cliente OAuth, client secret ou redirect URI.
+
+O commit mais recente desta etapa é `a1bb90d5472ce1701466f3d5b3dbe884ddded89e`. No momento da verificação, o GitHub ainda não apresentava execuções de workflow nem status associados a esse commit; portanto, não declarar os novos testes aprovados até uma execução real do CI.
