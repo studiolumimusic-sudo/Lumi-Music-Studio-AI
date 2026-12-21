@@ -519,7 +519,7 @@ function mockCustomerDb({ balance = 100, reservationChanges = 1, ownedClip = tru
   };
 }
 
-test("final audio downloads remain deferred before any provider request", async () => {
+test("audio downloads fail closed until the new D1 migration is installed", async () => {
   const token = await makeSessionToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -537,8 +537,8 @@ test("final audio downloads remain deferred before any provider request", async 
       }),
       { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb, MUSICAPI_KEY: "test-only-key" }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "FINAL_EXPORTS_DEFERRED");
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "AUDIO_DOWNLOAD_LEDGER_UNAVAILABLE");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
