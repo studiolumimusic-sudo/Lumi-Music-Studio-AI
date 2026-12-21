@@ -498,7 +498,8 @@ export default {
           return oauthResponse({error:"O Owner deve confirmar o custo externo do fornecedor nesta exportação.",code:"OWNER_COST_APPROVAL_REQUIRED"},403);
         }
         const engineId="musicapi";
-        const selectedEngine=engines.get(engineId);
+        const oauthDownloadEngines=createEngineRegistry([createMusicApiAdapter({apiKey:env.MUSICAPI_KEY})]);
+        const selectedEngine=oauthDownloadEngines.get(engineId);
         if (!selectedEngine || selectedEngine.status!=="active" || !selectedEngine.capabilities.includes("download")) {
           return oauthResponse({error:"A exportação não está disponível."},503);
         }
@@ -519,7 +520,7 @@ export default {
         }
         let files=reservation.completed?reservation.response?.files:null;
         if (!files) {
-          const result=await engines.processAudio(engineId,"download",{clip_id:clipId,formats});
+          const result=await oauthDownloadEngines.processAudio(engineId,"download",{clip_id:clipId,formats});
           if (!result.ok) {
             if (result.code==="PROVIDER_CONNECTION_FAILED") {
               await updateAudioDownloadRequest(env.LUMI_DB,{requestId:reservation.requestId,accountId:principal.accountId,status:"unknown"});
