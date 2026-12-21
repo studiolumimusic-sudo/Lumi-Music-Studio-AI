@@ -7,6 +7,14 @@ import {
   normalizeDownloadFiles
 } from "./audio-downloads.js";
 import {
+  createOAuthAuthorizationCode,
+  exchangeOAuthAuthorizationCode,
+  rotateOAuthRefreshToken,
+  revokeOAuthToken,
+  revokeOAuthGrant,
+  getOAuthClientAuthorizationDetails
+} from "./oauth-service.js";
+import {
   createInvitation,
   changeCustomerPassword,
   revokeOtherAccountSessions,
@@ -116,6 +124,29 @@ async function audioDownloadSchemaReady(env) {
   }
 }
 
+async function oauthSchemaReady(env) {
+  if (!env.LUMI_DB) return false;
+  try {
+    const row = await env.LUMI_DB.prepare(
+      "SELECT 1 AS ready FROM lumi_schema_migrations WHERE version = ? LIMIT 1"
+    ).bind("0007_lumi_oauth_foundation").first();
+    return !!row;
+  } catch {
+    return false;
+  }
+}
+
+function oauthResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+      Pragma: "no-cache"
+    }
+  });
+}
+
 async function accountSchemaReady(env) {
   if (!env.LUMI_DB) return false;
   try {
@@ -141,6 +172,72 @@ export default {
     // Keep this read-only endpoint public; music routes below still require the exact allowed origin.
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json({ ok: true, service: "Lumi Music Studio AI" }, 200, origin || "*");
+    }
+
+    // OAuth token and revocation endpoints are backend-to-backend only:
+    // no browser Origin, no CORS grant, and no reuse of interactive sessions.
+    if ((url.pathname === "/api/integrations/v1/oauth/token" ||
+         url.pathname === "/api/integrations/v1/oauth/revoke") && request.method === "POST") {
+      if (request.headers.get("Origin")) return oauthResponse({error:"Endpoint exclusivo para comunicação entre servidores."},403);
+      if (!(await oauthSchemaReady(env))) return oauthResponse({error:"A integração OAuth ainda não foi instalada."},503);
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!(await allowRateLimit(env, "oauth:" + url.pathname.split("/").pop() + ":" + clientIp))) {
+        return oauthResponse({error:"Muitas tentativas. Aguarde e tente novamente."},429);
+      }
+      const raw = await request.text();
+      if (raw.length > 5000) return oauthResponse({error:"Pedido demasiado grande."},413);
+      let body;
+      const contentType = request.headers.get("Content-Type") || "";
+      try {
+        if (contentType.includes("application/x-www-form-urlencoded")) {
+          body = Object.fromEntries(new URLSearchParams(raw));
+        } else if (contentType.includes("application/json")) {
+          body = JSON.parse(raw);
+        } else {
+          return oauthResponse({error:"Use application/x-www-form-urlencoded."},415);
+        }
+      } catch {
+        return oauthResponse({error:"Parâmetros OAuth inválidos."},400);
+      }
+      if (url.pathname.endsWith("/token")) {
+        let result;
+        if (body.grant_type === "authorization_code") {
+          result = await exchangeOAuthAuthorizationCode(env.LUMI_DB, {
+            clientId: body.client_id,
+            clientSecret: body.client_secret,
+            code: body.code,
+            redirectUri: body.redirect_uri,
+            codeVerifier: body.code_verifier
+          });
+        } else if (body.grant_type === "refresh_token") {
+          result = await rotateOAuthRefreshToken(env.LUMI_DB, {
+            clientId: body.client_id,
+            clientSecret: body.client_secret,
+            refreshToken: body.refresh_token
+          });
+        } else {
+          return oauthResponse({error:"unsupported_grant_type"},400);
+        }
+        if (!result.ok) {
+          const status = result.error === "invalid_client" ? 401 : 400;
+          return oauthResponse({error:result.error},status);
+        }
+        return oauthResponse({
+          token_type:result.tokenType,
+          access_token:result.accessToken,
+          expires_in:result.expiresIn,
+          refresh_token:result.refreshToken,
+          scope:result.scope
+        },200);
+      }
+      const revoked = await revokeOAuthToken(env.LUMI_DB, {
+        clientId:body.client_id,
+        clientSecret:body.client_secret,
+        token:body.token
+      });
+      return revoked.ok
+        ? oauthResponse({},200)
+        : oauthResponse({error:revoked.error},401);
     }
 
     if (!origin) return json({ error: "Origem não autorizada." }, 403);
@@ -238,6 +335,55 @@ export default {
     // cloud-facing operations require a short-lived signed session token.
     const accountSession = await resolveRequestAccount(suppliedCredential, env);
     const authenticated = !!accountSession;
+
+    if (url.pathname === "/api/integrations/v1/oauth/authorize" && request.method === "GET") {
+      if (!accountSession) return json({error:"Entre no Lumi Music antes de autorizar uma integração."},401,origin);
+      if (!(await oauthSchemaReady(env))) return json({error:"A integração OAuth ainda não foi instalada."},503,origin);
+      const requestedScopes = (url.searchParams.get("scope") || "").split(" ").filter(Boolean);
+      const details = await getOAuthClientAuthorizationDetails(env.LUMI_DB, {
+        clientId:url.searchParams.get("client_id"),
+        redirectUri:url.searchParams.get("redirect_uri"),
+        scopes:requestedScopes
+      });
+      if (!details.ok) return json({error:details.error},400,origin);
+      return json({ok:true,client:details.client,redirect_uri:details.redirectUri,scopes:details.scopes},200,origin);
+    }
+
+    if (url.pathname === "/api/integrations/v1/oauth/authorize" && request.method === "POST") {
+      if (!accountSession) return json({error:"Entre no Lumi Music antes de autorizar uma integração."},401,origin);
+      if (!(await oauthSchemaReady(env))) return json({error:"A integração OAuth ainda não foi instalada."},503,origin);
+      const raw = await request.text();
+      if (raw.length > 5000) return json({error:"Pedido demasiado grande."},413,origin);
+      let body;
+      try { body = JSON.parse(raw); } catch { return json({error:"Pedido OAuth inválido."},400,origin); }
+      const result = await createOAuthAuthorizationCode(env.LUMI_DB, {
+        accountId:accountSession.id,
+        clientId:body?.client_id,
+        redirectUri:body?.redirect_uri,
+        scopes:Array.isArray(body?.scopes) ? body.scopes : [],
+        codeChallenge:body?.code_challenge,
+        codeChallengeMethod:body?.code_challenge_method,
+        state:body?.state,
+        consentGranted:body?.consent_granted === true
+      });
+      if (!result.ok) return json({error:result.error},400,origin);
+      const callback = new URL(result.redirectUri);
+      callback.searchParams.set("code",result.code);
+      callback.searchParams.set("state",result.state);
+      return json({ok:true,redirect_url:callback.href,expires_in:result.expiresIn},201,origin);
+    }
+
+    const grantRevokeMatch = url.pathname.match(/^\\/api\\/integrations\\/v1\\/oauth\\/grants\\/([A-Za-z0-9_-]{16,80})$/);
+    if (grantRevokeMatch && request.method === "DELETE") {
+      if (!accountSession) return json({error:"Entre no Lumi Music para gerir integrações."},401,origin);
+      if (!(await oauthSchemaReady(env))) return json({error:"A integração OAuth ainda não foi instalada."},503,origin);
+      const result = await revokeOAuthGrant(env.LUMI_DB, {
+        accountId:accountSession.id,
+        clientId:grantRevokeMatch[1]
+      });
+      return result.ok ? json({ok:true,revoked:result.revoked},200,origin) : json({error:result.error},400,origin);
+    }
+
     if ((url.pathname.startsWith("/api/music/") || url.pathname.startsWith("/api/account/") || url.pathname.startsWith("/api/admin/")) && !authenticated) {
       return json({error:"Acesso protegido. Entre novamente no Lumi."},401,origin);
     }
