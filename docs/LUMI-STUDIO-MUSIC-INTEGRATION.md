@@ -200,7 +200,16 @@ A branch desta PR implementa a rota `POST /api/music/download` com: verificaçã
 - A implementação atual destina-se ao frontend Lumi Music. A futura ligação OAuth Lumi Studio deverá ter endpoint de transferência separado, autorização por escopo e validação adicional de ficheiro/projeto.
 
 
-## 13. Recursos OAuth de leitura — primeira etapa (2026-12-21)
+## 13. Recursos OAuth de leitura e geração (2026-12-21)
+
+A etapa inclui:
+- POST `/api/integrations/v1/music/generations` — recebe descrição ou letra, valida campos, fixa internamente o motor Sonic e a versão do modelo, exige `music:generate` e chave idempotente. Não aceita account_id, role, custo, modelo, privilégios ou quantidade de resultados do cliente.
+- Clientes reservam créditos Lumi internos antes da chamada; Owner exige consentimento explícito do custo externo por pedido e reserva idempotente. Não foi realizada nenhuma chamada real durante o desenvolvimento.
+- A resposta inicial é 202 Accepted com ID de tarefa e URL relativa de consulta. A regra padrão do Sonic de duas músicas por pedido permanece sem override.
+- GET `/api/integrations/v1/music/library`, GET `/music/tracks/{id}` e GET `/music/generations/{id}` validam ownership por conta e scopes separados.
+- As rotas de recursos OAuth rejeitam Origin de browser, aplicam rate limit e respondem sem cache.
+
+
 
 Foram implementados na branch endpoints backend-to-backend com scopes específicos:
 - GET `/api/integrations/v1/music/library` — lista apenas clips associados à conta autorizada.
