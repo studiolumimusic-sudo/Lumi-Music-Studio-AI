@@ -16,6 +16,7 @@ import {
   resolveOAuthAccessToken
 } from "./oauth-service.js";
 import { parseBearerToken } from "./oauth-security.js";
+import { findOAuthTask, listOAuthLibrary, findOAuthTrack } from "./oauth-music-resources.js";
 import {
   createInvitation,
   changeCustomerPassword,
@@ -358,6 +359,83 @@ export default {
     // cloud-facing operations require a short-lived signed session token.
     const accountSession = await resolveRequestAccount(suppliedCredential, env);
     const authenticated = !!accountSession;
+
+    // OAuth-only music resources. These are backend-to-backend endpoints:
+    // browser Origin is rejected and no Lumi Music interactive session is accepted.
+    if (url.pathname.startsWith("/api/integrations/v1/music/")) {
+      if (request.headers.get("Origin")) return oauthResponse({error:"Endpoint exclusivo para comunicação entre servidores."},403);
+      if (!(await oauthSchemaReady(env))) return oauthResponse({error:"A integração OAuth ainda não foi instalada."},503);
+      const token = parseBearerToken(authHeader);
+      const path = url.pathname;
+      const requiredScope = path === "/api/integrations/v1/music/library"
+        ? "music:library:read"
+        : path.startsWith("/api/integrations/v1/music/tracks/")
+          ? "music:library:read"
+          : "music:tasks:read";
+      const principal = token
+        ? await resolveOAuthAccessToken(env.LUMI_DB, token, [requiredScope])
+        : null;
+      if (!principal) return oauthResponse({error:"Token OAuth inválido, expirado ou sem a permissão necessária."},401);
+      if (!(await allowRateLimit(env, "oauth-music:" + principal.clientId + ":" + principal.accountId))) {
+        return oauthResponse({error:"Limite de consultas atingido. Aguarde e tente novamente."},429);
+      }
+      if (request.method === "GET" && path === "/api/integrations/v1/music/library") {
+        try {
+          const limitValue = Number(url.searchParams.get("limit") || 50);
+          const clips = await listOAuthLibrary(env.LUMI_DB, {
+            accountId:principal.accountId,
+            limit:Number.isSafeInteger(limitValue) ? limitValue : 50
+          });
+          return oauthResponse({ok:true,tracks:clips.map(row => ({
+            id:row.clip_id, source_task_id:row.source_task_id, created_at:row.created_at
+          }))},200);
+        } catch {
+          return oauthResponse({error:"A biblioteca desta conta ainda não está disponível."},503);
+        }
+      }
+      const trackMatch = path.match(/^\/api\/integrations\/v1\/music\/tracks\/([A-Za-z0-9_-]{8,128})$/);
+      if (request.method === "GET" && trackMatch) {
+        try {
+          const track = await findOAuthTrack(env.LUMI_DB, {
+            accountId:principal.accountId, clipId:trackMatch[1]
+          });
+          if (!track) return oauthResponse({error:"Faixa não encontrada nesta biblioteca."},404);
+          return oauthResponse({ok:true,track:{
+            id:track.clip_id,source_task_id:track.source_task_id,created_at:track.created_at
+          }},200);
+        } catch {
+          return oauthResponse({error:"Não foi possível consultar esta faixa."},503);
+        }
+      }
+      const taskMatch = path.match(/^\/api\/integrations\/v1\/music\/generations\/([A-Za-z0-9_-]{1,128})$/);
+      if (request.method === "GET" && taskMatch) {
+        try {
+          const task = await findOAuthTask(env.LUMI_DB, {
+            accountId:principal.accountId, role:principal.role, taskId:taskMatch[1]
+          });
+          if (!task) return oauthResponse({error:"Tarefa não encontrada nesta conta."},404);
+          const engines = createEngineRegistry([createMusicApiAdapter({apiKey:env.MUSICAPI_KEY})]);
+          const result = await engines.getTask(task.engine_id, task.task_id);
+          if (!result.ok) return oauthResponse({error:"Não foi possível consultar a tarefa no motor musical.",code:result.code},result.httpStatus||502);
+          const raw = result.data || {};
+          const rawItems = Array.isArray(raw.data) ? raw.data : [];
+          const tracks = rawItems.filter(item => item && typeof item.clip_id === "string" && /^[A-Za-z0-9_-]{8,128}$/.test(item.clip_id))
+            .map(item => ({
+              id:item.clip_id,
+              title:typeof item.title === "string" ? item.title.slice(0,120) : null,
+              duration:typeof item.duration === "number" && Number.isFinite(item.duration) ? item.duration : null
+            }));
+          const providerState = String(raw.state || raw.status || task.status || "unknown").toLowerCase();
+          const state = ["complete","completed","success","succeeded","finished"].includes(providerState) ? "completed"
+            : ["failed","error","cancelled","canceled"].includes(providerState) ? "failed"
+              : ["queued","pending","processing","running"].includes(providerState) ? "processing" : "unknown";
+          return oauthResponse({ok:true,generation:{id:task.task_id,state,tracks}},200);
+        } catch {
+          return oauthResponse({error:"Não foi possível consultar esta tarefa."},503);
+        }
+      }
+      return oauthResponse({error:"Recurso ou método não encontrado."},404);
+    }
 
     if (url.pathname === "/api/integrations/v1/me" && request.method === "GET") {
       if (!(await oauthSchemaReady(env))) return json({error:"A integração OAuth ainda não foi instalada."},503,origin);
