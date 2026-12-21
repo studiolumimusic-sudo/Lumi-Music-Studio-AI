@@ -58,3 +58,27 @@ test("track lookup is account-scoped and validates clip IDs", async () => {
   assert.equal(await findOAuthTrack(db, { accountId: "customer-a", clipId: "x" }), null);
   assert.equal(db.calls.length, 1);
 });
+
+import { buildOAuthGenerationPayload } from "../src/oauth-music-resources.js";
+
+test("generation schema maps description mode without trusting model or result count", () => {
+  const result = buildOAuthGenerationPayload({
+    title:"Cinematic Theme", mode:"description", description:"Warm orchestral theme",
+    tags:["cinematic","orchestral"], instrumental:true, mv:"untrusted-model", result_count:99
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.payload.mv, "sonic-v6-1");
+  assert.equal(result.payload.gpt_description_prompt, "Warm orchestral theme");
+  assert.equal("result_count" in result.payload, false);
+});
+
+test("generation schema maps lyrics mode and rejects malformed input", () => {
+  const result = buildOAuthGenerationPayload({
+    title:"My Song", mode:"lyrics", lyrics:"Verse one", vocal_gender:"f"
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.payload.prompt, "Verse one");
+  assert.equal(result.payload.vocal_gender, "f");
+  assert.equal(buildOAuthGenerationPayload({title:"",mode:"lyrics",lyrics:"x"}).ok, false);
+  assert.equal(buildOAuthGenerationPayload({title:"T",mode:"lyrics",lyrics:"x",vocal_gender:"unknown"}).ok, false);
+});
