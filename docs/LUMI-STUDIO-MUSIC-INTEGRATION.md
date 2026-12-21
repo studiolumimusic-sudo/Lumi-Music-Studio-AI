@@ -200,6 +200,15 @@ A branch desta PR implementa a rota `POST /api/music/download` com: verificaçã
 - A implementação atual destina-se ao frontend Lumi Music. A futura ligação OAuth Lumi Studio deverá ter endpoint de transferência separado, autorização por escopo e validação adicional de ficheiro/projeto.
 
 
+## 14. Transferência segura OAuth de áudio (2026-12-21)
+
+- `POST /api/integrations/v1/music/tracks/{id}/download` exige scope `music:download`, propriedade da faixa na conta ligada, formatos MP3/M4A/WAV e chave idempotente. Cliente reserva 2 créditos Lumi uma vez; Owner confirma expressamente o custo externo por operação.
+- HTTP 202 mantém a mesma reserva e deve ser repetido com a mesma chave; a resposta concluída fornece apenas URLs relativas do próprio Lumi.
+- `GET /api/integrations/v1/music/downloads/{request_id}/{format}` consulta a operação pela conta OAuth e faz streaming do ficheiro pelo Worker, sem revelar a URL do fornecedor.
+- A transferência falha fechada até configurar `MUSICAPI_CDN_HOSTS` com os hosts CDN exatos, separados por vírgulas. Não há wildcard de domínio nem redirecionamentos seguidos; isso evita transformar o Worker num proxy aberto/SSRF.
+- Não há URLs arbitrárias fornecidas pelo cliente, nem acesso a pedidos de exportação de outra conta.
+- Nenhuma exportação real foi iniciada; migration 0006 continua não aplicada remotamente.
+
 ## 13. Recursos OAuth de leitura e geração (2026-12-21)
 
 A etapa inclui:
