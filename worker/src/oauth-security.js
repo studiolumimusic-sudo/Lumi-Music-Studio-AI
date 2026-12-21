@@ -37,6 +37,7 @@ export function isValidOAuthClientId(value) {
 
 export function normalizeOAuthScopes(value, allowedScopes) {
   if (!Array.isArray(value) || !Array.isArray(allowedScopes) || value.length < 1 || value.length > 10) return null;
+  if (allowedScopes.some(scope => typeof scope !== "string" || !SCOPE_PATTERN.test(scope))) return null;
   const allowed = new Set(allowedScopes);
   const scopes = [...new Set(value)];
   if (scopes.length !== value.length || scopes.some(scope => typeof scope !== "string" || !SCOPE_PATTERN.test(scope) || !allowed.has(scope))) return null;
@@ -48,7 +49,20 @@ export function isAllowedOAuthRedirect(uri, registeredUris) {
   try {
     const parsed = new URL(uri);
     if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash) return false;
-    return registeredUris.includes(parsed.href);
+    // Require both the submitted URI and each registered entry to already be
+    // canonical. URL() normalizes equivalent spellings; accepting those here
+    // would weaken the promised literal redirect allowlist.
+    return uri === parsed.href && registeredUris.some(registered => {
+      if (typeof registered !== "string" || registered.length > 2048) return false;
+      try {
+        const candidate = new URL(registered);
+        return candidate.protocol === "https:" &&
+          !candidate.username && !candidate.password && !candidate.hash &&
+          registered === candidate.href && registered === uri;
+      } catch {
+        return false;
+      }
+    });
   } catch {
     return false;
   }
