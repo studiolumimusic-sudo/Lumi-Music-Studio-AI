@@ -1,6 +1,6 @@
 # Lumi Music ↔ Lumi Studio — integração entre produtos
 
-**Estado:** proposta técnica / contrato de integração; ainda não implementado.
+**Estado:** contrato técnico e fundação OAuth implementados parcialmente na branch de trabalho; sem registo do cliente Lumi Studio, migração remota ou publicação.
 **Revisão:** 2026-12-20
 
 ## 1. Objetivo e princípios
@@ -133,7 +133,7 @@ Explicar que a geração ocorre na Lumi Music e que conta, plano e créditos con
 - [ ] Confirmar repositório, domínio e backend ativos do Lumi Studio.
 
 ### Fase B — autorização
-- [ ] Implementar consentimento, Authorization Code + PKCE, troca e revogação.
+- [x] Implementar fundação Authorization Code + PKCE, troca e revogação na branch (sem deploy).\n- [x] Criar página de login/consentimento em `oauth-consent.html` e `oauth-consent.js`; aguarda validação automatizada e registo do cliente real.\n- [ ] Ligar a página ao domínio oficial publicado e registar cliente/redirect URI reais.
 - [ ] Testar tokens expirados/revogados, escopos insuficientes, replay e redirect URI inválido.
 - [ ] Confirmar que a ligação não mistura sessões nem dados entre contas.
 
@@ -198,3 +198,15 @@ A branch desta PR implementa a rota `POST /api/music/download` com: verificaçã
 - Migração `cloud-worker/migrations/0006_lumi_audio_download_requests.sql` criada; aplicação no D1 e deploy permanecem pendentes de aprovação e janela de publicação.
 - A suíte `npm run check` e `npm test` passou no GitHub Actions para o commit `ca5cf5970411f17edee445ba47851ff9f12e20a`; alterações posteriores de documentação não modificam o runtime.
 - A implementação atual destina-se ao frontend Lumi Music. A futura ligação OAuth Lumi Studio deverá ter endpoint de transferência separado, autorização por escopo e validação adicional de ficheiro/projeto.
+
+
+## 13. Implementação OAuth em branch (2026-12-21)
+
+Foi adicionada à branch `architecture/lumi-studio-music-bridge` uma página independente de autorização:
+- `oauth-consent.html`: interface responsiva com identidade visual Lumi, identificação da aplicação, explicação das permissões e ações explícitas para autorizar/negar.
+- `oauth-consent.js`: aceita apenas pedidos com state válido, PKCE S256 e parâmetros obrigatórios; permite autenticação Owner ou Cliente usando os endpoints de sessão existentes; verifica a sessão antes de carregar os detalhes da aplicação; obtém nome e scopes validados pelo backend; só envia `consent_granted: true` quando a pessoa seleciona Autorizar.
+- A negação retorna `error=access_denied` e o mesmo `state` para o redirect URI que o backend validou. O frontend não constrói o destino a partir de um URL arbitrário.
+- A sessão permanece no armazenamento local já utilizado pela Lumi Music; passwords não são guardadas nem enviadas à aplicação cliente.
+- O script da página foi incluído na verificação de sintaxe do projeto.
+
+**Limitações ainda abertas:** não existe cliente OAuth Lumi Studio ativo nem redirect URI real confirmado; a página ainda não pode completar uma ligação de produção. O fluxo depende de o domínio publicado da Lumi Music estar na origem permitida pelo Worker. A migração 0007 continua sem aplicação remota. A geração, tarefas, biblioteca e transferência via OAuth continuam por implementar.
