@@ -200,7 +200,7 @@ export async function rotateOAuthRefreshToken(db, {
 
   const oldHash = await hashOAuthSecret(refreshToken);
   const record = await db.prepare(
-    "SELECT t.token_hash, t.used_at, t.revoked_at, t.expires_at AS token_expires_at, f.family_id, f.account_id, f.scopes_json, f.expires_at AS family_expires_at, f.revoked_at AS family_revoked_at, g.revoked_at AS grant_revoked_at, a.status AS account_status FROM lumi_oauth_refresh_tokens t JOIN lumi_oauth_refresh_families f ON f.family_id = t.family_id JOIN lumi_accounts a ON a.account_id = f.account_id LEFT JOIN lumi_oauth_grants g ON g.client_id = f.client_id AND g.account_id = f.account_id WHERE t.token_hash = ? AND f.client_id = ? LIMIT 1"
+    "SELECT t.token_hash, t.used_at, t.revoked_at, t.expires_at AS token_expires_at, f.family_id, f.account_id, f.scopes_json, f.expires_at AS family_expires_at, f.revoked_at AS family_revoked_at, g.grant_id AS grant_id, g.revoked_at AS grant_revoked_at, a.status AS account_status FROM lumi_oauth_refresh_tokens t JOIN lumi_oauth_refresh_families f ON f.family_id = t.family_id JOIN lumi_accounts a ON a.account_id = f.account_id LEFT JOIN lumi_oauth_grants g ON g.client_id = f.client_id AND g.account_id = f.account_id WHERE t.token_hash = ? AND f.client_id = ? LIMIT 1"
   ).bind(oldHash, clientId).first();
   if (!record) return { ok: false, error: "invalid_grant" };
 
@@ -209,7 +209,7 @@ export async function rotateOAuthRefreshToken(db, {
     await revokeOAuthFamily(db, record.family_id, timestamp);
     return { ok: false, error: "invalid_grant" };
   }
-  if (record.family_revoked_at || record.grant_revoked_at || record.account_status !== "active" ||
+  if (record.family_revoked_at || !record.grant_id || record.grant_revoked_at || record.account_status !== "active" ||
       record.token_expires_at <= timestamp || record.family_expires_at <= timestamp) {
     return { ok: false, error: "invalid_grant" };
   }
@@ -226,7 +226,7 @@ export async function rotateOAuthRefreshToken(db, {
   const nextRefreshHash = await hashOAuthSecret(nextRefresh);
   const batch = await db.batch([
     db.prepare(
-      "UPDATE lumi_oauth_refresh_tokens SET used_at = ?, consumed_by = ? WHERE token_hash = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM lumi_oauth_refresh_families f JOIN lumi_accounts a ON a.account_id = f.account_id LEFT JOIN lumi_oauth_grants g ON g.client_id = f.client_id AND g.account_id = f.account_id WHERE f.family_id = lumi_oauth_refresh_tokens.family_id AND f.revoked_at IS NULL AND f.expires_at > ? AND f.client_id = ? AND a.status = 'active' AND (g.revoked_at IS NULL OR g.grant_id IS NULL))"
+      "UPDATE lumi_oauth_refresh_tokens SET used_at = ?, consumed_by = ? WHERE token_hash = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ? AND EXISTS (SELECT 1 FROM lumi_oauth_refresh_families f JOIN lumi_accounts a ON a.account_id = f.account_id LEFT JOIN lumi_oauth_grants g ON g.client_id = f.client_id AND g.account_id = f.account_id WHERE f.family_id = lumi_oauth_refresh_tokens.family_id AND f.revoked_at IS NULL AND f.expires_at > ? AND f.client_id = ? AND a.status = 'active' AND g.grant_id IS NOT NULL AND g.revoked_at IS NULL)"
     ).bind(timestamp, marker, oldHash, timestamp, timestamp, clientId),
     db.prepare(
       "INSERT INTO lumi_oauth_access_tokens (token_hash, client_id, account_id, scopes_json, family_id, expires_at) SELECT ?, f.client_id, f.account_id, f.scopes_json, f.family_id, ? FROM lumi_oauth_refresh_families f JOIN lumi_oauth_refresh_tokens old ON old.family_id = f.family_id WHERE old.token_hash = ? AND old.consumed_by = ?"
@@ -289,9 +289,9 @@ export async function resolveOAuthAccessToken(db, token, requiredScopes = [], no
       !Array.isArray(requiredScopes) || requiredScopes.some(scope => typeof scope !== "string")) return null;
   const hash = await hashOAuthSecret(token);
   const row = await db.prepare(
-    "SELECT t.account_id, t.client_id, t.scopes_json, t.expires_at, t.revoked_at, f.revoked_at AS family_revoked_at, g.revoked_at AS grant_revoked_at, a.role, a.status AS account_status, c.status AS client_status FROM lumi_oauth_access_tokens t JOIN lumi_accounts a ON a.account_id = t.account_id JOIN lumi_oauth_clients c ON c.client_id = t.client_id LEFT JOIN lumi_oauth_refresh_families f ON f.family_id = t.family_id LEFT JOIN lumi_oauth_grants g ON g.client_id = t.client_id AND g.account_id = t.account_id WHERE t.token_hash = ? LIMIT 1"
+    "SELECT t.account_id, t.client_id, t.scopes_json, t.expires_at, t.revoked_at, f.revoked_at AS family_revoked_at, g.grant_id AS grant_id, g.revoked_at AS grant_revoked_at, a.role, a.status AS account_status, c.status AS client_status FROM lumi_oauth_access_tokens t JOIN lumi_accounts a ON a.account_id = t.account_id JOIN lumi_oauth_clients c ON c.client_id = t.client_id LEFT JOIN lumi_oauth_refresh_families f ON f.family_id = t.family_id LEFT JOIN lumi_oauth_grants g ON g.client_id = t.client_id AND g.account_id = t.account_id WHERE t.token_hash = ? LIMIT 1"
   ).bind(hash).first();
-  if (!row || row.revoked_at || row.family_revoked_at || row.grant_revoked_at ||
+  if (!row || row.revoked_at || row.family_revoked_at || !row.grant_id || row.grant_revoked_at ||
       row.account_status !== "active" || row.client_status !== "active" ||
       row.expires_at <= now.toISOString()) return null;
   let scopes;
@@ -312,10 +312,10 @@ export async function revokeOAuthGrant(db, { accountId, clientId, now = new Date
     return { ok: false, error: "invalid_request" };
   }
   const timestamp = now.toISOString();
-  const result = await db.prepare(
-    "UPDATE lumi_oauth_grants SET revoked_at = COALESCE(revoked_at, ?), updated_at = ? WHERE account_id = ? AND client_id = ? AND revoked_at IS NULL"
-  ).bind(timestamp, timestamp, accountId, clientId).run();
-  await db.batch([
+  const result = await db.batch([
+    db.prepare(
+      "UPDATE lumi_oauth_grants SET revoked_at = COALESCE(revoked_at, ?), updated_at = ? WHERE account_id = ? AND client_id = ? AND revoked_at IS NULL"
+    ).bind(timestamp, timestamp, accountId, clientId),
     db.prepare(
       "UPDATE lumi_oauth_refresh_families SET revoked_at = COALESCE(revoked_at, ?) WHERE account_id = ? AND client_id = ?"
     ).bind(timestamp, accountId, clientId),
@@ -326,7 +326,7 @@ export async function revokeOAuthGrant(db, { accountId, clientId, now = new Date
       "UPDATE lumi_oauth_access_tokens SET revoked_at = COALESCE(revoked_at, ?) WHERE account_id = ? AND client_id = ?"
     ).bind(timestamp, accountId, clientId)
   ]);
-  return { ok: true, revoked: changes(result) > 0 };
+  return { ok: true, revoked: changes(result?.[0]) > 0 };
 }
 
 /** Safe metadata for the authenticated consent screen; never returns secrets. */
