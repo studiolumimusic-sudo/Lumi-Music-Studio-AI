@@ -189,3 +189,30 @@ export function normalizeDownloadFiles(data, requestedFormats) {
   }
   return files;
 }
+
+export async function getAudioDownloadRequest(db, { accountId, requestId }) {
+  if (!db || typeof accountId !== "string" || !accountId ||
+      typeof requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(requestId)) return null;
+  try {
+    return await db.prepare(
+      "SELECT request_id, account_id, clip_id, formats_json, status, response_json, created_at, updated_at FROM lumi_audio_download_requests WHERE account_id = ? AND request_id = ? LIMIT 1"
+    ).bind(accountId, requestId).first();
+  } catch {
+    return null;
+  }
+}
+
+export function isAllowedProviderFileUrl(value, allowedHosts) {
+  if (typeof value !== "string" || !Array.isArray(allowedHosts) || allowedHosts.length === 0) return false;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.port ||
+        url.hash || url.hostname.length > 253) return false;
+    const host = url.hostname.toLowerCase();
+    return allowedHosts.some(item => typeof item === "string" &&
+      item === item.trim().toLowerCase() && item.length > 0 &&
+      host === item);
+  } catch {
+    return false;
+  }
+}
