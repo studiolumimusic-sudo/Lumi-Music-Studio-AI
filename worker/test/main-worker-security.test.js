@@ -79,7 +79,7 @@ const ownerTestDb = {
         return {
           async first() {
             if (sql.includes("sqlite_master") && values[0] === "lumi_owner_generation_requests") return { name: "lumi_owner_generation_requests" };
-            if (sql.includes("lumi_schema_migrations")) return { ready: 1 };
+            if (sql.includes("lumi_schema_migrations")) return values[0] === "0006_lumi_audio_download_requests" ? null : { ready: 1 };
             if (sql.includes("FROM lumi_accounts")) return { account_id: "lumi-owner-v1" };
             if (sql.includes("FROM lumi_account_sessions")) {
               const versioned = sql.includes("s.auth_version = ?");
