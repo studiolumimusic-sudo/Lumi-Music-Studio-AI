@@ -172,7 +172,7 @@ export async function exchangeOAuthAuthorizationCode(db, {
 
   const result = await db.batch(statements);
   if (changes(result?.[0]) !== 1 || changes(result?.[1]) !== 1 ||
-      changes(result?.[2]) !== 1 || changes(result?.[3]) !== 1) {
+      changes(result?.[2]) !== 1 || changes(result?.[3]) !== 1 || changes(result?.[4]) !== 1) {
     return { ok: false, error: "invalid_grant" };
   }
   return {
