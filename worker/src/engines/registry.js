@@ -18,7 +18,8 @@ const SAFE_CAPABILITIES = new Set([
   "audio-to-audio",
   "audio-inpainting",
   "extend",
-  "stems"
+  "stems",
+  "download"
 ]);
 
 function publicMetadata(engine) {
@@ -146,7 +147,7 @@ export function createEngineRegistry(adapters = []) {
     },
 
     async processAudio(id, action, input, context = {}) {
-      if (typeof action !== "string" || !["stems/basic", "stems/full"].includes(action)) {
+      if (typeof action !== "string" || !["stems/basic", "stems/full", "download"].includes(action)) {
         return { ok: false, code: "ENGINE_AUDIO_ACTION_NOT_SUPPORTED" };
       }
       if (!input || typeof input !== "object" || Array.isArray(input)) {
