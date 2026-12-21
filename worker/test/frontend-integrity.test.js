@@ -105,7 +105,10 @@ test("frontend does not embed provider secrets or enable the secondary provider"
   assert.match(html, /provider_cost_consent=true/);
   assert.match(html, /Idempotency-Key/);
   assert.match(html, /lumiPendingAudio:/);
-  assert.match(html, /Downloads e exportações finais permanecem reservados/);
+  assert.match(html, /Exportações MP3\/WAV custam 2 créditos Lumi/);
+  assert.match(html, /Exportações MP3\/WAV custam 2 créditos externos/);
+  assert.match(html, /Descarregar MP3 \+ WAV \(2 créditos\)/);
+  assert.match(html, /api\/music\/download/);
   assert.match(html, /Guardada em My Music/);
   assert.match(html, /autoSavedCount/);
   assert.match(html, /lumiPlayerUpdateQueue\(\)/);
