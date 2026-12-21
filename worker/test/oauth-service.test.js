@@ -225,7 +225,7 @@ test("refresh rotation conditions replacement token on successful one-time consu
               family_id:"family-1", account_id:"customer-1",
               scopes_json:JSON.stringify(["profile:read"]),
               family_expires_at:"2027-01-20T12:00:00.000Z",
-              family_revoked_at:null, grant_id:"grant-1",
+              family_revoked_at:null, grant_id:"grant-1", grant_scopes_json:JSON.stringify(["profile:read"]),
               grant_revoked_at:null, account_status:"active"
             };
           }
@@ -267,7 +267,7 @@ test("refresh-token reuse revokes the whole family", async () => {
               family_id:"family-1", account_id:"customer-1",
               scopes_json:JSON.stringify(["profile:read"]),
               family_expires_at:"2027-01-20T12:00:00.000Z",
-              family_revoked_at:null, grant_id:"grant-1",
+              family_revoked_at:null, grant_id:"grant-1", grant_scopes_json:JSON.stringify(["profile:read"]),
               grant_revoked_at:null, account_status:"active"
             };
           }
@@ -302,8 +302,9 @@ test("access token resolution fails closed when its grant is missing", async () 
             scopes_json:JSON.stringify(["profile:read"]),
             expires_at:"2027-01-01T00:00:00.000Z",
             revoked_at:null, family_revoked_at:null, grant_id:null,
+            grant_scopes_json:JSON.stringify(["profile:read"]),
             grant_revoked_at:null, role:"customer", account_status:"active",
-            client_status:"active"
+            client_status:"active", allowed_scopes_json:JSON.stringify(["profile:read"])
           };
         }
       };
