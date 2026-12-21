@@ -18,6 +18,7 @@ test("client IDs and scopes are strictly validated", () => {
   assert.deepEqual(normalizeOAuthScopes(["music:generate", "profile:read"], ["profile:read", "music:generate"]), ["music:generate", "profile:read"]);
   assert.equal(normalizeOAuthScopes(["admin:all"], ["profile:read"]), null);
   assert.equal(normalizeOAuthScopes(["music:generate", "music:generate"], ["music:generate"]), null);
+  assert.equal(normalizeOAuthScopes(["music:generate"], ["music:generate", 7]), null);
 });
 
 test("redirect URI must exactly match a registered HTTPS URI", () => {
@@ -27,6 +28,9 @@ test("redirect URI must exactly match a registered HTTPS URI", () => {
   assert.equal(isAllowedOAuthRedirect("http://studio.example.com/oauth/callback", allowed), false);
   assert.equal(isAllowedOAuthRedirect("https://user:pass@studio.example.com/oauth/callback", allowed), false);
   assert.equal(isAllowedOAuthRedirect("https://studio.example.com/oauth/callback?next=https://evil.test", allowed), false);
+  assert.equal(isAllowedOAuthRedirect("https://studio.example.com:443/oauth/callback", allowed), false);
+  assert.equal(isAllowedOAuthRedirect("https://studio.example.com/oauth/callback", ["https://studio.example.com:443/oauth/callback"]), false);
+  assert.equal(isAllowedOAuthRedirect("https://studio.example.com/oauth/callback/", allowed), false);
 });
 
 test("PKCE accepts S256 only and rejects malformed verifier/challenge", async () => {
