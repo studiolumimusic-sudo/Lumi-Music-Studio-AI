@@ -328,3 +328,23 @@ export async function revokeOAuthGrant(db, { accountId, clientId, now = new Date
   ]);
   return { ok: true, revoked: changes(result) > 0 };
 }
+
+/** Safe metadata for the authenticated consent screen; never returns secrets. */
+export async function getOAuthClientAuthorizationDetails(db, {
+  clientId, redirectUri, scopes
+}) {
+  const client = await loadClient(db, clientId);
+  if (!client || client.status !== "active") return { ok: false, error: "unauthorized_client" };
+  const config = clientConfiguration(client);
+  if (!config || !isAllowedOAuthRedirect(redirectUri, config.redirects)) {
+    return { ok: false, error: "invalid_redirect_uri" };
+  }
+  const requestedScopes = normalizeOAuthScopes(scopes, config.scopes);
+  if (!requestedScopes) return { ok: false, error: "invalid_scope" };
+  return {
+    ok: true,
+    client: { id: client.client_id, name: client.client_name },
+    redirectUri,
+    scopes: requestedScopes
+  };
+}
