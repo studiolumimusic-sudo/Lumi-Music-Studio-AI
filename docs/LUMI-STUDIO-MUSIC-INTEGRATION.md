@@ -164,3 +164,18 @@ Explicar que a geração ocorre na Lumi Music e que conta, plano e créditos con
 ## 10. Decisão de arquitetura
 
 Manter duas aplicações e duas identidades independentes, conectadas por autorização explícita e API com escopos mínimos. Lumi Studio pode iniciar geração e importar a faixa; Lumi Music continua autoridade sobre conta, permissões, motor, custos, créditos, tarefas e direitos de acesso ao áudio.
+
+## 11. Atualização da avaliação de motores Owner (2026-12-20)
+
+A documentação atual do fornecedor confirma:
+- Sonic create: 20 créditos por tarefa e 2 músicas por pedido.
+- Producer (Google Lyria 3 Pro): 12 créditos por tarefa e 1 música por pedido.
+- Producer disponibiliza criação e consulta de tarefa; a exportação MP3/WAV do Producer é uma operação separada de 2 créditos.
+- Producer usa os campos `sound` e `lyrics`; não oferece um campo formal equivalente a `vocal_gender`. A documentação também informa que `make_instrumental` é ignorado; para instrumental é necessário instruir explicitamente “instrumental, no vocals” no prompt.
+- A API Sonic atual não documenta um parâmetro que reduza a saída a uma faixa.
+
+**Recomendação técnica provisória:** manter Sonic como motor padrão dos clientes, preservando a entrega de duas opções; usar Producer como motor Owner para cumprir uma música por pedido, se os testes de qualidade e adequação musical forem aprovados. O backend deve aplicar a escolha Owner no servidor e a interface deve explicar eventuais limitações de controlo vocal do Producer. Nunca confiar no engine_id enviado pelo browser para contornar a regra de papel.
+
+**Custos:** a tarifa pública documentada é 12 créditos do fornecedor por geração Producer e 2 créditos adicionais por tarefa de download/exportação. A regra Owner de não pagar créditos internos Lumi não elimina custos do fornecedor; cada operação externa continua sujeita ao consentimento explícito antes de ser enviada.
+
+**Não executado:** não foi feita nenhuma geração real, download pago, alteração de credenciais ou chamada de API de produção. A recomendação acima baseia-se na documentação do fornecedor e precisa de validação de qualidade com autorização explícita para consumir créditos. Fontes consultadas: Producer API Overview (https://docs.musicapi.ai/producer-api-overview) e Credits Usage Guide (https://docs.musicapi.ai/credits-usage-guide).
