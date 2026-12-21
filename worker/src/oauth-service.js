@@ -20,8 +20,9 @@ function validState(value) {
     /^[A-Za-z0-9._~-]+$/.test(value);
 }
 
-function validHash(value) {
-  return typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+async function hashState(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function changes(result) {
@@ -91,7 +92,7 @@ export async function createOAuthAuthorizationCode(db, {
 
   const code = randomId();
   const codeHash = await hashOAuthSecret(code);
-  const stateHash = await hashOAuthSecret(state.length >= 43 ? state.slice(0, 43) : code);
+  const stateHash = await hashState(state);
   if (!codeHash || !stateHash) return { ok: false, error: "server_error" };
 
   const result = await db.prepare(
@@ -224,8 +225,8 @@ export async function rotateOAuthRefreshToken(db, {
       "INSERT INTO lumi_oauth_access_tokens (token_hash, client_id, account_id, scopes_json, family_id, expires_at) SELECT ?, f.client_id, f.account_id, f.scopes_json, f.family_id, ? FROM lumi_oauth_refresh_families f JOIN lumi_oauth_refresh_tokens old ON old.family_id = f.family_id WHERE old.token_hash = ? AND old.consumed_by = ?"
     ).bind(accessHash, isoAfter(ACCESS_TTL_SECONDS, now), oldHash, marker),
     db.prepare(
-      "INSERT INTO lumi_oauth_refresh_tokens (token_hash, family_id, expires_at) SELECT ?, family_id, ? FROM lumi_oauth_refresh_families WHERE family_id = ? AND revoked_at IS NULL"
-    ).bind(nextRefreshHash, isoAfter(REFRESH_TTL_SECONDS, now), record.family_id)
+      "INSERT INTO lumi_oauth_refresh_tokens (token_hash, family_id, expires_at) SELECT ?, f.family_id, ? FROM lumi_oauth_refresh_families f JOIN lumi_oauth_refresh_tokens old ON old.family_id = f.family_id WHERE f.family_id = ? AND f.revoked_at IS NULL AND old.token_hash = ? AND old.consumed_by = ?"
+    ).bind(nextRefreshHash, isoAfter(REFRESH_TTL_SECONDS, now), record.family_id, oldHash, marker)
   ]);
   if (changes(batch?.[0]) !== 1 || changes(batch?.[1]) !== 1 || changes(batch?.[2]) !== 1) {
     const latest = await db.prepare(
