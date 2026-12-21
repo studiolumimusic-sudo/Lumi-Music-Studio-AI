@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check worker/src/index.js && node --check worker/src/audio-downloads.js && node --check worker/src/account-auth.js && node --check worker/src/engines/registry.js && node --check worker/src/engines/musicapi.js && node --check cloud-worker/src/index.js && node --check lumi-enhancements.js && node --check lumi-definitive.js && node --check lumi-preferences.js && node --check sw.js && node --check scripts/check-frontend.mjs"
+    "check": "node --check worker/src/index.js && node --check worker/src/audio-downloads.js && node --check worker/src/oauth-security.js && node --check worker/src/account-auth.js && node --check worker/src/engines/registry.js && node --check worker/src/engines/musicapi.js && node --check cloud-worker/src/index.js && node --check lumi-enhancements.js && node --check lumi-definitive.js && node --check lumi-preferences.js && node --check sw.js && node --check scripts/check-frontend.mjs"
   },
   "engines": {
     "node": ">=20"
