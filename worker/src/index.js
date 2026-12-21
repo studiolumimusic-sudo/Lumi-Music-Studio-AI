@@ -391,7 +391,6 @@ export default {
       if (!(await audioDownloadSchemaReady(env))) {
         return json({error:"O registo seguro de exportações ainda não foi instalado.",code:"AUDIO_DOWNLOAD_LEDGER_UNAVAILABLE"},503,origin);
       }
-      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
       const rateKey = "download:" + accountSession.id;
       if (!(await allowRateLimit(env, rateKey))) {
         return json({error:"Limite de exportações atingido. Aguarde um pouco e tente novamente."},429,origin);
@@ -482,9 +481,18 @@ export default {
           },502,origin);
         }
         if (accountSession.role === "customer") {
-          await refundAudioDownload(env.LUMI_DB,{
+          const refunded = await refundAudioDownload(env.LUMI_DB,{
             accountId:accountSession.id,requestId:reservation.requestId,idempotencyKey
           });
+          if (!refunded) {
+            await updateAudioDownloadRequest(env.LUMI_DB,{
+              requestId:reservation.requestId,accountId:accountSession.id,status:"unknown"
+            });
+            return json({
+              error:"O fornecedor recusou o pedido, mas não foi possível confirmar a devolução dos créditos. Não repita a operação; o saldo precisa de verificação.",
+              code:"AUDIO_DOWNLOAD_REFUND_UNKNOWN"
+            },503,origin);
+          }
         }
         await updateAudioDownloadRequest(env.LUMI_DB,{
           requestId:reservation.requestId,accountId:accountSession.id,status:"failed"
