@@ -235,7 +235,7 @@ export default {
         } else if (body.grant_type === "refresh_token") {
           result = await rotateOAuthRefreshToken(env.LUMI_DB, {
             clientId: body.client_id,
-            clientSecret: body.client_secret,
+            clientSecret: credentials.clientSecret,
             refreshToken: body.refresh_token
           });
         } else {
