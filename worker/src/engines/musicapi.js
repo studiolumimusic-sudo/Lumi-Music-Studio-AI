@@ -59,23 +59,35 @@ export function createMusicApiAdapter({ apiKey, fetchImpl = fetch } = {}) {
 
     async processAudio(action, payload) {
       if (!configured) return { ok: false, code: "ENGINE_NOT_CONFIGURED", httpStatus: 503 };
-      if (!["stems/basic", "stems/full"].includes(action) ||
-          !payload || typeof payload.clip_id !== "string" ||
-          !/^[A-Za-z0-9_-]{8,128}$/.test(payload.clip_id)) {
+      const validClip = payload && typeof payload.clip_id === "string" &&
+        /^[A-Za-z0-9_-]{8,128}$/.test(payload.clip_id);
+      const validStemAction = ["stems/basic", "stems/full"].includes(action);
+      const validDownload = action === "download" &&
+        Array.isArray(payload?.formats) && payload.formats.length > 0 &&
+        payload.formats.length <= 3 &&
+        payload.formats.every(format => ["mp3", "m4a", "wav"].includes(format)) &&
+        new Set(payload.formats).size === payload.formats.length;
+      if (!validClip || (!validStemAction && !validDownload)) {
         return { ok: false, code: "INVALID_INPUT", httpStatus: 400 };
       }
       try {
-        const response = await fetchImpl(MUSICAPI_BASE + "/sonic/" + action, {
+        const endpoint = action === "download" ? "/sonic/download" : "/sonic/" + action;
+        const requestBody = action === "download"
+          ? { clip_id: payload.clip_id, formats: payload.formats }
+          : { clip_id: payload.clip_id };
+        const response = await fetchImpl(MUSICAPI_BASE + endpoint, {
           method: "POST",
           headers: {
             "Authorization": "Bearer " + apiKey,
             "Content-Type": "application/json"
           },
-          body: JSON.stringify({ clip_id: payload.clip_id })
+          body: JSON.stringify(requestBody)
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) return providerFailure(response.status);
-        return { ok: true, httpStatus: response.status, data };
+        // MusicAPI's 202 means files are still being prepared; callers may
+        // safely retry the same clip/formats request without another charge.
+        return { ok: true, httpStatus: response.status, data, pending: response.status === 202 };
       } catch {
         return { ok: false, code: "PROVIDER_CONNECTION_FAILED", httpStatus: 502 };
       }
