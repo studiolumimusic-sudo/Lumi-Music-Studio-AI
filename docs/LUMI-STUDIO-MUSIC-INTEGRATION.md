@@ -154,7 +154,8 @@ Explicar que a geração ocorre na Lumi Music e que conta, plano e créditos con
 
 ## 9. Dependências e limites atuais
 
-- O repositório conectado e auditado nesta etapa é o da Lumi Music. Não foi encontrado um repositório Lumi Studio na instalação GitHub atualmente ligada.
+- O repositório GitHub conectado e auditado nesta etapa é o da Lumi Music. A pesquisa da instalação GitHub atualmente ligada não encontrou um repositório Lumi Studio acessível.
+- O projeto Cloudflare Pages chamado lumi-studio existe. A leitura do projeto mostra produção na branch main e um preview recente da branch foundation-alpha, publicado por trigger ad_hoc sem commit hash; a configuração consultada não expõe uma ligação Git nem Pages Functions. É necessário localizar/confirmar o repositório-fonte e a forma de publicação antes de integrar código.
 - O backend Lumi Music usa sessão própria e ainda não possui o servidor OAuth descrito acima.
 - A rota atual de geração é interna à Lumi Music, não uma API pública de integração.
 - Exportação final MP3/WAV continua pendente e bloqueada na rota atual.
