@@ -94,3 +94,36 @@ test("MusicAPI adapter rejects unsupported stem actions and malformed clip IDs",
   assert.equal((await adapter.processAudio("stems/basic", { clip_id: "bad" })).code, "INVALID_INPUT");
   assert.equal(called, false);
 });
+
+
+test("MusicAPI adapter requests MP3 and WAV together and preserves the provider 202 pending state", async () => {
+  let request;
+  const adapter = createMusicApiAdapter({
+    apiKey: "test-secret",
+    fetchImpl: async (url, options) => {
+      request = { url, options, body: JSON.parse(options.body) };
+      return new Response(JSON.stringify({ task_id: "download-task-123" }), { status: 202 });
+    }
+  });
+  const result = await adapter.processAudio("download", {
+    clip_id: "clip-12345678",
+    formats: ["mp3", "wav"]
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.pending, true);
+  assert.equal(result.httpStatus, 202);
+  assert.equal(request.url, "https://api.musicapi.ai/api/v1/sonic/download");
+  assert.deepEqual(request.body, { clip_id: "clip-12345678", formats: ["mp3", "wav"] });
+  assert.equal(request.options.headers.Authorization, "Bearer test-secret");
+});
+
+test("MusicAPI adapter rejects arbitrary formats and malformed download requests before network access", async () => {
+  let called = false;
+  const adapter = createMusicApiAdapter({
+    apiKey: "test-secret",
+    fetchImpl: async () => { called = true; return new Response("{}", { status: 200 }); }
+  });
+  assert.equal((await adapter.processAudio("download", { clip_id: "clip-12345678", formats: ["mp3", "flac"] })).code, "INVALID_INPUT");
+  assert.equal((await adapter.processAudio("download", { clip_id: "bad", formats: ["mp3"] })).code, "INVALID_INPUT");
+  assert.equal(called, false);
+});

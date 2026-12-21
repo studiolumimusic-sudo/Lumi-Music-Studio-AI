@@ -79,7 +79,7 @@ const ownerTestDb = {
         return {
           async first() {
             if (sql.includes("sqlite_master") && values[0] === "lumi_owner_generation_requests") return { name: "lumi_owner_generation_requests" };
-            if (sql.includes("lumi_schema_migrations")) return { ready: 1 };
+            if (sql.includes("lumi_schema_migrations")) return values[0] === "0006_lumi_audio_download_requests" ? null : { ready: 1 };
             if (sql.includes("FROM lumi_accounts")) return { account_id: "lumi-owner-v1" };
             if (sql.includes("FROM lumi_account_sessions")) {
               const versioned = sql.includes("s.auth_version = ?");
@@ -215,7 +215,7 @@ test("read-only engine catalog requires a valid session and exposes safe metadat
       id: "musicapi",
       name: "MusicAPI Sonic",
       status: "active",
-      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems"],
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems", "download"],
       generationCost: 20
     }]
   });
@@ -325,7 +325,7 @@ test("engine catalog remains available but marks the provider planned when its k
       id: "musicapi",
       name: "MusicAPI Sonic",
       status: "planned",
-      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems"],
+      capabilities: ["text-to-music", "lyrics-to-music", "instrumental", "stems", "download"],
       generationCost: 20
     }]
   });
@@ -519,7 +519,7 @@ function mockCustomerDb({ balance = 100, reservationChanges = 1, ownedClip = tru
   };
 }
 
-test("final audio downloads remain deferred before any provider request", async () => {
+test("audio downloads fail closed until the new D1 migration is installed", async () => {
   const token = await makeSessionToken();
   const originalFetch = globalThis.fetch;
   let providerCalled = false;
@@ -537,8 +537,8 @@ test("final audio downloads remain deferred before any provider request", async 
       }),
       { ALLOWED_ORIGIN: ORIGIN, LUMI_ACCESS_PASSWORD: "test-password", LUMI_DB: ownerTestDb, MUSICAPI_KEY: "test-only-key" }
     );
-    assert.equal(response.status, 423);
-    assert.equal((await response.json()).code, "FINAL_EXPORTS_DEFERRED");
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).code, "AUDIO_DOWNLOAD_LEDGER_UNAVAILABLE");
     assert.equal(providerCalled, false);
   } finally {
     globalThis.fetch = originalFetch;

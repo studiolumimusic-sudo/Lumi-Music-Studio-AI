@@ -2173,7 +2173,7 @@ async function processAudio(action,clipId,title,format='wav'){
   const requestBody=isDownload?{clip_id:clipId,formats:requestedFormats}:{clip_id:clipId};
   if(lumiAccountRole==="owner")requestBody.provider_cost_consent=true;
   const requestOptions={method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+lumiSessionToken,'Idempotency-Key':idempotencyKey},body:JSON.stringify(requestBody)};
-  let response=await fetch(LUMI_API_BASE+'/api/music/'+(action==='wav'?'wav':action),requestOptions);
+  let response=await fetch(LUMI_API_BASE+(isDownload?'/api/music/download':'/api/music/'+action),requestOptions);
   let data=await response.json().catch(()=>({}));
   // O endpoint oficial /download devolve 202 enquanto prepara o ficheiro.
   // Cada 202 é gratuito; repetir o mesmo pedido não gera nova música nem duplica a cobrança.
@@ -2181,7 +2181,7 @@ async function processAudio(action,clipId,title,format='wav'){
    const deadline=Date.now()+8*60*1000;
    while(response.status===202&&Date.now()<deadline){
     if(output)output.textContent='O ficheiro está a ser preparado. A verificar novamente sem custo adicional...';
-    await new Promise(resolve=>setTimeout(resolve,5000));
+    await new Promise(resolve=>setTimeout(resolve,25000));
     response=await fetch(LUMI_API_BASE+'/api/music/download',requestOptions);
     data=await response.json().catch(()=>({}));
    }
@@ -2450,7 +2450,8 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
 
      const actions=[
       ['stems/basic','Separar voz + instrumental (30 créditos)',''],
-      ['stems/full','Separação avançada multi-faixas (75 créditos)','']
+      ['stems/full','Separação avançada multi-faixas (75 créditos)',''],
+       ['download','Descarregar MP3 + WAV (2 créditos)','mp3+wav']
      ];
      actions.forEach(([action,label,format])=>{
       const actionButton=document.createElement('button');
@@ -2464,8 +2465,8 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
      const processingNote=document.createElement('p');
      processingNote.className='notice';
      processingNote.textContent=lumiAccountRole==='owner'
-      ?'O processamento consome créditos do fornecedor e exige confirmação em cada pedido. Downloads e exportações finais permanecem reservados.'
-      :'O processamento consome créditos Lumi da conta. Downloads e exportações finais permanecem reservados.';
+      ?'O processamento consome créditos do fornecedor e exige confirmação em cada pedido. Exportações MP3/WAV custam 2 créditos externos.'
+      :'O processamento consome créditos Lumi da conta. Exportações MP3/WAV custam 2 créditos Lumi.';
      const versionCard=document.createElement('div');versionCard.className='lumi-version-card';
      const versionInfo=document.createElement('div');versionInfo.append(heading,processingNote);
      versionCard.append(versionInfo,listenButton);
@@ -2477,7 +2478,7 @@ if(!window.confirm('Para gerar, o título, a letra, o estilo, o idioma e a descr
     processing.id='audioProcessingResult';
     processing.className='notice';
     processing.style.marginTop='12px';
-    processing.textContent='A separação de faixas está disponível com confirmação de custo; downloads e exportações finais continuam reservados.';
+    processing.textContent='Separação de faixas e exportações MP3/WAV disponíveis com confirmação de custo.';
     audioBox.appendChild(processing);
     const versionHost=document.getElementById('studioVersionList');
     versionHost.replaceChildren(audioBox);

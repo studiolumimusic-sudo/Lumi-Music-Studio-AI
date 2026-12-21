@@ -96,7 +96,7 @@ test("invalid and duplicate adapters are rejected", async () => {
 });
 
 
-test("active engines expose only supported stem processing through the registry", async () => {
+test("active engines expose supported stem and download processing through the registry", async () => {
   let received = null;
   const registry = createEngineRegistry([{
     id: "musicapi",
@@ -113,7 +113,15 @@ test("active engines expose only supported stem processing through the registry"
   const result = await registry.processAudio("musicapi", "stems/basic", { clip_id: "clip-12345678" });
   assert.equal(result.ok, true);
   assert.deepEqual(received, { action: "stems/basic", payload: { clip_id: "clip-12345678" } });
-  assert.deepEqual(await registry.processAudio("musicapi", "download", { clip_id: "clip-12345678" }), {
-    ok: false, code: "ENGINE_AUDIO_ACTION_NOT_SUPPORTED"
+  const download = await registry.processAudio("musicapi", "download", {
+    clip_id: "clip-12345678", formats: ["mp3", "wav"]
   });
+  assert.equal(download.ok, true);
+  assert.deepEqual(received, {
+    action: "download",
+    payload: { clip_id: "clip-12345678", formats: ["mp3", "wav"] }
+  });
+  assert.deepEqual(await registry.processAudio("musicapi", "unsupported", {
+    clip_id: "clip-12345678"
+  }), { ok: false, code: "ENGINE_AUDIO_ACTION_NOT_SUPPORTED" });
 });

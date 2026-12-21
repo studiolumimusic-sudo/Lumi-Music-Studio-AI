@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Autorizar integração · Lumi Music</title>
+<style>
+:root{color-scheme:dark;--bg:#101010;--panel:#191919;--line:#34312b;--gold:#d6b56d;--muted:#aaa49a;--text:#f4f0e8;--danger:#d98d80}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -20%,#30291c 0,transparent 55%),var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(100%,520px)}.brand{text-align:center;margin-bottom:22px;color:var(--gold);letter-spacing:.22em;font-size:12px;font-weight:700}.panel{background:linear-gradient(145deg,#1d1d1b,#151515);border:1px solid var(--line);border-radius:22px;padding:clamp(22px,5vw,36px);box-shadow:0 22px 70px #0008}h1{font-size:clamp(25px,6vw,32px);line-height:1.15;margin:0 0 10px}p{color:var(--muted);margin:8px 0 18px}.client{color:var(--gold);font-weight:700;font-size:18px;margin:18px 0 6px}.scope-list{list-style:none;padding:0;margin:20px 0}.scope-list li{border-top:1px solid #333;padding:13px 0;display:flex;gap:12px}.scope-list li:before{content:"✓";color:var(--gold);font-weight:700}.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:24px}button,.button{font:inherit;font-weight:650;border-radius:12px;padding:13px 16px;border:1px solid var(--line);cursor:pointer;text-align:center}button:disabled{opacity:.55;cursor:wait}.primary{background:linear-gradient(135deg,#e5c77f,#b18a42);color:#17130b;border:0}.secondary{background:#222;color:var(--text)}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:13px;color:#c9c2b5}.field input{width:100%;background:#101010;color:var(--text);border:1px solid #45413a;border-radius:10px;padding:13px;font:inherit}.login-choice{display:flex;gap:8px;margin:18px 0}.login-choice button{flex:1;padding:10px}.login-choice button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}.status{margin-top:16px;color:var(--gold);min-height:24px}.status.error{color:var(--danger)}.small{font-size:12px;color:#89847b;margin-top:18px}.hidden{display:none!important}.divider{border:0;border-top:1px solid #333;margin:24px 0}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">LUMI MUSIC STUDIO AI</div>
+<section class="panel" aria-labelledby="title">
+<h1 id="title">Autorizar integração</h1>
+<p id="intro">Uma aplicação está a solicitar acesso à tua conta Lumi Music.</p>
+<div id="client" class="client">A verificar aplicação…</div>
+<p id="client-caption">Confirma a aplicação e as permissões antes de continuar.</p>
+<ul id="scopes" class="scope-list"></ul>
+<div id="consent" class="hidden">
+<div class="actions">
+<button id="deny" class="secondary" type="button">Negar acesso</button>
+<button id="approve" class="primary" type="button">Autorizar</button>
+</div>
+</div>
+<div id="login" class="hidden">
+<hr class="divider">
+<h2 style="font-size:19px;margin:0">Entrar no Lumi Music</h2>
+<p>Inicia sessão para escolher se autorizas esta integração.</p>
+<div class="login-choice">
+<button id="customer-tab" class="secondary" type="button" aria-pressed="true">Cliente</button>
+<button id="owner-tab" class="secondary" type="button" aria-pressed="false">Owner</button>
+</div>
+<form id="login-form">
+<div id="customer-fields">
+<div class="field"><label for="email">E-mail</label><input id="email" type="email" autocomplete="username"></div>
+<div class="field"><label for="password">Palavra-passe</label><input id="password" type="password" autocomplete="current-password"></div>
+</div>
+<div id="owner-fields" class="hidden">
+<div class="field"><label for="owner-password">Palavra-passe Owner</label><input id="owner-password" type="password" autocomplete="current-password"></div>
+</div>
+<button class="primary" id="login-button" type="submit" style="width:100%">Entrar</button>
+</form>
+</div>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+<div class="small">A autorização não partilha a tua palavra-passe com a aplicação. Podes revogar o acesso posteriormente nas integrações da tua conta.</div>
+</section>
+</main>
+<script src="./oauth-consent.js" defer></script>
+</body>
+</html>
